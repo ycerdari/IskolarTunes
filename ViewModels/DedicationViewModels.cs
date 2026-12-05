@@ -18,6 +18,8 @@ public class DedicationDetailsViewModel
     public string FromDisplay { get; set; } = string.Empty;
     public int TrackId { get; set; }
     public string TrackTitle { get; set; } = string.Empty;
+    public string? College { get; set; }
+    public int DurationSeconds { get; set; }
     public string TrackArtist { get; set; } = string.Empty;
 }
 

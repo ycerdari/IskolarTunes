@@ -16,7 +16,7 @@
         <div class="it-ded-grid">
             @foreach (var note in Model)
             {
-                <button type="button" class="it-ded-note" data-dedication="@note.Id"
+                <button type="button" class="it-ded-note" data-dedication-url="@Url.Action("Details", "Dedications", new { id = note.Id })"
                         style="--rot:@note.RotationDeg.ToString("0.0", culture)deg"
                         aria-label="Read dedication for @note.ToName">
                     <span class="it-ded-to">Para kay @note.ToName</span>

@@ -72,7 +72,7 @@ else
                         </td>
                         <td><button type="button" class="btn btn-sm btn-outline-primary" data-play="@pt.TrackId"
                                     data-title="@pt.Track?.Title" data-artist="@(pt.Track?.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")"
-                                    data-genre="@pt.Track?.Genre" data-has-cover="@(!string.IsNullOrEmpty(pt.Track?.CoverImagePath) ? "true" : "false")">
+                                    data-college="@pt.Track?.College" data-duration="@pt.Track?.DurationSeconds" data-genre="@pt.Track?.Genre" data-has-cover="@(!string.IsNullOrEmpty(pt.Track?.CoverImagePath) ? "true" : "false")">
                             Play
                         </button></td>
                         <td>
@@ -118,7 +118,3 @@ else
 <div class="mt-4">
     <a asp-action="Index">Back to playlists</a>
 </div>
-
-@section Scripts {
-    <script src="~/js/likes.js" asp-append-version="true"></script>
-}

@@ -57,7 +57,7 @@
         <section class="it-search-empty" role="status">
             <h2>No results for “@Model.Query”</h2>
             <p>Check your spelling, or try a title, artist, college, genre, or release type.</p>
-            <a class="it-pill" data-nav="true" asp-controller="Tracks" asp-action="Index">Browse catalogues</a>
+            <a class="it-pill" data-nav="true" asp-controller="Catalogues" asp-action="Index">Browse catalogues</a>
         </section>
     }
     else
@@ -83,7 +83,7 @@
                             <strong>@match.Title</strong>
                             <span>@match.ArtistName</span>
                         </div>
-                        <button type="button" class="it-search-play" data-play="@match.Id" data-title="@match.Title" data-artist="@match.ArtistName" data-genre="@match.Genre" data-has-cover="@match.HasCover.ToString().ToLowerInvariant()">Play</button>
+                        <button type="button" class="it-search-play" data-play="@match.Id" data-title="@match.Title" data-artist="@match.ArtistName" data-college="@match.College" data-duration="@match.DurationSeconds" data-genre="@match.Genre" data-has-cover="@match.HasCover.ToString().ToLowerInvariant()">Play</button>
                     </div>
                 }
                 else if (Model.Artists.Count > 0)
@@ -188,7 +188,3 @@
         }
     }
 </section>
-
-@section Scripts {
-    <script src="~/js/likes.js" asp-append-version="true"></script>
-}

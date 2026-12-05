@@ -30,6 +30,8 @@
         }
     }
 
+    window.itOpenDedication = function (url) { return loadInto(url, 'dedicationReader'); };
+
     async function loadWall() {
         var host = document.getElementById('dedicationsWall');
         if (!host || host.dataset.loading === 'true') return;
@@ -89,24 +91,18 @@
             return;
         }
 
-        var note = target.closest('[data-dedication]');
+        var note = target.closest('[data-dedication-url]');
         if (note) {
-            var detailsRoot = dialogsRoot();
-            if (detailsRoot) {
-                var url = detailsRoot.getAttribute('data-details-url') + '/' + note.getAttribute('data-dedication');
-                loadInto(url, 'dedicationReader');
-            }
+            window.itOpenDedication(note.getAttribute('data-dedication-url'));
             return;
         }
 
         var playBtn = target.closest('[data-ded-play]');
         if (playBtn) {
             var id = playBtn.getAttribute('data-ded-play');
-            var title = playBtn.getAttribute('data-ded-title') || '';
-            var artist = playBtn.getAttribute('data-ded-artist') || '';
             var dialog = playBtn.closest('dialog');
             if (dialog) dialog.close();
-            if (typeof window.itPlayTrack === 'function') window.itPlayTrack(id, title, artist);
+            if (typeof window.itPlayTrack === 'function') window.itPlayTrack(id, playBtn.getAttribute('data-title'), playBtn.getAttribute('data-artist'), playBtn);
             return;
         }
 

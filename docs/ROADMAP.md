@@ -162,16 +162,16 @@ Priority comes from the FSD (Must, Should, Could). Cut Should and Could first if
 | [x] | `feature/external-login` | Should | none |
 | [x] | `feature/artist-studio` | Must | artist-accounts, track-metadata, upload-form-v2 |
 | [x] | `feature/upload-form-v2` | Must | track-metadata, artist-accounts |
-| [~] | `feature/artist-settings` (follow-request enforcement remains) | Should | artist-studio |
+| [x] | `feature/artist-settings` (follow requests enforced by the follows branch) | Should | artist-studio |
 | [x] | `feature/persistent-player` | Must | none |
 | [x] | `feature/library` | Must | none (folders included) |
 | [x] | `feature/search-results` | Must | track-metadata |
 | [x] | `feature/collections` | Must | track-metadata |
-| [ ] | `feature/journey-player` | Should | persistent-player |
-| [ ] | `feature/follows` | Should | artist-accounts, artist-settings |
-| [ ] | `feature/catalogues` | Should | track-metadata, collections |
+| [x] | `feature/journey-player` | Should | persistent-player |
+| [x] | `feature/follows` | Should | artist-accounts, artist-settings |
+| [x] | `feature/catalogues` | Should | track-metadata, collections |
 | [x] | `feature/dedications` | Should | track-metadata (allowded enforcement implemented in artist-settings) |
-| [ ] | `feature/notifications` | Should | follows, dedications |
+| [x] | `feature/notifications` | Should | follows, dedications |
 | [ ] | `feature/listener-profile` | Should | follows |
 | [ ] | `feature/explicit-content` | Should | track-metadata, upload-form-v2 |
 | [ ] | `feature/listening-activity` | Could | persistent-player |
@@ -344,7 +344,7 @@ Each spec lists the goal, data changes, routes and code, exact UI text, rules an
 #### `feature/artist-settings`
 **Goal:** the artist settings page. **FSD:** SCR-14 (FS-ASET-01 to FS-ASET-06), Appendix A.2. **Guide:** PG-15.
 
-**Status:** Implemented on `develop`; the artist Settings view resolves its shared Security partial explicitly. Follow-request enforcement remains in `feature/follows`.
+**Status:** Implemented on `develop`; the artist Settings view resolves its shared Security partial explicitly. Follow-request enforcement is implemented on `feature/follows`.
 
 - Same two-pane page as the listener Settings, title "Artist settings", button "Back to studio", sections: Artist profile, Uploads, Audience & privacy, Notifications, Security, Display, Advanced, About. Artist settings live at `/studio/settings`; listener Settings always stays at `/settings`, including for accounts that also have the Artist role. Artist controls use the existing `SettingsCatalog`/`UserSettingsService` with an artist-specific page; listener Settings behavior remains unchanged.
 - Real actions: Bio (max 500), Profile photo (png, jpg, webp; max 2 MB; square; at least 400 px; GUID file name; replace or delete the old file), Social links (http/https only, max 5), College.
@@ -393,6 +393,8 @@ Each spec lists the goal, data changes, routes and code, exact UI text, rules an
 - Only public tracks, newest or most played first as the kind says. "Recents" uses the user's `TrackPlay` history, distinct tracks, latest first.
 
 #### `feature/journey-player`
+Implemented on the feature branch. Weekly spotlight, persistent queue navigation, accessible stops and track metadata are covered by the player and spotlight regression tests.
+
 **Goal:** the biyahe player and spotlight on Discover. **FSD:** SCR-02 (FS-HOME-01 to FS-HOME-05), US-019 to US-021. **Guide:** PG-03.
 - **Spotlight:** label "ISKOLARTUNES SPOTLIGHT", 44 px title, "artist · college", gold "Play" and outlined "View playlist" (opens the Library), 220 px vinyl that spins only while playing. The spotlight track is the public track with the most plays in the last 7 days (else the newest).
 - **LED display:** amber monospace, capitals. Line 1 "NOW PLAYING ► title" or "PAUSED ► title" (ellipsis if long). Line 2 "artist · college · duration" using the **real college**, not a fixed value.
@@ -401,6 +403,8 @@ Each spec lists the goal, data changes, routes and code, exact UI text, rules an
 - Must still work after navigating away and back.
 
 #### `feature/follows`
+Implemented on the feature branch. Followed artists appear in the Library and on the signed-in listener’s profile. The AddFollows SQL script is available for owner review.
+
 **Goal:** follow artists. **FSD:** SCR-06 (FS-ART-01 to FS-ART-05), US-045 to US-049. **Guide:** PG-07.
 - **Data:** `Follow` (UserId, ArtistProfileId), composite key, `CreatedAt`.
 - `POST /artists/follow` toggles. An artist cannot follow themself. Button text "Follow" / "Following", `aria-pressed`. Refuse the request when the artist turned off "allow follows".
@@ -409,6 +413,8 @@ Each spec lists the goal, data changes, routes and code, exact UI text, rules an
 - Notify the artist "started following you." once notifications exist.
 
 #### `feature/catalogues`
+Implemented on the feature branch at `/catalogues`. Genre totals include legacy and multi-genre tracks, counting each eligible song once per tile.
+
 **Goal:** "Browse catalogues". **FSD:** SCR-07, US-050 and US-051. **Guide:** PG-08.
 - Header "Browse catalogues" with the line "Every way to explore IskolarTunes, in one place."
 - Five cards of tiles (4-column grid, 6 px coloured left bar, bold name, secondary count): **Highlights** (New releases, Charts, Dedications, Your library), **Genres** (all 44 with counts, zero allowed), **Release types** (all 14), **Colleges** (CCIS, CAL, CE, COC), **Artists** (name and college).
@@ -446,6 +452,8 @@ Each spec lists the goal, data changes, routes and code, exact UI text, rules an
 **Done when** — confirmed: anonymous/named/blank senders correct, empty-field validation correct, rate limit enforced, deleting a track hides its dedications without error.
 
 #### `feature/notifications`
+Implemented on the feature branch. The inbox, preferences and event hooks use the AddNotifications migration after AddFollows. Artist gig reminders can be created when the team adds a gig source.
+
 **Goal:** the bell and the notification panel. **FSD:** FS-GLB-07, FS-GLB-11, FS-GLB-13, US-009 to US-011. **Guide:** sections 4.7 and PG-02.
 - **Data:** `Notification` (Id, UserId, Type Release/Dedication/Follow/Gig/System, ActorName, Text, TargetType Track/Artist/Dedication/None, TargetId, IsRead, IsDeleted, CreatedAt). Index on (UserId, IsRead, CreatedAt desc).
 - **`NotificationService.Create`** respects the user's settings: `nrel` for releases, `nded` for dedications, `ngig` for gigs; follows are always created.

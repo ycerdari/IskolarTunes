@@ -1,13 +1,24 @@
 # IskolarTunes project handoff and to-do
 
-Last reconciled: 2026-12-02 (Asia/Manila)
+Admin handoff dated 2026-12-02 (Asia/Manila)
 Repository: `ycerdari/IskolarTunes`  
 Primary integration branch: `develop`  
-Active work branch: `feature/admin-page`
+Admin handoff branch: `feature/admin-page`
 
 This file is a practical handoff/checklist. `docs/ROADMAP.md` remains the source of truth for feature scope, exact FSD wording, project conventions, and dependency order. Read it before changing code; do not add work that is not in an approved roadmap spec or explicitly approved by the project owner.
 
-## Current working state
+## Four feature branches prepared for review on December 4, 2026
+
+The branches build on `develop` at `bc296e0`. Review them in order. Each branch contains the changes from the previous branch.
+
+1. `feature/journey-player` adds the five-stop journey and keyboard-operated player panel.
+2. `feature/follows` adds the follow relationship, artist counts, Library integration and the Following section of the listener’s own profile.
+3. `feature/catalogues` adds the public catalogue and links to collections.
+4. `feature/notifications` adds the bell, inbox and event notifications.
+
+For the two new migrations, see the SQL Server instructions in `README.md`. The team still needs to run the scripts against a disposable SQL Server database with existing data and check the four features in Samsung Internet.
+
+## Admin working state recorded on December 2
 
 - `develop` and `origin/develop` point to `9f542d6` (`Complete artist upload and listener UI fixes`). The branch was pushed before this feature branch was created.
 - `feature/admin-page` was created from that commit. It currently has uncommitted changes; preserve them. Do not reset, clean, switch away from, commit, or push this work without coordinating with the owner.

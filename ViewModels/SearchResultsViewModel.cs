@@ -21,6 +21,8 @@ public sealed class SearchTrackResultViewModel
     public string Title { get; set; } = string.Empty;
     public string ArtistId { get; set; } = string.Empty;
     public string ArtistName { get; set; } = string.Empty;
+    public string? College { get; set; }
+    public int DurationSeconds { get; set; }
     public string? Genre { get; set; }
     public bool HasCover { get; set; }
     public int PlayCount { get; set; }

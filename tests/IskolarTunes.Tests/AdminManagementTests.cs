@@ -36,7 +36,7 @@ public sealed class AdminManagementTests
         db.Tracks.Add(track);
         await db.SaveChangesAsync();
 
-        var content = new AdminContentService(db);
+        var content = new AdminContentService(db, new NotificationService(db));
         Assert.Null(await content.SetDeletedAsync("tracks", track.Id, true));
         Assert.Empty(await db.Tracks.ToListAsync());
 
@@ -71,7 +71,7 @@ public sealed class AdminManagementTests
         db.Tracks.Add(track);
         await db.SaveChangesAsync();
 
-        var error = await new AdminContentService(db).UpdateAsync(new AdminContentEditViewModel
+        var error = await new AdminContentService(db, new NotificationService(db)).UpdateAsync(new AdminContentEditViewModel
         {
             Type = "tracks",
             Id = track.Id,

@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205025132_RemovePlaylistFolderLink";
+    public override string LastMigrationId => "20261205190529_MergeCheck";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -387,6 +387,24 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("IskolarTunes.Models.Follow", b =>
+            {
+                b.Property<string>("UserId")
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<int>("ArtistProfileId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("UserId", "ArtistProfileId");
+
+                b.HasIndex("ArtistProfileId");
+
+                b.ToTable("Follows");
+            });
+
         modelBuilder.Entity("IskolarTunes.Models.Genre", b =>
             {
                 var id = b.Property<int>("Id")
@@ -446,6 +464,55 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("SavedAt");
 
                 b.ToTable("LibrarySavedReleases");
+            });
+
+        modelBuilder.Entity("IskolarTunes.Models.Notification", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("ActorName")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("IsRead")
+                    .HasColumnType("bit");
+
+                b.Property<string>("TargetId")
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<int>("TargetType")
+                    .HasColumnType("int");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<int>("Type")
+                    .HasColumnType("int");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(450)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId", "IsRead", "CreatedAt")
+                    .IsDescending(false, false, true);
+
+                b.ToTable("Notifications");
             });
 
         modelBuilder.Entity("IskolarTunes.Models.Playlist", b =>
@@ -1059,6 +1126,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Track");
             });
 
+        modelBuilder.Entity("IskolarTunes.Models.Follow", b =>
+            {
+                b.HasOne("IskolarTunes.Models.ArtistProfile", "ArtistProfile")
+                    .WithMany()
+                    .HasForeignKey("ArtistProfileId")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired();
+
+                b.HasOne("IskolarTunes.Models.ApplicationUser", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("ArtistProfile");
+
+                b.Navigation("User");
+            });
+
         modelBuilder.Entity("IskolarTunes.Models.LibrarySavedArtist", b =>
             {
                 b.HasOne("IskolarTunes.Models.ArtistProfile", "ArtistProfile")
@@ -1093,6 +1179,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Release");
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("IskolarTunes.Models.Notification", b =>
+            {
+                b.HasOne("IskolarTunes.Models.ApplicationUser", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
 
                 b.Navigation("User");
             });

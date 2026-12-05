@@ -29,7 +29,7 @@
         <p>@Model.Description</p>
         <button type="button" class="btn btn-primary my-3" data-play="@Model.Id"
                 data-title="@Model.Title" data-artist="@(Model.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")"
-                data-genre="@Model.Genre" data-has-cover="@(!string.IsNullOrEmpty(Model.CoverImagePath) ? "true" : "false")">
+                data-college="@Model.College" data-duration="@Model.DurationSeconds" data-genre="@Model.Genre" data-has-cover="@(!string.IsNullOrEmpty(Model.CoverImagePath) ? "true" : "false")">
             Play
         </button>
 
@@ -52,7 +52,3 @@
         </div>
     </div>
 </div>
-
-@section Scripts {
-    <script src="~/js/likes.js" asp-append-version="true"></script>
-}

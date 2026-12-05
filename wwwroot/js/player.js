@@ -6,7 +6,7 @@
     // Global player that works across all pages via partial navigation
 
     // State: { queue, index, playing, shuffle, repeat } saved to localStorage
-    // queue items: { id, title, artist, genre, liked, likes, coverImagePath? }
+    // queue items: { id, title, artist, college, duration, genre, liked, likes, hasCover }
 
     var DEFAULTS = {
         autoplay: '1', rep: '0', xfade: '0', gapless: '0', norm: '0',
@@ -37,6 +37,8 @@
 
     var playing = false, failed = false, recordedFor = null;
     var repeatPreference = null;
+    var panelOpener = null;
+    var playbackStarted = false;
     var upcoming;
     var crossing = false, fadeTimer = null, fadeGuard = null;
     var userVolume = 1, muted = false;
@@ -63,7 +65,10 @@
         try {
             var data = {
                 queue: state.queue.map(function (track) {
-                    return { id: track.id, title: track.title, artist: track.artist, genre: track.genre, hasCover: track.hasCover };
+                    return {
+                        id: track.id, title: track.title, artist: track.artist, genre: track.genre,
+                        college: track.college, duration: track.duration, hasCover: track.hasCover
+                    };
                 }),
                 index: state.index,
                 shuffle: state.shuffle,
@@ -88,6 +93,8 @@
                         title: String(track.title || ''),
                         artist: String(track.artist || ''),
                         genre: String(track.genre || ''),
+                        college: String(track.college || ''),
+                        duration: Number(track.duration) > 0 ? Number(track.duration) : 0,
                         hasCover: track.hasCover === true,
                         liked: false,
                         likes: 0
@@ -369,43 +376,44 @@
         if (audio.paused) tryPlay(); else audio.pause();
     }
 
+    function trackFromElement(id, element, existing) {
+        var track = existing || { id: id, title: '', artist: '', college: '', duration: 0, genre: '', hasCover: false, liked: false, likes: 0 };
+        if (!element) return track;
+        ['title', 'artist', 'college', 'genre'].forEach(function (key) {
+            var value = element.getAttribute('data-' + key);
+            if (value !== null) track[key] = value;
+        });
+        var duration = element.getAttribute('data-duration');
+        if (duration !== null) track.duration = Number(duration) > 0 ? Number(duration) : 0;
+        var cover = element.getAttribute('data-has-cover');
+        if (cover !== null) track.hasCover = cover === 'true';
+        var liked = element.getAttribute('data-liked');
+        if (liked !== null) track.liked = liked === '1';
+        var likes = element.getAttribute('data-likes');
+        if (likes !== null) track.likes = parseInt(likes, 10) || 0;
+        if (liked === null) {
+            var heart = document.querySelector('.tt-like[data-track-id="' + id + '"]');
+            if (heart) track.liked = heart.getAttribute('aria-pressed') === 'true';
+        }
+        return track;
+    }
+
     function playById(id, source) {
         if (!Number.isInteger(id) || id <= 0) return;
         var i = state.queue.findIndex(function (track) { return track.id === id; });
-        if (i < 0 && source) {
-            state.queue.push({
-                id: id,
-                title: source.getAttribute('data-title') || '',
-                artist: source.getAttribute('data-artist') || '',
-                genre: source.getAttribute('data-genre') || '',
-                hasCover: source.getAttribute('data-has-cover') === 'true',
-                liked: false,
-                likes: 0
-            });
-            i = state.queue.length - 1;
-        }
+        if (i >= 0) trackFromElement(id, source, state.queue[i]);
+        else if (source) i = state.queue.push(trackFromElement(id, source)) - 1;
         if (i < 0) return;
         if (i === state.index && audio.getAttribute('src')) toggle(); else goTo(i, true);
     }
 
     function trackForContext(id) {
         var track = state.queue.find(function (item) { return item.id === id; });
-        if (track) return track;
         var elements = document.querySelectorAll('[data-play]');
         for (var i = 0; i < elements.length; i++) {
-            var element = elements[i];
-            if (parseInt(element.getAttribute('data-play'), 10) !== id) continue;
-            return {
-                id: id,
-                title: element.getAttribute('data-title') || '',
-                artist: element.getAttribute('data-artist') || '',
-                genre: element.getAttribute('data-genre') || '',
-                hasCover: element.getAttribute('data-has-cover') === 'true',
-                liked: false,
-                likes: 0
-            };
+            if (parseInt(elements[i].getAttribute('data-play'), 10) === id) return trackFromElement(id, elements[i], track);
         }
-        return null;
+        return track || null;
     }
 
     function playContext(id, contextIds) {
@@ -424,15 +432,15 @@
     }
 
     // Expose global itPlayTrack for dedications and other features
-    window.itPlayTrack = function (id, title, artist) {
+    window.itPlayTrack = function (id, title, artist, source) {
         id = parseInt(id, 10);
         if (!Number.isInteger(id) || id <= 0) return;
 
         var i = state.queue.findIndex(function (track) { return track.id === id; });
-        if (i < 0) {
-            state.queue.push({ id: id, title: title || '', artist: artist || '', genre: '', hasCover: false, liked: false, likes: 0 });
-            i = state.queue.length - 1;
-        }
+        var track = trackFromElement(id, source, state.queue[i]);
+        if (title) track.title = title;
+        if (artist) track.artist = artist;
+        if (i < 0) i = state.queue.push(track) - 1;
         goTo(i, true);
     };
 
@@ -476,22 +484,9 @@
         var t = state.queue[state.index];
         if (!t) return;
 
-        postForm(likeUrl, t.id)
-            .then(function (r) {
-                if (window.itCheckSessionExpired(r)) return null;
-                if (!r.ok) throw new Error('like request failed');
-                return r.json();
-            })
-           .then(function (body) {
-                if (!body) return;
-                var d = body.data || body;
-                if (typeof d.liked !== 'boolean' || !Number.isInteger(d.count))
-                t.liked = d.liked;
-                t.likes = d.count;
-                render();
-                window.dispatchEvent(new CustomEvent('favorite:changed', { detail: { trackId: t.id, liked: d.liked, count: d.count, favoriteCount: d.favoriteCount } }));
-            })
-            .catch(function () { window.itAnnounceStatus('Could not update the favorite. Please try again.'); });
+        var url = new URL(likeUrl, document.baseURI);
+        url.searchParams.set('id', t.id);
+        window.itToggleFavorite(t.id, url);
     }
 
     function postForm(url, id) {
@@ -514,6 +509,7 @@
 
     // ===== Things that happen when a song starts =====
     function resetPlaybackTracking() {
+        playbackStarted = false;
         recordedFor = null;
         listenedSeconds = 0;
         lastCurrentTime = null;
@@ -533,17 +529,6 @@
         if (pref('announce') === '1' && typeof window.itAnnounceStatus === 'function') {
             window.itAnnounceStatus('Now playing: ' + t.title + ' by ' + t.artist);
         }
-    }
-
-    function showPanel() {
-        if (pref('showpnl') !== '1') return;
-        var card = document.querySelector('section[aria-label="Now playing"]');
-        if (!card) return;
-        var r = card.getBoundingClientRect();
-        if (r.top >= 0 && r.bottom <= window.innerHeight) return;
-        var calm = document.documentElement.hasAttribute('data-it-rmot')
-            || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-        card.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
     }
 
     function recordPlay() {
@@ -598,9 +583,8 @@
         setText('itDockTitle', t ? t.title : '');
         setText('itDockArtist', t ? t.artist : '');
 
-        var sub = t ? (t.artist + (t.genre ? ' · ' + t.genre : '')) : '';
-        if (audio.getAttribute('src') && hasDuration()) sub += ' · ' + fmt(audio.duration);
-        setText('itTickerSub', sub);
+        var duration = t && audio._id === t.id && hasDuration() ? audio.duration : t && t.duration;
+        setText('itTickerSub', t ? [t.artist, t.college, duration > 0 ? fmt(duration) : ''].filter(Boolean).join(' · ') : '');
 
         var label = playing ? 'Pause' : 'Play';
         Array.prototype.forEach.call(document.querySelectorAll('[data-action="toggle"]'), function (b) {
@@ -656,6 +640,10 @@
         var firstQueueIndex = Math.max(0, Math.min(state.index - 2, state.queue.length - n));
         if (n === 0) { host.textContent = ''; return; }
 
+        var focused = document.activeElement;
+        var focusedIndex = focused && host.contains(focused) ? focused.getAttribute('data-queue-index') : null;
+        var focusedStop;
+        var currentStop;
         host.textContent = '';
         var inner = make('div', 'it-stops-inner');
         inner.style.setProperty('--n', n);
@@ -664,7 +652,7 @@
         var fill = make('div', 'it-stops-fill');
         fill.style.width = (n > 1 ? ((state.index - firstQueueIndex) / (n - 1)) * 100 : 0) + '%';
         line.appendChild(fill);
-        inner.appendChild(line);
+        if (n > 1) inner.appendChild(line);
 
         var row = make('div', 'it-stops-row' + (n === 1 ? ' single' : ''));
         for (var offset = 0; offset < n; offset++) {
@@ -675,7 +663,9 @@
                 b.type = 'button';
                 b.setAttribute('data-queue-index', String(queueIndex));
                 b.setAttribute('aria-current', isCurrent ? 'true' : 'false');
-                b.setAttribute('aria-label', 'Play ' + track.title);
+                b.setAttribute('aria-label', 'Play ' + track.title + ', Stop ' + (queueIndex + 1));
+                if (isCurrent) currentStop = b;
+                if (focusedIndex === String(queueIndex)) focusedStop = b;
 
                 var top = make('span', 'it-stop-top');
                 if (isCurrent) {
@@ -709,6 +699,7 @@
         }
         inner.appendChild(row);
         host.appendChild(inner);
+        if (focusedIndex !== null) (focusedStop || currentStop).focus({ preventScroll: true });
     }
 
     function addToQueue(track) {
@@ -722,6 +713,8 @@
             id: track.id,
             title: track.title || '',
             artist: track.artist || '',
+            college: track.college || '',
+            duration: Number(track.duration) > 0 ? Number(track.duration) : 0,
             genre: track.genre || '',
             hasCover: track.hasCover === true,
             liked: track.liked === true,
@@ -766,6 +759,7 @@
             button.type = 'button';
             button.textContent = 'Add';
             button.setAttribute('aria-label', 'Add ' + track.title + ' to queue');
+            button.setAttribute('data-queue-track', track.id);
             button.addEventListener('click', function () { addToQueue(track); });
             item.appendChild(info);
             item.appendChild(button);
@@ -779,6 +773,8 @@
         var host = document.getElementById('itQueue');
         if (!host) return;
 
+        var focused = document.activeElement;
+        var focusedId = host.contains(focused) && focused.getAttribute('data-queue-track');
         host.textContent = '';
         if (state.queue.length) {
             var list = make('ol');
@@ -790,6 +786,7 @@
                 var button = make('button', 'it-queue-button');
                 button.type = 'button';
                 button.setAttribute('aria-label', 'Play ' + track.title + ' by ' + track.artist);
+                button.setAttribute('data-queue-track', track.id);
 
                 var art = make('div', 'it-queue-art it-art it-art-sm');
                 if (track.hasCover) {
@@ -817,6 +814,10 @@
             host.appendChild(list);
         }
         renderAvailableTracks(host);
+        if (focusedId) {
+            var replacement = host.querySelector('[data-queue-track="' + focusedId + '"]') || $('itTabQueue');
+            if (replacement) replacement.focus({ preventScroll: true });
+        }
     }
 
     function updateNowPlaying() {
@@ -857,7 +858,12 @@
             if (a !== audio) return;
             lastCurrentTime = audio.currentTime;
             var track = state.queue[state.index];
-            if (track) { announce(track); showPanel(); }
+            if (track && !playbackStarted) {
+                playbackStarted = true;
+                announce(track);
+                var panel = $('itPlayerPanel');
+                if (pref('showpnl') === '1' && panel && panel.inert) showPlayerPanel('now', false);
+            }
             preloadNext();
         });
         a.addEventListener('pause', function () { if (a !== audio) return; playing = false; lastCurrentTime = null; render(); });
@@ -885,7 +891,7 @@
         }
 
         var tab = target.closest('[data-panel-tab]:not([data-action])');
-        if (tab) { showPlayerPanel(tab.getAttribute('data-panel-tab')); return; }
+        if (tab) { showPlayerPanel(tab.getAttribute('data-panel-tab'), true); return; }
 
         var act = target.closest('[data-action]');
         if (!act) return;
@@ -896,12 +902,15 @@
             case 'shuffle': toggleShuffle(); break;
             case 'repeat': toggleRepeat(); break;
             case 'like': toggleFavorite(); break;
-            case 'show-panel': showPlayerPanel(act.getAttribute('data-panel-tab')); break;
+            case 'show-panel':
+                panelOpener = act;
+                showPlayerPanel(act.getAttribute('data-panel-tab'), true);
+                break;
+            case 'close-panel': closePlayerPanel(); break;
         }
     });
 
-    // Side panel close button
-    function showPlayerPanel(tab) {
+    function showPlayerPanel(tab, focusTab) {
         var panel = document.getElementById('itPlayerPanel');
         var selected = tab === 'queue' ? 'queue' : 'now';
         if (!panel) return;
@@ -911,7 +920,13 @@
         Array.prototype.forEach.call(document.querySelectorAll('[data-panel-tab]'), function (button) {
             var active = button.getAttribute('data-panel-tab') === selected;
             button.classList.toggle('active', active);
-            if (button.getAttribute('role') === 'tab') button.setAttribute('aria-selected', String(active));
+            if (button.getAttribute('role') === 'tab') {
+                button.setAttribute('aria-selected', String(active));
+                button.tabIndex = active ? 0 : -1;
+                if (focusTab && active) button.focus({ preventScroll: true });
+            } else {
+                button.setAttribute('aria-expanded', 'true');
+            }
         });
         document.querySelectorAll('.it-player-panel-body').forEach(function (body) {
             var active = body.id === (selected === 'queue' ? 'itPanelQueue' : 'itPanelNow');
@@ -920,17 +935,44 @@
         });
     }
 
-    document.addEventListener('click', function (e) {
-        var target = e.target instanceof Element ? e.target : null;
-        if (!target) return;
-        if (target.closest('[data-action="close-panel"]')) {
-            var panel = document.getElementById('itPlayerPanel');
-            document.body.classList.remove('it-panel-open');
-            if (panel) { panel.setAttribute('aria-hidden', 'true'); panel.inert = true; }
-        }
-    });
+    function closePlayerPanel() {
+        var panel = $('itPlayerPanel');
+        if (!panel || panel.inert) return;
+        var returnFocus = panel.contains(document.activeElement);
+        var opener = panelOpener || document.querySelector('[data-action="show-panel"][data-panel-tab="queue"]');
+        if (returnFocus && opener) opener.focus({ preventScroll: true });
+        document.body.classList.remove('it-panel-open');
+        panel.setAttribute('aria-hidden', 'true');
+        panel.inert = true;
+        document.querySelectorAll('[data-action="show-panel"]').forEach(function (button) {
+            button.setAttribute('aria-expanded', 'false');
+        });
+        panelOpener = null;
+    }
 
     document.addEventListener('keydown', function (e) {
+        var panel = $('itPlayerPanel');
+        if (panel && !panel.inert && panel.contains(e.target) && !e.defaultPrevented) {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                closePlayerPanel();
+                return;
+            }
+            var tab = e.target.closest('[role="tab"]');
+            if (tab && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
+                var selected = tab.getAttribute('data-panel-tab');
+                switch (e.key) {
+                    case 'Home': selected = 'now'; break;
+                    case 'End': selected = 'queue'; break;
+                    case 'ArrowLeft':
+                    case 'ArrowRight': selected = selected === 'now' ? 'queue' : 'now'; break;
+                    default: return;
+                }
+                e.preventDefault();
+                showPlayerPanel(selected, true);
+                return;
+            }
+        }
         if (pref('keyson') !== '1') return;
         if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
 
@@ -1011,17 +1053,9 @@
 
     function loadQueueFromPage() {
         var source = document.querySelectorAll('#itInitialQueue li');
-        if (!source.length) return;
+        if (!source.length) { render(); return; }
         var pageQueue = Array.prototype.map.call(source, function (item) {
-            return {
-                id: parseInt(item.getAttribute('data-id'), 10),
-                title: item.getAttribute('data-title') || '',
-                artist: item.getAttribute('data-artist') || '',
-                genre: item.getAttribute('data-genre') || '',
-                hasCover: item.getAttribute('data-has-cover') === 'true',
-                liked: item.getAttribute('data-liked') === '1',
-                likes: parseInt(item.getAttribute('data-likes'), 10) || 0
-            };
+            return trackFromElement(parseInt(item.getAttribute('data-id'), 10), item);
         }).filter(function (track) { return Number.isInteger(track.id) && track.id > 0; });
 
         if (!state.queue.length) {
@@ -1050,6 +1084,7 @@
             if (Array.isArray(contextIds)) playContext(id, contextIds);
             else window.itPlayTrack(id, contextIds, artist);
         },
+        addToQueue: addToQueue,
         updateFromPage: loadQueueFromPage,
         togglePlay: toggle,
         next: function () { goTo(manualNext(), true); },

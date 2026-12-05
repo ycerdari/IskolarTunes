@@ -9,6 +9,7 @@ public class HomeTrackViewModel
     public string? College { get; set; }
     public string? Genre { get; set; }
     public bool HasCover { get; set; }
+    public int DurationSeconds { get; set; }
     public int WeeklyPlays { get; set; }
     public int LikeCount { get; set; }
     public bool LikedByMe { get; set; }
@@ -36,10 +37,10 @@ public class HomeViewModel
         ? string.Join(" · ", new[] { College, Genre }.Where(x => x != null)) + " songs"
         : "New from PUP artists";
 
-    // Top trending track, or the newest one if nothing was played this week
-    public HomeTrackViewModel? Spotlight => Trending.FirstOrDefault() ?? Latest.FirstOrDefault();
+    public HomeTrackViewModel? Spotlight { get; set; }
 
     // Everything the player can play, without duplicates
     public List<HomeTrackViewModel> Queue =>
-        Latest.Concat(Trending).Concat(Shelf).DistinctBy(t => t.Id).ToList();
+        Latest.Concat(Trending).Concat(Shelf).Append(Spotlight).OfType<HomeTrackViewModel>()
+            .DistinctBy(t => t.Id).ToList();
 }

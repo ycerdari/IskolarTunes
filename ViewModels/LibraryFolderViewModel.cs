@@ -19,6 +19,8 @@ public sealed class LibraryFolderEntryViewModel
     public int? ReleaseId { get; init; }
     public string? ArtistName { get; init; }
     public string? Genre { get; init; }
+    public string? College { get; init; }
+    public int DurationSeconds { get; init; }
     public bool HasCover { get; init; }
     public IReadOnlyList<int> QueueTrackIds { get; set; } = [];
 }

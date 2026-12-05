@@ -278,6 +278,8 @@ public class SettingsController : Controller
                      || (i.PlaylistId != null && _db.Playlists.Any(p => p.Id == i.PlaylistId && p.OwnerId == user.Id)))
                     .ExecuteDeleteAsync();
                 await _db.LibrarySavedReleases.Where(s => ownedReleaseIds.Contains(s.ReleaseId)).ExecuteDeleteAsync();
+                var ownedProfiles = _db.ArtistProfiles.IgnoreQueryFilters().Where(profile => profile.UserId == user.Id).Select(profile => profile.Id);
+                await _db.Follows.IgnoreQueryFilters().Where(follow => ownedProfiles.Contains(follow.ArtistProfileId)).ExecuteDeleteAsync();
                 await _db.LibrarySavedArtists.Where(s => _db.ArtistProfiles
                     .Any(p => p.Id == s.ArtistProfileId && p.UserId == user.Id)).ExecuteDeleteAsync();
                 await _db.TrackLikes

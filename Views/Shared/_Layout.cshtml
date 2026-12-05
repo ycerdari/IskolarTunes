@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/notifications.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/dedications.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/upload.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/IskolarTunes.styles.css" asp-append-version="true" />
@@ -42,7 +43,7 @@
                 <nav class="it-tabs" aria-label="Main">
                     <a class="it-tab@(Active("home"))" data-nav="true" aria-current="@Current("home")" asp-area="" asp-controller="Home" asp-action="Index">Discover</a>
                     <a class="it-tab@(Active("tracks"))" data-nav="true" aria-current="@Current("tracks")" asp-area="" asp-controller="Tracks" asp-action="Index">Tracks</a>
-                    <a class="it-tab@(Active("library"))" id="itLibraryLink" data-favorite-count-url="@(User.Identity?.IsAuthenticated == true ? Url.Action("FavoriteCount", "Tracks") : "")" data-nav="true" aria-current="@Current("library")" asp-area="" asp-controller="Library" asp-action="Index">Library</a>
+                    @await Component.InvokeAsync("HeaderCounts")
                 </nav>
 
                 <div class="it-search-wrap ms-lg-auto">
@@ -56,7 +57,7 @@
                 </div>
 
                 <div class="it-actions">
-                    <a class="it-pill it-pill-ghost" data-nav="true" asp-area="" asp-controller="Tracks" asp-action="Index">Browse catalogues</a>
+                    <a class="it-pill it-pill-ghost" data-nav="true" asp-area="" asp-controller="Catalogues" asp-action="Index">Browse catalogues</a>
                     <button type="button" id="themeToggle" class="it-icon-btn" aria-label="Switch to dark mode" title="Switch to dark mode">
                         <svg class="it-icon it-theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8"></path></svg>
                         <svg class="it-icon it-theme-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"></path></svg>
@@ -111,8 +112,8 @@
             <button type="button" class="it-icon-btn it-fav" data-action="like" aria-pressed="false" aria-label="Add to favorites">
                 <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8"></path></svg>
             </button>
-            <button type="button" class="it-icon-btn" data-action="show-panel" data-panel-tab="queue" aria-label="Show upcoming queue">Up next</button>
-            <button type="button" class="it-icon-btn" data-action="show-panel" data-panel-tab="now" aria-label="Show now playing details">Now playing details</button>
+            <button type="button" class="it-icon-btn" data-action="show-panel" aria-controls="itPlayerPanel" aria-expanded="false" data-panel-tab="queue" aria-label="Show upcoming queue">Up next</button>
+            <button type="button" class="it-icon-btn" data-action="show-panel" aria-controls="itPlayerPanel" aria-expanded="false" data-panel-tab="now" aria-label="Show now playing details">Now playing details</button>
         </div>
         <aside class="it-player-panel" id="itPlayerPanel" role="complementary" aria-label="Player details" aria-hidden="true" inert>
             <div class="it-player-panel-header">
@@ -120,25 +121,32 @@
                 <button type="button" class="it-icon-btn" data-action="close-panel" aria-label="Close panel">Close</button>
             </div>
             <div class="it-player-panel-tabs" role="tablist" aria-label="Player details">
-                <button type="button" class="it-player-panel-tab active" role="tab" aria-selected="true" aria-controls="itPanelNow" data-panel-tab="now">Now playing</button>
-                <button type="button" class="it-player-panel-tab" role="tab" aria-selected="false" aria-controls="itPanelQueue" data-panel-tab="queue">Queue</button>
+                <button type="button" class="it-player-panel-tab active" id="itTabNow" role="tab" tabindex="0" aria-selected="true" aria-controls="itPanelNow" data-panel-tab="now">Now playing</button>
+                <button type="button" class="it-player-panel-tab" id="itTabQueue" role="tab" tabindex="-1" aria-selected="false" aria-controls="itPanelQueue" data-panel-tab="queue">Queue</button>
             </div>
             <div class="it-player-panel-content">
-                <section class="it-player-panel-body active" id="itPanelNow" role="tabpanel">
+                <section class="it-player-panel-body active" id="itPanelNow" role="tabpanel" aria-labelledby="itTabNow" tabindex="0">
                     <div id="itNowPlaying" class="d-flex align-items-center gap-3"></div>
                 </section>
-                <section class="it-player-panel-body" id="itPanelQueue" role="tabpanel" hidden>
+                <section class="it-player-panel-body" id="itPanelQueue" role="tabpanel" aria-labelledby="itTabQueue" tabindex="0" hidden>
                     <div id="itQueue"></div>
                 </section>
             </div>
         </aside>
     </div>
 
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div id="dedicationDialogs" data-compose-url="@Url.Action("Compose", "Dedications")"></div>
+    }
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/session.js" asp-append-version="true"></script>
+    <script src="~/js/likes.js" asp-append-version="true"></script>
     <script src="~/js/player.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/dedications.js" asp-append-version="true"></script>
+    <script src="~/js/notifications.js" asp-append-version="true"></script>
     <script src="~/js/search.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

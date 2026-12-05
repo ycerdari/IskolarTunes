@@ -9,7 +9,8 @@
     var p = Model.Profile;
     var showPlays = p?.ShowPlays ?? true;
 
-    var stats = n + " " + Plural(n, "track", "tracks");
+    var stats = Model.TrackCount + " " + Plural(Model.TrackCount, "track", "tracks");
+    var contextIds = string.Join(",", Model.Popular.Select(track => track.Id));
     if (showPlays) stats += " · " + Model.TotalPlays + " " + Plural(Model.TotalPlays, "play", "plays");
     stats += " · " + Model.TotalLikes + " " + Plural(Model.TotalLikes, "like", "likes");
 }
@@ -29,10 +30,26 @@
             }
         </div>
         <div class="it-hero-copy">
-            <div class="it-kicker">ARTIST@(string.IsNullOrWhiteSpace(Model.College) ? "" : " · " + Model.College)</div>
+            <div class="it-kicker">ARTIST</div>
             <h1 id="artistName">@Model.Name</h1>
-            <p class="it-hero-sub">@stats</p>
+            <p class="it-hero-sub">@(string.IsNullOrWhiteSpace(Model.College) ? "" : Model.College + " · ")Monthly listeners @Model.MonthlyListeners.ToString("N0") · <span data-follower-count>@Model.FollowerCount @Plural(Model.FollowerCount, "follower", "followers")</span></p>
+            <p class="it-muted">@stats</p>
             <div class="it-hero-actions">
+                @if (Model.Popular.FirstOrDefault() is { } first)
+                {
+                    <button class="it-pill" type="button" data-play="@first.Id" data-title="@first.Title"
+                            data-artist="@Model.Name" data-genre="@first.Genre" data-college="@first.College"
+                            data-duration="@first.DurationSeconds" data-has-cover="@first.HasCover.ToString().ToLowerInvariant()" data-context-ids="@contextIds">Play</button>
+                }
+                @if (!Model.IsMe && Model.AllowsFollows)
+                {
+                    <form asp-action="Follow" method="post" data-follow>
+                        <input type="hidden" name="artistProfileId" value="@Model.ArtistProfileId" />
+                        <input type="hidden" name="following" value="@(!Model.IsFollowing ? "true" : "false")" />
+                        <button class="it-pill it-pill-ghost" type="submit" aria-pressed="@Model.IsFollowing.ToString().ToLowerInvariant()">@(Model.IsFollowing ? "Following" : "Follow")</button>
+                        <span role="status" class="it-muted"></span>
+                    </form>
+                }
                 @if (Model.IsMe)
                 {
                     <a class="it-pill" asp-controller="Tracks" asp-action="Create">Upload a track</a>
@@ -119,6 +136,40 @@
         </section>
     }
 
+    <section class="it-card" aria-labelledby="artistPopular">
+        <h2 class="it-h2" id="artistPopular">Popular</h2>
+        @if (Model.Popular.Count == 0)
+        {
+            <p class="it-muted">No public songs yet.</p>
+        }
+        @foreach (var track in Model.Popular)
+        {
+            <button type="button" class="it-row" data-play="@track.Id" data-title="@track.Title" data-artist="@Model.Name"
+                    data-college="@track.College" data-duration="@track.DurationSeconds" data-genre="@track.Genre"
+                    data-has-cover="@track.HasCover.ToString().ToLowerInvariant()" data-context-ids="@contextIds">
+                <span class="it-row-title">@track.Title</span>
+                @if (showPlays) { <span class="it-row-meta">@track.PlayCount @Plural(track.PlayCount, "play", "plays")</span> }
+            </button>
+        }
+    </section>
+    <section class="it-card" aria-labelledby="artistAlbums">
+        <h2 class="it-h2" id="artistAlbums">Albums</h2>
+        @if (Model.Albums.Count == 0)
+        {
+            <p class="it-muted">No public releases yet.</p>
+        }
+        <div class="it-chips">
+            @foreach (var album in Model.Albums)
+            {
+                <a class="it-chip" data-nav="true" asp-controller="Collections" asp-action="Index" asp-route-kind="release" asp-route-id="@album.Id">@album.Title</a>
+            }
+        </div>
+    </section>
+    <section class="it-card" aria-labelledby="artistGigs">
+        <h2 class="it-h2" id="artistGigs">Upcoming gigs</h2>
+        <p class="it-muted">No upcoming gigs.</p>
+    </section>
+
     <section aria-labelledby="artistTracks">
         <h2 class="it-h2" id="artistTracks">Tracks</h2>
         @if (n == 0)
@@ -136,7 +187,7 @@
                     var meta = (showPlays ? t.PlayCount + " " + Plural(t.PlayCount, "play", "plays") + " · " : "")
                         + t.LikeCount + " " + Plural(t.LikeCount, "like", "likes");
                     <a class="it-row" asp-controller="Tracks" asp-action="Details" asp-route-id="@t.Id">
-                        <span class="it-rank">@(i + 1)</span>
+                        <span class="it-rank">@((Model.TrackPage - 1) * ArtistViewModel.TracksPerPage + i + 1)</span>
                         <span class="it-art it-art-sm @Grad(t.Id)">
                             @if (t.HasCover)
                             {
@@ -151,6 +202,26 @@
                     </a>
                 }
             </div>
+            @if (Model.LastTrackPage > 1)
+            {
+                <nav class="it-chips" aria-label="Artist track pages">
+                    @if (Model.TrackPage > 1)
+                    {
+                        <a class="it-chip" data-nav asp-action="Details" asp-route-id="@Model.Id"
+                           asp-route-trackPage="@(Model.TrackPage - 1)" asp-fragment="artistTracks">Previous</a>
+                    }
+                    <span class="it-muted">Page @Model.TrackPage of @Model.LastTrackPage</span>
+                    @if (Model.TrackPage < Model.LastTrackPage)
+                    {
+                        <a class="it-chip" data-nav asp-action="Details" asp-route-id="@Model.Id"
+                           asp-route-trackPage="@(Model.TrackPage + 1)" asp-fragment="artistTracks">Next</a>
+                    }
+                </nav>
+            }
         }
     </section>
 </div>
+
+@section Scripts {
+    <script src="~/js/follows.js" asp-append-version="true"></script>
+}

@@ -194,6 +194,10 @@
     text-align: center;
 }
 
+.it-library-card-art.it-library-artist-art {
+    border-radius: 50%;
+}
+
 .it-library-card-content {
     min-width: 0;
     flex: 1;

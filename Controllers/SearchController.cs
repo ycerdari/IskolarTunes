@@ -68,6 +68,8 @@ public sealed class SearchController : Controller
                 Title = track.Title,
                 ArtistId = track.UploaderId,
                 ArtistName = track.Uploader!.ArtistProfile!.StageName,
+                College = track.College,
+                DurationSeconds = track.DurationSeconds,
                 Genre = track.Genre,
                 HasCover = track.CoverImagePath != null,
                 PlayCount = track.PlayCount,

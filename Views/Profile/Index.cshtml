@@ -1,0 +1,40 @@
+@model IskolarTunes.ViewModels.FollowingProfileViewModel
+@{
+    ViewData["Title"] = "Your profile";
+}
+<div class="it-stack">
+    <header>
+        <div class="it-kicker">PROFILE</div>
+        <h1>@(string.IsNullOrWhiteSpace(Model.DisplayName) ? "Your profile" : Model.DisplayName)</h1>
+        <p>@Model.FollowingCount following</p>
+    </header>
+    <section class="it-card" aria-labelledby="followingTitle">
+        <h2 class="it-h2" id="followingTitle">Following</h2>
+        @if (Model.FollowingCount == 0)
+        {
+            <p class="it-muted">Not following anyone yet.</p>
+        }
+        else
+        {
+            <div class="it-chips">
+                @foreach (var artist in Model.Artists)
+                {
+                    <a class="it-chip" data-nav asp-controller="Artists" asp-action="Details" asp-route-id="@artist.UserId">@artist.StageName</a>
+                }
+            </div>
+            @if (Model.Page > 1 || Model.HasNextPage)
+            {
+                <nav class="it-chips" aria-label="Following pages">
+                    @if (Model.Page > 1)
+                    {
+                        <a class="it-link" data-nav asp-action="Index" asp-route-page="@(Model.Page - 1)">Previous</a>
+                    }
+                    @if (Model.HasNextPage)
+                    {
+                        <a class="it-link" data-nav asp-action="Index" asp-route-page="@(Model.Page + 1)">Next</a>
+                    }
+                </nav>
+            }
+        }
+    </section>
+</div>

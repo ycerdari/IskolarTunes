@@ -56,7 +56,7 @@ public static class SettingsCatalog
         T("spin", 4, "Spinning vinyl", "Animate the record while music plays", true),
         C("dens", 4, "Density", "How tightly lists are packed", new[] { "Comfortable", "Compact" }, 0),
         S("txt", 4, "Text size", "Scales text and the whole interface", 75, 200, "%", 100),
-        T("showpnl", 4, "Open Now playing panel automatically", "Scroll to the Now playing card when a song starts", false),
+        T("showpnl", 4, "Open Now playing panel automatically", "Show the Now playing panel when a song starts", false),
 
         // 5 Notifications (saved now; dedications and email features read them later)
         T("nrel", 5, "New releases", "From artists you follow", true),

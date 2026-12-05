@@ -205,7 +205,17 @@ public sealed class DatabaseSeeder
         }
 
         await EnsureDemoDedicationsAsync(listener, tracks, cancellationToken);
-        _logger.LogInformation("Ensured the development demo artists, tracks, and dedications exist.");
+        const string welcome = "Welcome to IskolarTunes.";
+        await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        if (!await _db.Notifications.AnyAsync(n => n.UserId == listener.Id && n.Type == NotificationType.System
+            && n.Text == welcome, cancellationToken))
+        {
+            _db.Notifications.Add(new Notification { UserId = listener.Id, Type = NotificationType.System,
+                ActorName = "IskolarTunes", Text = welcome });
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        await transaction.CommitAsync(cancellationToken);
+        _logger.LogInformation("Ensured the development demo artists, tracks, dedications and listener notification exist.");
     }
 
     private async Task<ApplicationUser> EnsureDemoArtistAsync(

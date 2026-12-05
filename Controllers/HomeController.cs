@@ -37,7 +37,7 @@ namespace IskolarTunes.Controllers
             var since = DateTime.UtcNow.AddDays(-7);
             var all = _context.Tracks.AsNoTracking().PublicTracks();
 
-            vm.Latest = await Project(all.OrderByDescending(t => t.UploadedAt).Take(10), userId, since)
+            vm.Latest = await Project(all.OrderByDescending(t => t.UploadedAt).ThenByDescending(t => t.Id).Take(10), userId, since)
                 .ToListAsync();
 
             if (vm.Filtered)
@@ -58,6 +58,12 @@ namespace IskolarTunes.Controllers
 
             var prefs = await _settings.GetAllAsync(userId!);
             var weekly = all.Where(track => track.Plays.Any(play => play.PlayedAt >= since));
+
+            vm.Spotlight = await Project(weekly, userId, since)
+                .OrderByDescending(track => track.WeeklyPlays)
+                .ThenByDescending(track => track.LikeCount)
+                .ThenBy(track => track.Id)
+                .FirstOrDefaultAsync() ?? vm.Latest.FirstOrDefault();
 
             if (prefs["fair"] != "1")
             {
@@ -123,6 +129,7 @@ namespace IskolarTunes.Controllers
                 ArtistId = t.UploaderId,
                 ArtistName = t.Uploader!.ArtistProfile!.StageName,
                 College = t.College,
+                DurationSeconds = t.DurationSeconds,
                 Genre = t.Genre,
                 HasCover = t.CoverImagePath != null,
                 WeeklyPlays = t.Plays.Count(p => p.PlayedAt >= since),

@@ -79,7 +79,7 @@ else
                         </td>
                         <td><button type="button" class="it-tracks-button it-tracks-button-quiet" data-play="@item.Id"
                                     data-title="@item.Title" data-artist="@(item.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")"
-                                    data-genre="@item.Genre" data-has-cover="@(!string.IsNullOrEmpty(item.CoverImagePath) ? "true" : "false")">
+                                    data-college="@item.College" data-duration="@item.DurationSeconds" data-genre="@item.Genre" data-has-cover="@(!string.IsNullOrEmpty(item.CoverImagePath) ? "true" : "false")">
                             Play
                         </button></td>
                         <td>
@@ -98,8 +98,4 @@ else
             </table>
         </div>
     </div>
-}
-
-@section Scripts {
-    <script src="~/js/likes.js" asp-append-version="true"></script>
 }

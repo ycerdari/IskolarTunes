@@ -55,7 +55,6 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
-builder.Services.AddScoped<IUserClaimsPrincipalFactory<ApplicationUser>, AppClaimsPrincipalFactory>();
 
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 {
@@ -74,6 +73,7 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 })
 .AddRoles<IdentityRole>()
 .AddEntityFrameworkStores<ApplicationDbContext>();
+builder.Services.AddScoped<IUserClaimsPrincipalFactory<ApplicationUser>, AppClaimsPrincipalFactory>();
 builder.Services.Configure<SecurityStampValidatorOptions>(o =>
     o.ValidationInterval = TimeSpan.FromMinutes(1));
 
@@ -198,7 +198,11 @@ builder.Services.AddControllersWithViews(options =>
 
 builder.Services.AddScoped<UserSettingsService>();
 builder.Services.AddScoped<LibraryService>();
+builder.Services.AddScoped<FollowService>();
+builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<NotificationInboxService>();
 builder.Services.AddScoped<CollectionService>();
+builder.Services.AddScoped<CatalogueService>();
 builder.Services.AddScoped<ProfileService>();
 builder.Services.AddScoped<ArtistSettingsService>();
 builder.Services.AddScoped<DedicationService>();

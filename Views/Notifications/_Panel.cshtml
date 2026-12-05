@@ -1,0 +1,69 @@
+@using IskolarTunes.Services
+@model IskolarTunes.ViewModels.NotificationPanelViewModel
+@{
+    var listUrl = Url.Content("~/notifications");
+    string PageUrl(string tab, int page = 1) => $"{listUrl}?tab={tab}&page={page}";
+}
+<div class="it-notification-panel" data-notification-panel data-tab="@Model.Tab" data-page="@Model.Page"
+     data-list-url="@listUrl" data-unread="@Model.UnreadCount">
+    @Html.AntiForgeryToken()
+    <header class="it-notification-heading">
+        <h1 tabindex="-1">Notifications</h1>
+        <button type="button" class="it-notification-link" data-notification-action="readall" disabled="@(Model.UnreadCount == 0)">Mark all as read</button>
+    </header>
+    <nav class="it-notification-tabs" aria-label="Notification filters">
+        @foreach (var tab in new[] { "all", "unread" })
+        {
+            <a href="@PageUrl(tab)" data-notification-list aria-current="@(Model.Tab == tab ? "page" : null)">@(tab == "all" ? "All" : "Unread")</a>
+        }
+    </nav>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="it-notification-empty">
+            <h2>You're all caught up</h2>
+            <p>Watch this space for new songs, dedications, and gigs.</p>
+        </div>
+    }
+    @foreach (var group in Model.Items.GroupBy(note => note.IsRead).OrderBy(group => group.Key))
+    {
+        <h2>@(group.Key ? "Earlier" : "New")</h2>
+        <ul class="it-notification-list">
+            @foreach (var item in group)
+            {
+                <li class="it-notification-item" data-notification-id="@item.Id">
+                    <button type="button" class="it-notification-open" data-notification-action="open">
+                        @if (!string.IsNullOrWhiteSpace(item.ActorName)) { <strong>@item.ActorName</strong> }
+                        <span>@item.Text</span>
+                    </button>
+                    <time datetime="@(DateTime.SpecifyKind(item.CreatedAt, DateTimeKind.Utc).ToString("O"))"
+                          title="@TimeHelper.ToManila(item.CreatedAt).ToString("MMM d, yyyy HH:mm") Manila">@TimeHelper.Ago(item.CreatedAt)</time>
+                    <button type="button" class="it-notification-dot" data-notification-action="toggle" data-is-read="@item.IsRead.ToString().ToLowerInvariant()"
+                            aria-label="@(item.IsRead ? "Mark as unread" : "Mark as read")" title="@(item.IsRead ? "Mark as unread" : "Mark as read")">
+                        <span aria-hidden="true"></span>
+                    </button>
+                    <button type="button" class="it-notification-remove" data-notification-action="remove" aria-label="Remove notification" title="Remove notification">×</button>
+                    @if (item.Type == NotificationType.Follow)
+                    {
+                        <div class="it-notification-follow">
+                            @if (item.CanFollowBack)
+                            {
+                                <button type="button" data-notification-action="followback">Follow back</button>
+                            }
+                            <button type="button" data-notification-action="remove">Dismiss</button>
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+    }
+    @if (Model.Page > 1 || Model.HasNextPage)
+    {
+        <nav class="it-notification-pages" aria-label="Notification pages">
+            @if (Model.Page > 1) { <a data-notification-list href="@PageUrl(Model.Tab, Model.Page - 1)">Previous</a> }
+            <span>Page @Model.Page</span>
+            @if (Model.HasNextPage) { <a data-notification-list href="@PageUrl(Model.Tab, Model.Page + 1)">Next</a> }
+        </nav>
+    }
+    <footer><a asp-controller="Settings" asp-action="Index" asp-fragment="notifications">Notification settings</a></footer>
+</div>

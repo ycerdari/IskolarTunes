@@ -113,7 +113,7 @@
             @foreach (var item in Model.Items)
             {
                 <article class="it-library-card">
-                    <div class="it-library-card-art" aria-hidden="true">@(item.Kind == LibraryItemKind.Folder ? "Folder" : item.KindLabel)</div>
+                    <div class="it-library-card-art @(item.Kind == LibraryItemKind.Artist ? "it-library-artist-art" : "")" aria-hidden="true">@(item.Kind == LibraryItemKind.Artist ? item.Name[..1] : item.Kind == LibraryItemKind.Folder ? "Folder" : item.KindLabel)</div>
                     <div class="it-library-card-content">
                         @if (item.Kind == LibraryItemKind.Playlist)
                         {
@@ -178,11 +178,17 @@
                     else if (item.Kind == LibraryItemKind.Artist)
                     {
                         <div class="it-library-actions" aria-label="Actions for @item.Name">
-                            <form asp-controller="Library" asp-action="SaveArtist" asp-route-id="@item.Id" method="post">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="save" value="false" />
-                                <button class="it-library-action it-library-action-danger" type="submit">Remove</button>
-                            </form>
+                            @if (item.IsFollowedArtist)
+                            {
+                                <a class="it-library-action" data-nav="true" asp-controller="Artists" asp-action="Details" asp-route-id="@item.ArtistUserId">Following</a>
+                            }
+                            @if (item.IsSavedArtist)
+                            {
+                                <form asp-controller="Library" asp-action="SaveArtist" asp-route-id="@item.Id" method="post">
+                                    <input type="hidden" name="save" value="false" />
+                                    <button class="it-library-action it-library-action-danger" type="submit">Remove saved artist</button>
+                                </form>
+                            }
                         </div>
                     }
                 </article>
@@ -199,7 +205,7 @@
                 {
                     <button type="button" class="it-library-liked-row" data-play="@track.Id"
                             data-context-ids="@string.Join(",", track.QueueTrackIds)"
-                            data-title="@track.Title" data-artist="@track.ArtistName" data-has-cover="@track.HasCover.ToString().ToLowerInvariant()">
+                            data-title="@track.Title" data-artist="@track.ArtistName" data-college="@track.College" data-duration="@track.DurationSeconds" data-liked="1" data-has-cover="@track.HasCover.ToString().ToLowerInvariant()">
                         <span class="it-library-track-art" aria-hidden="true">♪</span>
                         <span><strong>@track.Title</strong><small>@track.ArtistName</small></span>
                         <span class="visually-hidden">Play @track.Title</span>

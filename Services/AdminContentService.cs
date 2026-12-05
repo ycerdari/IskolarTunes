@@ -10,7 +10,12 @@ public sealed class AdminContentService
     private const int PageLimit = 60;
     private readonly ApplicationDbContext _db;
 
-    public AdminContentService(ApplicationDbContext db) => _db = db;
+    private readonly NotificationService _notifications;
+    public AdminContentService(ApplicationDbContext db, NotificationService notifications)
+    {
+        _db = db;
+        _notifications = notifications;
+    }
 
     public async Task<AdminContentPageViewModel> GetContentAsync(string? type, bool includeDeleted, string? search = null, CancellationToken cancellationToken = default)
     {
@@ -138,8 +143,22 @@ public sealed class AdminContentService
                 track.Description = Normalize(input.Description);
                 track.Genre = Normalize(input.Genre);
                 track.FeaturedArtists = Normalize(input.FeaturedArtists);
-                if (input.Visibility is { } visibility && Enum.IsDefined(visibility)) track.Visibility = visibility;
-                else if (input.Visibility.HasValue) return "Choose a valid track visibility.";
+                if (input.Visibility is { } visibility)
+                {
+                    if (!Enum.IsDefined(visibility)) return "Choose a valid track visibility.";
+                    var firstPublication = visibility == TrackVisibility.Public
+                        && track.Visibility != TrackVisibility.Public && track.FirstPublishedAt == null;
+                    track.Visibility = visibility;
+                    if (firstPublication)
+                    {
+                        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+                        await _db.SaveChangesAsync(cancellationToken);
+                        await _notifications.AddFirstPublicationAsync(track.Id, cancellationToken);
+                        await _db.SaveChangesAsync(cancellationToken);
+                        await transaction.CommitAsync(cancellationToken);
+                        return null;
+                    }
+                }
                 break;
             case "releases":
                 var release = await _db.Releases.IgnoreQueryFilters().SingleOrDefaultAsync(item => item.Id == input.Id, cancellationToken);

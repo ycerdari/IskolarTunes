@@ -14,7 +14,12 @@ public class ArtistAccountService
 {
     private readonly ApplicationDbContext _db;
 
-    public ArtistAccountService(ApplicationDbContext db) => _db = db;
+    private readonly NotificationService _notifications;
+    public ArtistAccountService(ApplicationDbContext db, NotificationService notifications)
+    {
+        _db = db;
+        _notifications = notifications;
+    }
 
     public Task<ArtistStatus?> GetStatusAsync(string userId) => _db.ArtistProfiles
         .AsNoTracking()
@@ -67,7 +72,9 @@ public class ArtistAccountService
             throw;
         }
 
-        // TODO(notifications): notify admins when artist application notifications exist.
+        // Registration, external sign-up and Become already hold the account/profile transaction.
+        await _notifications.AddArtistApplicationAsync(stageName);
+        await _db.SaveChangesAsync();
         return ArtistProfileResult.Success();
     }
 

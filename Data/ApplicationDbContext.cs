@@ -30,6 +30,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<TrackGenre> TrackGenres => Set<TrackGenre>();
     public DbSet<Release> Releases => Set<Release>();
     public DbSet<ArtistProfile> ArtistProfiles => Set<ArtistProfile>();
+    public DbSet<Follow> Follows => Set<Follow>();
+    public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<AdminAccountTransfer> AdminAccountTransfers => Set<AdminAccountTransfer>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -122,6 +124,28 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .WithMany()
                 .HasForeignKey(r => r.OwnerId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Notification>(entity =>
+        {
+            entity.HasQueryFilter(notification => notification.User.AdminSuspendedAt == null
+                && notification.User.AdminArchivedAt == null);
+            entity.HasOne(notification => notification.User).WithMany()
+                .HasForeignKey(notification => notification.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(notification => new { notification.UserId, notification.IsRead, notification.CreatedAt })
+                .IsDescending(false, false, true);
+        });
+
+        builder.Entity<Follow>(entity =>
+        {
+            entity.HasKey(follow => new { follow.UserId, follow.ArtistProfileId });
+            entity.HasOne(follow => follow.User).WithMany().HasForeignKey(follow => follow.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(follow => follow.ArtistProfile).WithMany().HasForeignKey(follow => follow.ArtistProfileId)
+                .OnDelete(DeleteBehavior.NoAction);
+            entity.HasQueryFilter(follow => follow.User.AdminArchivedAt == null && follow.User.AdminSuspendedAt == null
+                && follow.ArtistProfile.Status == ArtistStatus.Approved
+                && follow.ArtistProfile.User.AdminArchivedAt == null && follow.ArtistProfile.User.AdminSuspendedAt == null);
         });
 
         builder.Entity<ArtistProfile>(e =>

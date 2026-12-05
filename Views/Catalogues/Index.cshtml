@@ -1,0 +1,68 @@
+@using IskolarTunes.ViewModels
+@model CatalogueViewModel
+@{
+    ViewData["Title"] = "Browse catalogues";
+    string Songs(int count, string adjective = "") => $"{count} {adjective}{(count == 1 ? "song" : "songs")}";
+    var highlights = new (string Name, string Detail, string? Url)[]
+    {
+        ("New releases", Songs(Model.PublicSongCount), Url.Action("Index", "Collections", new { kind = "newest" })),
+        ("Charts", Songs(Model.PublicSongCount), Url.Action("Index", "Collections", new { kind = "top" })),
+        ("Dedications", Songs(Model.DedicatedSongCount, "dedicated "), Url.Action("Index", "Home") + "#dedicationsWall"),
+        ("Your library", Songs(Model.LikedSongCount, "liked "), Url.Action("Index", "Library"))
+    };
+    var sections = new (string Title, string Id, IEnumerable<(string Name, string Detail, string? Url)> Tiles)[]
+    {
+        ("Highlights", "highlights", highlights),
+        ("Genres", "genres", Model.Genres.Select(tile => (tile.Name, Songs(tile.SongCount), Url.Action("Index", "Collections", new { kind = "filter", genre = tile.Value })))),
+        ("Release types", "releaseTypes", Model.ReleaseTypes.Select(tile => (tile.Name, Songs(tile.SongCount), Url.Action("Index", "Collections", new { kind = "type", type = tile.Value })))),
+        ("Colleges", "colleges", Model.Colleges.Select(tile => (tile.Name, Songs(tile.SongCount), Url.Action("Index", "Collections", new { kind = "filter", college = tile.Value })))),
+        ("Artists", "artists", Model.Artists.Select(artist => (artist.Name,
+            string.IsNullOrWhiteSpace(artist.College) ? Songs(artist.SongCount) : $"{artist.College} · {Songs(artist.SongCount)}",
+            Url.Action("Details", "Artists", new { id = artist.UserId }))))
+    };
+}
+<link rel="stylesheet" href="~/css/catalogues.css" asp-append-version="true" />
+<div class="it-stack it-catalogues">
+    <header>
+        <h1>Browse catalogues</h1>
+        <p>Every way to explore IskolarTunes, in one place.</p>
+    </header>
+    @foreach (var group in sections)
+    {
+        <section class="it-card" aria-labelledby="@group.Id">
+            <h2 id="@group.Id">@group.Title</h2>
+            @if (group.Id == "artists" && Model.Artists.Count == 0)
+            {
+                <p>No artists to browse yet.</p>
+            }
+            else
+            {
+                <ul class="it-catalogue-grid">
+                    @foreach (var tile in group.Tiles)
+                    {
+                        <li>
+                            <a class="it-catalogue-tile" href="@tile.Url" data-nav="true">
+                                <strong>@tile.Name</strong>
+                                <span>@tile.Detail</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+            @if (group.Id == "artists" && Model.ArtistPageCount > 1)
+            {
+                <nav class="it-catalogue-paging" aria-label="Artist pages">
+                    @if (Model.ArtistPage > 1)
+                    {
+                        <a asp-action="Index" asp-route-artistPage="@(Model.ArtistPage - 1)" asp-fragment="artists" data-nav="true" aria-label="Previous artist page">Previous</a>
+                    }
+                    <span>Page @Model.ArtistPage of @Model.ArtistPageCount</span>
+                    @if (Model.ArtistPage < Model.ArtistPageCount)
+                    {
+                        <a asp-action="Index" asp-route-artistPage="@(Model.ArtistPage + 1)" asp-fragment="artists" data-nav="true" aria-label="Next artist page">Next</a>
+                    }
+                </nav>
+            }
+        </section>
+    }
+</div>

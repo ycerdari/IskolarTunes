@@ -7,6 +7,7 @@ public static class TrackQueries
     public static IQueryable<Track> PublicTracks(this IQueryable<Track> tracks) =>
         tracks.Where(track => track.AdminDeletedAt == null
             && track.Visibility == TrackVisibility.Public
+            && (track.ReleaseId == null || (track.Release != null && track.Release.AdminDeletedAt == null))
             && track.Uploader != null
             && track.Uploader.AdminSuspendedAt == null
             && track.Uploader.AdminArchivedAt == null

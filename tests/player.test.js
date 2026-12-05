@@ -4,6 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 
+const likesSource = fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'js', 'likes.js'), 'utf8');
 const playerSource = fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'js', 'player.js'), 'utf8');
 
 class FakeClassList {
@@ -36,9 +37,20 @@ class FakeElement {
     appendChild(child) { this.children.push(child); return child; }
     addEventListener(name, callback) { (this.listeners[name] ||= []).push(callback); }
     dispatch(name, event = {}) { (this.listeners[name] || []).forEach(callback => callback(event)); }
-    querySelector() { return null; }
+    querySelector(selector) {
+        const match = /^\[data-queue-track="(\d+)"\]$/.exec(selector);
+        if (!match) return null;
+        for (const child of this.children) {
+            if (child.getAttribute('data-queue-track') === match[1]) return child;
+            const found = child.querySelector(selector);
+            if (found) return found;
+        }
+        return null;
+    }
     querySelectorAll() { return []; }
     closest() { return null; }
+    contains(target) { return this === target || this.children.some(child => child.contains(target)); }
+    focus() { this.ownerDocument.activeElement = this; }
 }
 
 class FakeAudio extends FakeElement {
@@ -78,6 +90,8 @@ function createPlayer({ queue = [], pageTracks = [], prefs = {}, saved = null } 
         'data-title': track.title || '',
         'data-artist': track.artist || '',
         'data-genre': track.genre || '',
+        'data-college': track.college || '',
+        'data-duration': String(track.duration || 0),
         'data-has-cover': String(track.hasCover === true),
         'data-liked': track.liked ? '1' : '0',
         'data-likes': String(track.likes || 0)
@@ -87,33 +101,62 @@ function createPlayer({ queue = [], pageTracks = [], prefs = {}, saved = null } 
         'data-title': track.title || '',
         'data-artist': track.artist || '',
         'data-genre': track.genre || '',
+        'data-college': track.college || '',
+        'data-duration': String(track.duration || 0),
         'data-has-cover': String(track.hasCover === true)
     }));
     const ids = new Map([
         ['itPersistentPlayer', root], ['audio', audio], ['itPlayer', home],
         ['itSeek', new FakeElement()], ['itTime', new FakeElement()], ['itDur', new FakeElement()],
-        ['itVolume', new FakeElement()], ['itRepeat', new FakeElement({ 'data-action': 'repeat' })],
+        ['itTicker', new FakeElement()], ['itTickerSub', new FakeElement()],
+        ['itJourneyHeart', new FakeElement({ 'data-action': 'like' })], ['itVolume', new FakeElement()], ['itRepeat', new FakeElement({ 'data-action': 'repeat' })],
         ['itQueue', new FakeElement()], ['itStops', new FakeElement()], ['itNowPlaying', new FakeElement()]
     ]);
+    const panel = new FakeElement();
+    panel.inert = true;
+    ids.set('itPlayerPanel', panel);
+    const tabs = ['now', 'queue'].map(name => {
+        const title = name === 'now' ? 'Now' : 'Queue';
+        const tab = new FakeElement({ 'role': 'tab', 'data-panel-tab': name });
+        tab.closest = selector => selector === '[role="tab"]' ? tab : null;
+        const body = new FakeElement();
+        body.id = 'itPanel' + title;
+        panel.appendChild(tab);
+        panel.appendChild(body);
+        body.appendChild(ids.get(name === 'now' ? 'itNowPlaying' : 'itQueue'));
+        ids.set('itTab' + title, tab);
+        ids.set(body.id, body);
+        return tab;
+    });
+    const queueOpener = new FakeElement({ 'data-action': 'show-panel', 'data-panel-tab': 'queue' });
+    queueOpener.closest = selector => selector === '[data-action]' ? queueOpener : null;
+    ids.set('queueOpener', queueOpener);
     const documentListeners = {};
     const windowListeners = {};
     let playRequests = 0;
+    const favoriteRequests = [];
 
     const document = {
+        baseURI: 'https://example.test/',
         body: new FakeElement(),
         documentElement: new FakeElement(),
         scripts: [],
         getElementById(id) { return ids.get(id) || null; },
         querySelector() { return null; },
         querySelectorAll(selector) {
+            if (selector === '[data-panel-tab]') return [...tabs, queueOpener];
+            if (selector === '[data-action="show-panel"]') return [queueOpener];
+            if (selector === '.it-player-panel-body') return [ids.get('itPanelNow'), ids.get('itPanelQueue')];
             if (selector === '#itInitialQueue li') return initialQueue;
             if (selector === '[data-play]') return pagePlayElements;
+            if (selector === '[data-action="like"]') return [ids.get('itJourneyHeart')];
             if (selector === '[data-action="repeat"]') return [ids.get('itRepeat')];
             return [];
         },
-        createElement() { return new FakeElement(); },
+        createElement() { const el = new FakeElement(); el.ownerDocument = this; return el; },
         addEventListener(name, callback) { (documentListeners[name] ||= []).push(callback); }
     };
+    ids.forEach(element => { element.ownerDocument = document; });
     const sandbox = {
         document,
         localStorage,
@@ -126,8 +169,15 @@ function createPlayer({ queue = [], pageTracks = [], prefs = {}, saved = null } 
         Audio: FakeAudio,
         Element: FakeElement,
         CustomEvent: class { constructor(type, options = {}) { this.type = type; this.detail = options.detail; } },
-        URLSearchParams,
-        fetch() { playRequests++; return Promise.resolve({ ok: true, status: 204, type: 'basic' }); },
+        URL, URLSearchParams, HTMLAudioElement: FakeAudio,
+        fetch(url, options) {
+            if (String(url).includes('togglelike')) {
+                favoriteRequests.push({ url: String(url), options });
+                return Promise.resolve({ ok: true, json: () => ({ data: { liked: true, count: 1, favoriteCount: 1 } }) });
+            }
+            playRequests++;
+            return Promise.resolve({ ok: true, status: 204, type: 'basic' });
+        },
         setInterval() { return 1; },
         clearInterval() { },
         setTimeout() { return 1; },
@@ -135,17 +185,25 @@ function createPlayer({ queue = [], pageTracks = [], prefs = {}, saved = null } 
         console
     };
     sandbox.window = sandbox;
+    vm.runInNewContext(likesSource, sandbox, { timeout: 1000 });
     vm.runInNewContext(playerSource, sandbox, { timeout: 1000 });
 
     return {
+        sandbox,
         player: sandbox.itPlayer,
         playTrack: sandbox.itPlayTrack,
         audio,
-        elements: ids,
+        elements: ids, document, favoriteRequests,
+        navigate() { sandbox.dispatchEvent({ type: 'it:init-page' }); },
         localStorage,
         playRequests: () => playRequests,
+        key(target, key) {
+            const event = { target, key, preventDefault() { this.defaultPrevented = true; } };
+            (documentListeners.keydown || []).forEach(callback => callback(event));
+            return !!event.defaultPrevented;
+        },
         click(target) {
-            const event = { target, defaultPrevented: false };
+            const event = { target, defaultPrevented: false, stopPropagation() {} };
             (documentListeners.click || []).forEach(callback => callback(event));
         }
     };
@@ -157,7 +215,7 @@ test('loads the Home queue but persists no favorite data', () => {
     assert.equal(player.player.getCurrentTrack().liked, true);
     const saved = JSON.parse(player.localStorage.getItem('it-player'));
     assert.deepEqual(JSON.parse(JSON.stringify(saved.queue[0])), {
-        id: 4, title: 'Track', artist: 'Artist', genre: 'OPM', hasCover: false
+        id: 4, title: 'Track', artist: 'Artist', genre: 'OPM', college: '', duration: 0, hasCover: false
     });
     assert.equal(Object.hasOwn(saved, 'playing'), false);
 });
@@ -211,6 +269,7 @@ test('records a play after 30 seconds of playback, but not in a private session'
 test('a favorite click never reaches the player playback handler', () => {
     const player = createPlayer({ queue: [{ id: 4, title: 'Track', artist: 'Artist' }] });
     const likeButton = new FakeElement();
+    likeButton.dataset = { trackId: '4', likeUrl: '/tracks/togglelike?id=4' };
     likeButton.closest = selector => selector === '.tt-like' ? likeButton : null;
 
     player.click(likeButton);
@@ -283,4 +342,161 @@ test('tracks available on the current page can be added to the queue', () => {
 
     player.elements.get('itStops').children[0].children[1].children[1].dispatch('click');
     assert.equal(player.player.getCurrentTrack().id, 9);
+});
+
+test('journey windows keep absolute stop numbers, progress and keyboard focus', () => {
+    for (const length of [1, 3, 5, 20]) {
+        const queue = Array.from({ length }, (_, i) => ({ id: i + 1, title: 'Song ' + (i + 1) }));
+        const { player, elements, document } = createPlayer({ queue });
+        for (const index of [0, Math.floor(length / 2), length - 1]) {
+            player.playTrack(index + 1);
+            const inner = elements.get('itStops').children[0];
+            const stops = inner.children.at(-1).children;
+            const start = Math.max(0, Math.min(index - 2, length - 5));
+            const expected = Array.from({ length: Math.min(5, length) }, (_, i) => start + i);
+            assert.deepEqual(stops.map(b => Number(b.getAttribute('data-queue-index'))), expected);
+            assert.equal(stops[index - start].getAttribute('aria-current'), 'true');
+            assert.match(stops[index - start].getAttribute('aria-label'), new RegExp('Stop ' + (index + 1) + '$'));
+            if (length > 1) assert.equal(inner.children[0].children[0].style.width, (index - start) / (stops.length - 1) * 100 + '%');
+            const first = stops[0];
+            first.focus();
+            first.dispatch('click');
+            assert.equal(player.getCurrentTrack().id, start + 1);
+            assert.equal(document.activeElement.getAttribute('data-queue-index'), String(start));
+            assert.ok(elements.get('itStops').contains(document.activeElement));
+        }
+    }
+});
+
+test('LED uses track college and duration from other pages and survives navigation and reload', () => {
+    const app = createPlayer({ queue: [{ id: 1, title: 'One', artist: 'A', genre: 'Pop', college: 'CCIS', duration: 74 }],
+        pageTracks: [{ id: 8, title: 'Eight', artist: 'B', genre: 'Rock', college: 'CAL', duration: 151 }] });
+    assert.equal(app.elements.get('itTickerSub').textContent, 'A · CCIS · 1:14');
+    app.audio.duration = NaN;
+    app.player.playTrack(8, [8]);
+    assert.equal(app.elements.get('itTickerSub').textContent, 'B · CAL · 2:31');
+
+    app.elements.set('itTicker', new FakeElement());
+    app.elements.set('itTickerSub', new FakeElement());
+    app.navigate();
+    assert.equal(app.audio.playCalls, 1);
+    assert.equal(app.elements.get('itTicker').textContent, 'NOW PLAYING ► Eight');
+    assert.equal(app.elements.get('itTickerSub').textContent, 'B · CAL · 2:31');
+
+    const restored = createPlayer({ saved: JSON.parse(app.localStorage.getItem('it-player')) });
+    assert.equal(restored.elements.get('itTicker').textContent, 'PAUSED ► Eight');
+    assert.equal(restored.elements.get('itTickerSub').textContent, 'B · CAL · 2:31');
+});
+
+test('journey favorite uses the shared favorite request and updates its pressed state', async () => {
+    const app = createPlayer({ queue: [{ id: 7, title: 'Seven' }] });
+    const heart = app.elements.get('itJourneyHeart');
+    heart.closest = selector => selector === '[data-action]' ? heart : null;
+    app.click(heart);
+    app.click(heart);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(app.favoriteRequests.length, 1);
+    assert.equal(new URL(app.favoriteRequests[0].url).searchParams.get('id'), '7');
+    assert.equal(app.favoriteRequests[0].options.redirect, 'manual');
+    assert.equal(heart.getAttribute('aria-pressed'), 'true');
+    assert.equal(app.player.getCurrentTrack().liked, true);
+});
+
+test('panel tabs, queue rerenders and Escape maintain keyboard focus with shortcuts disabled', () => {
+    const app = createPlayer({ queue: [{ id: 1, title: 'One' }, { id: 2, title: 'Two' }], prefs: { keyson: '0' } });
+    const get = id => app.elements.get(id);
+    const opener = get('queueOpener');
+    const queueTab = get('itTabQueue');
+    const nowTab = get('itTabNow');
+    app.click(opener);
+    assert.equal(app.document.activeElement, queueTab);
+    assert.equal(opener.getAttribute('aria-expanded'), 'true');
+    assert.equal(nowTab.tabIndex, -1);
+    assert.equal(app.key(queueTab, 'ArrowLeft'), true);
+    assert.equal(app.document.activeElement, nowTab);
+    assert.equal(get('itPanelQueue').hidden, true);
+    app.key(nowTab, 'End');
+    const song = get('itQueue').querySelector('[data-queue-track="2"]');
+    song.focus();
+    song.dispatch('click');
+    const current = get('itQueue').querySelector('[data-queue-track="2"]');
+    assert.equal(app.document.activeElement, current);
+    assert.equal(app.player.getCurrentTrack().id, 2);
+    app.key(current, 'Escape');
+    assert.equal(app.document.activeElement, opener);
+    assert.equal(get('itPlayerPanel').inert, true);
+    assert.equal(opener.getAttribute('aria-expanded'), 'false');
+});
+
+test('automatic Now playing panel works off Discover and does not take keyboard focus', () => {
+    const app = createPlayer({ prefs: { showpnl: '1' } });
+    const opener = app.elements.get('queueOpener');
+    opener.focus();
+    app.playTrack(5, 'Five', 'Artist');
+    app.audio.dispatch('playing');
+    assert.equal(app.elements.get('itPlayerPanel').inert, false);
+    assert.equal(app.elements.get('itTabNow').getAttribute('aria-selected'), 'true');
+    assert.equal(app.document.activeElement, opener);
+    app.click(opener);
+    app.key(app.elements.get('itTabQueue'), 'Escape');
+    app.audio.dispatch('playing');
+    assert.equal(app.elements.get('itPlayerPanel').inert, true);
+});
+
+test('opening a release notification visits its artist and queues the song once without interrupting playback', async () => {
+    const app = createPlayer({ queue: [{ id: 4, title: 'Current song' }] });
+    const { sandbox } = app;
+    const target = { kind: 'track', id: '9', title: 'New release', artist: 'Nova', college: 'CAL',
+        duration: 190, genre: 'OPM', hasCover: true, liked: true, likes: 3, url: '/artists/nova' };
+    const bell = new FakeElement();
+    bell.querySelector = () => new FakeElement();
+    app.elements.set('itNotificationBell', bell);
+    const dialog = new FakeElement();
+    const host = new FakeElement();
+    dialog.querySelector = selector => selector === '[data-notification-host]' ? host : new FakeElement();
+    dialog.close = () => { dialog.open = false; };
+    app.elements.set('itNotificationDialog', dialog);
+    const panel = new FakeElement();
+    panel.dataset = { listUrl: '/notifications' };
+    panel.isConnected = true;
+    panel.closest = () => host;
+    panel.querySelector = () => ({ value: 'test-token' });
+    const button = new FakeElement();
+    button.dataset = { notificationAction: 'open' };
+    button.closest = selector => ({
+        '[data-notification-panel]': panel,
+        '[data-notification-action]': button,
+        '[data-notification-id]': { dataset: { notificationId: '15' } }
+    }[selector] || null);
+    const visited = [];
+    const requests = [];
+    sandbox.location = new URL('https://example.test/');
+    sandbox.itNavigate = url => visited.push(url);
+    sandbox.fetch = async (url, options) => {
+        requests.push([url, options]);
+        return { ok: true, json: async () => ({ ok: true, data: { unreadCount: 0, target } }) };
+    };
+    const source = fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'js', 'notifications.js'), 'utf8');
+    vm.runInNewContext(source, sandbox);
+    app.playTrack(4, 'Current song');
+    app.audio.currentTime = 73;
+    const playCalls = app.audio.playCalls;
+
+    for (let i = 0; i < 2; i++) {
+        dialog.open = true;
+        app.click(button);
+        await new Promise(resolve => setImmediate(resolve));
+    }
+
+    assert.deepEqual(visited, ['https://example.test/artists/nova', 'https://example.test/artists/nova']);
+    assert.ok(requests.every(([url, request]) => url === '/notifications/read' &&
+        request.body.get('id') === '15' && request.body.get('open') === 'true'));
+    assert.equal(app.audio.playCalls, playCalls);
+    assert.equal(app.audio.currentTime, 73);
+    assert.equal(app.player.getCurrentTrack().id, 4);
+    const queue = app.player.getState().queue;
+    assert.equal(queue.length, 2);
+    assert.equal(queue[1].id, 9);
+    assert.equal(queue[1].liked, true);
+    assert.equal(queue[1].likes, 3);
 });

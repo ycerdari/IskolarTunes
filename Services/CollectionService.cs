@@ -242,6 +242,7 @@ public sealed class CollectionService
             ArtistName = track.Uploader!.ArtistProfile!.StageName,
             Album = track.Release != null ? track.Release.Title : string.Empty,
             ReleaseId = track.ReleaseId,
+            College = track.College,
             Genre = track.Genre,
             Plays = track.PlayCount,
             DurationSeconds = track.DurationSeconds,
@@ -263,10 +264,10 @@ public sealed class CollectionService
     {
         ReleaseType.EP => "EP releases",
         ReleaseType.Others => "Other releases",
-        _ => $"{EnumLabel(releaseType)} releases"
+        _ => $"{ReleaseTypeLabel(releaseType)} releases"
     };
 
-    private static string EnumLabel(ReleaseType releaseType) => releaseType switch
+    internal static string ReleaseTypeLabel(ReleaseType releaseType) => releaseType switch
     {
         ReleaseType.LiveAlbum => "Live album",
         ReleaseType.SoundtrackScore => "Soundtrack / score",

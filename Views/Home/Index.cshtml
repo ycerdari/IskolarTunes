@@ -6,8 +6,9 @@
     var signedIn = User.Identity?.IsAuthenticated == true;
     var spot = Model.Spotlight;
     var queue = Model.Queue;
-    var spotSub = spot == null ? "" : (!string.IsNullOrWhiteSpace(spot.College) ? spot.College : spot.Genre);
+    var spotSub = spot?.College;
     var spotMeta = spot == null ? "" : spot.ArtistName + (string.IsNullOrEmpty(spotSub) ? "" : " · " + spotSub);
+    if (spot is { DurationSeconds: > 0 }) spotMeta += $" · {spot.DurationSeconds / 60}:{spot.DurationSeconds % 60:00}";
     string Grad(int id) => "it-g" + (id % 5);
     string Plural(int n, string one, string many) => n == 1 ? one : many;
 }
@@ -23,11 +24,11 @@
                     <a class="it-link-inline" data-nav="true" asp-controller="Artists" asp-action="Details" asp-route-id="@spot.ArtistId">@spot.ArtistName</a>@(string.IsNullOrEmpty(spotSub) ? "" : " · " + spotSub)
                 </p>
                 <div class="it-hero-actions">
-                    <button type="button" class="it-pill" data-play="@spot.Id" data-title="@spot.Title" data-artist="@spot.ArtistName" data-genre="@spot.Genre" data-has-cover="@(spot.HasCover ? "true" : "false")">
+                    <button type="button" class="it-pill" data-play="@spot.Id" data-title="@spot.Title" data-artist="@spot.ArtistName" data-college="@spot.College" data-duration="@spot.DurationSeconds" data-genre="@spot.Genre" data-has-cover="@(spot.HasCover ? "true" : "false")">
                         <svg class="it-icon it-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"></path></svg>
                         Play
                     </button>
-                    <a class="it-pill it-pill-ghost" data-nav="true" asp-controller="Playlists" asp-action="Index">View playlists</a>
+                    <a class="it-pill it-pill-ghost" data-nav="true" asp-controller="Library" asp-action="Index">View playlist</a>
                 </div>
             }
             else
@@ -65,7 +66,7 @@
                 <div class="it-led-sub" id="itTickerSub">@spotMeta</div>
             </div>
 
-            <div class="it-stops" id="itStops"></div>
+            <div class="it-stops" id="itStops" role="group" aria-label="Journey stops"></div>
 
             <div class="it-controls">
                 <button type="button" class="it-ctl" data-action="shuffle" aria-pressed="false" aria-label="Shuffle">
@@ -147,7 +148,7 @@
             <div class="it-shelf-grid">
                 @foreach (var t in Model.Shelf)
                 {
-                    <button type="button" class="it-shelf" data-play="@t.Id" data-title="@t.Title" data-artist="@t.ArtistName" data-genre="@t.Genre" data-has-cover="@(t.HasCover ? "true" : "false")">
+                    <button type="button" class="it-shelf" data-play="@t.Id" data-title="@t.Title" data-artist="@t.ArtistName" data-college="@t.College" data-duration="@t.DurationSeconds" data-genre="@t.Genre" data-has-cover="@(t.HasCover ? "true" : "false")">
                         <span class="it-art it-art-sq @Grad(t.Id)">
                             @if (t.HasCover)
                             {
@@ -176,7 +177,7 @@
                     @for (var i = 0; i < Model.Trending.Count; i++)
                     {
                         var t = Model.Trending[i];
-                        <button type="button" class="it-row" data-play="@t.Id" data-title="@t.Title" data-artist="@t.ArtistName" data-genre="@t.Genre" data-has-cover="@(t.HasCover ? "true" : "false")">
+                        <button type="button" class="it-row" data-play="@t.Id" data-title="@t.Title" data-artist="@t.ArtistName" data-college="@t.College" data-duration="@t.DurationSeconds" data-genre="@t.Genre" data-has-cover="@(t.HasCover ? "true" : "false")">
                             <span class="it-rank">@(i + 1)</span>
                             <span class="it-art it-art-sm @Grad(t.Id)">
                                 @if (t.HasCover)
@@ -204,7 +205,7 @@
             <ol id="itInitialQueue" hidden>
                 @foreach (var t in queue)
                 {
-                    <li data-id="@t.Id" data-title="@t.Title" data-artist="@t.ArtistName" data-genre="@t.Genre"
+                    <li data-id="@t.Id" data-title="@t.Title" data-artist="@t.ArtistName" data-college="@t.College" data-duration="@t.DurationSeconds" data-genre="@t.Genre"
                         data-has-cover="@(t.HasCover ? "true" : "false")" data-liked="@(t.LikedByMe ? "1" : "0")" data-likes="@t.LikeCount"></li>
                 }
             </ol>
@@ -233,12 +234,6 @@
         <div id="dedicationsWall" data-wall-url="@Url.Action("Wall", "Dedications")">
             <p class="it-muted">Loading dedications&hellip;</p>
         </div>
-        <div id="dedicationDialogs"
-             data-compose-url="@Url.Action("Compose", "Dedications")"
-             data-details-url="@Url.Action("Details", "Dedications")"></div>
+
     }
 </div>
-
-@section Scripts {
-    <script src="~/js/dedications.js" asp-append-version="true"></script>
-}

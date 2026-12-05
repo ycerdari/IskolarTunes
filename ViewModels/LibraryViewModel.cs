@@ -17,6 +17,8 @@ public sealed class LikedTrackViewModel
     public int Id { get; init; }
     public string Title { get; init; } = string.Empty;
     public string ArtistName { get; init; } = string.Empty;
+    public string? College { get; init; }
+    public int DurationSeconds { get; init; }
     public bool HasCover { get; init; }
     public IReadOnlyList<int> QueueTrackIds { get; set; } = [];
 }
@@ -31,6 +33,8 @@ public sealed class LibraryItemViewModel
     public DateTime AddedAt { get; init; }
     public DateTime ActivityAt { get; init; }
     public int? ReleaseYear { get; init; }
+    public bool IsSavedArtist { get; init; }
+    public bool IsFollowedArtist { get; init; }
     public string? ArtistUserId { get; init; }
 
     public string KindLabel => Kind switch

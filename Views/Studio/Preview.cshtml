@@ -47,7 +47,7 @@
                         }
                     </div>
                     <div class="it-studio-preview-actions">
-                        <button type="button" class="it-pill" data-play="@track.Id" data-title="@track.Title" data-artist="@(track.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")" data-genre="@track.Genre" data-has-cover="@(!string.IsNullOrEmpty(track.CoverImagePath) ? "true" : "false")" aria-label="Play @track.Title by @(track.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")">Play</button>
+                        <button type="button" class="it-pill" data-play="@track.Id" data-title="@track.Title" data-artist="@(track.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")" data-college="@track.College" data-duration="@track.DurationSeconds" data-genre="@track.Genre" data-has-cover="@(!string.IsNullOrEmpty(track.CoverImagePath) ? "true" : "false")" aria-label="Play @track.Title by @(track.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")">Play</button>
                         <a class="it-pill it-pill-ghost" asp-controller="Tracks" asp-action="Details" asp-route-id="@track.Id">View track</a>
                     </div>
                 </article>

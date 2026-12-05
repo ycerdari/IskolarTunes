@@ -15,7 +15,7 @@
                 <button type="button" class="it-collection-track-play" data-play="@Model.Id"
                         data-context-ids="@string.Join(",", Model.QueueTrackIds)"
                         data-title="@Model.Title" data-artist="@Model.ArtistName"
-                        data-genre="@Model.Genre" data-has-cover="@Model.HasCover.ToString().ToLowerInvariant()">@Model.Title</button>
+                        data-college="@Model.College" data-duration="@Model.DurationSeconds" data-genre="@Model.Genre" data-has-cover="@Model.HasCover.ToString().ToLowerInvariant()">@Model.Title</button>
                 <span>@Model.ArtistName</span>
             </div>
         </div>

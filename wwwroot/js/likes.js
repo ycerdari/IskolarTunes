@@ -20,35 +20,38 @@ function reportRequestFailure(message) {
     }
 }
 
+// Row, journey and dock controls share one in-flight request per track.
+const pendingFavorites = new Set();
+window.itToggleFavorite = async function (trackId, url) {
+    if (pendingFavorites.has(trackId)) return;
+    pendingFavorites.add(trackId);
+    try {
+        const res = await ttPost(url);
+        if (window.itCheckSessionExpired(res)) return;
+        if (!res.ok) throw new Error('Like request failed with status ' + res.status);
+        const body = await res.json();
+        const data = body && (body.data || body);
+        if (!data || typeof data.liked !== 'boolean' || !Number.isInteger(data.count))
+            throw new Error('Like response was invalid');
+        window.dispatchEvent(new CustomEvent('favorite:changed', {
+            detail: { trackId, liked: data.liked, count: data.count, favoriteCount: data.favoriteCount }
+        }));
+    } catch (error) {
+        reportRequestFailure('Could not update the favorite. Please try again.');
+    } finally {
+        pendingFavorites.delete(trackId);
+    }
+};
+
 document.addEventListener('click', async (e) => {
     const target = e.target instanceof Element ? e.target : null;
     const btn = target && target.closest('.tt-like');
     if (!btn) return;
     e.stopPropagation();
     if (btn.disabled) return;
-
     btn.disabled = true;
     try {
-        const res = await ttPost(btn.dataset.likeUrl);
-        if (window.itCheckSessionExpired(res)) return;
-        if (!res.ok) throw new Error('Like request failed with status ' + res.status);
-
-        const body = await res.json();
-        const data = body && body.data ? body.data : body;
-        const count = btn.querySelector('.tt-count');
-        if (typeof data.liked !== 'boolean' || !Number.isInteger(data.count) || !count)
-            throw new Error('Like response was invalid');
-
-        btn.classList.toggle('is-liked', data.liked);
-        btn.setAttribute('aria-pressed', String(data.liked));
-        btn.setAttribute('aria-label', data.liked ? 'Unlike this track' : 'Like this track');
-        count.textContent = String(data.count);
-        window.dispatchEvent(new CustomEvent('favorite:changed', {
-            detail: { trackId: Number(btn.dataset.trackId), liked: data.liked, count: data.count, favoriteCount: data.favoriteCount }
-        }));
-    } catch (error) {
-        console.error(error);
-        reportRequestFailure('Could not update the like. Please try again.');
+        await window.itToggleFavorite(Number(btn.dataset.trackId), btn.dataset.likeUrl);
     } finally {
         btn.disabled = false;
     }

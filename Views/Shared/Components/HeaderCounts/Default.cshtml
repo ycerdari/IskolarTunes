@@ -1,0 +1,21 @@
+@model (int Favorites, int Unread)
+@{
+    var active = ViewContext.RouteData.Values["controller"]?.ToString()?.ToLowerInvariant() is "library" or "playlists";
+    var signedIn = User.Identity?.IsAuthenticated == true;
+}
+<a class="it-tab@(active ? " active" : "")" id="itLibraryLink"
+   data-favorite-count-url="@(signedIn ? Url.Action("FavoriteCount", "Tracks") : "")" data-nav="true"
+   aria-current="@(active ? "page" : null)" asp-area="" asp-controller="Library" asp-action="Index">@(Model.Favorites > 0 ? $"Library ({Model.Favorites})" : "Library")</a>
+@if (signedIn)
+{
+    <a id="itNotificationBell" class="it-icon-btn it-notification-bell" href="@Url.Content("~/notifications")"
+       data-count-url="@Url.Content("~/notifications/count")" aria-haspopup="dialog" aria-controls="itNotificationDialog"
+       aria-expanded="false" aria-label="@(Model.Unread > 0 ? $"Notifications, {Model.Unread} unread" : "Notifications")">
+        <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 6-2 7-3 9h18c-1-2-3-3-3-9ZM10 20a2 2 0 0 0 4 0"></path></svg>
+        <span class="it-notification-badge" aria-hidden="true" hidden="@(Model.Unread == 0)">@Model.Unread</span>
+    </a>
+    <dialog id="itNotificationDialog" class="it-notification-dialog" aria-label="Notifications">
+        <button class="it-notification-close" type="button" data-notification-close aria-label="Close notifications" autofocus>×</button>
+        <div data-notification-host></div>
+    </dialog>
+}

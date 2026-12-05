@@ -14,6 +14,19 @@ Replace `<YOUR_SQL_SERVER_INSTANCE>` with the server name shown in SSMS, includi
 
 `AllowedHosts` defaults to `localhost;127.0.0.1`. Set it to the real host name(s) for each deployed environment using the `AllowedHosts` configuration value. Do not use `*` in production unless accepting arbitrary host headers is intentional.
 
+## Journey player, follows, catalogues and notifications
+
+Discover uses the persistent player for its five-stop journey. Find followed artists in Library or under Your profile. Browse catalogues opens `/catalogues`. Signed-in users can open their inbox from the bell or at `/notifications`.
+
+The dedication composer accepts a name. A personal alert requires a single matching active account with dedication alerts enabled. Artist followers with an approved profile and follows enabled can be followed back from the inbox.
+
+For an existing SQL Server database migrated through `20261201183208_AddAdminPageManagement`, review these scripts in order in SSMS.
+
+1. `Data/Migrations/Scripts/AddFollows.sql` creates the relationship between listeners and artists.
+2. `Data/Migrations/Scripts/AddNotifications.sql` creates the inbox and its unread-count index.
+
+Select the intended database in SSMS and check its `dbo.__EFMigrationsHistory` before running either script. Each script checks its prerequisite and skips its own migration if already applied. The player and catalogues use the existing database schema.
+
 ## Database seeding
 
 After applying the EF migrations, application startup idempotently ensures the `Listener`, `Artist`, and `Admin` roles and the 44 built-in genres exist. To create or promote the configured admin account locally, set its email and a strong password in User Secrets:
@@ -23,7 +36,7 @@ dotnet user-secrets set "App:AdminEmail" "<YOUR_ADMIN_EMAIL>"
 dotnet user-secrets set "Seed:AdminPassword" "<YOUR_STRONG_ADMIN_PASSWORD>"
 ```
 
-If either value is missing, the app logs a warning and skips admin account creation. Existing account passwords are never reset; promoting an existing non-admin account also requires the configured password to match that account. In Development only, startup also ensures three approved demo artists, five tracks with locally generated synthetic WAV audio, a demo listener, and three dedications. Demo accounts have no password and are content fixtures, not sign-in accounts. Generated audio stays under the ignored `PrivateUploads` directory. Notifications are not seeded yet because the notification data model has not been implemented.
+If either value is missing, the app logs a warning and skips admin account creation. Existing account passwords are never reset; promoting an existing non-admin account also requires the configured password to match that account. In Development only, startup also ensures three approved demo artists, five tracks with locally generated synthetic WAV audio, a demo listener, and three dedications. Demo accounts have no password and are content fixtures, not sign-in accounts. Generated audio stays under the ignored `PrivateUploads` directory. The demo listener also receives a sample welcome notification in Development.
 
 ## External sign-in
 

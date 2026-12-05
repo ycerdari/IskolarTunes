@@ -12,9 +12,9 @@ public sealed record TrackUploadValidationResult(
 
 public sealed class TrackUploadService
 {
-    private const int DefaultDurationSeconds = 180;
     private const string UnsupportedFileMessage =
-    "That file type is not supported. Use MP3, M4A, WAV, FLAC, AAC, OGG, OPUS, AIFF or WMA.";
+        "That file type is not supported. Use MP3, M4A, WAV, FLAC, AAC, OGG, OPUS, AIFF or WMA.";
+    private const string UnreadableDurationMessage = "We couldn't read this file's length. Try another file.";
 
     private static readonly HashSet<string> SupportedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -50,7 +50,7 @@ public sealed class TrackUploadService
             {
                 durationSeconds = ReadDurationSeconds(audioFile);
                 if (durationSeconds == null)
-                    errors.Add(UnsupportedFileMessage);
+                    errors.Add(UnreadableDurationMessage);
                 else
                     fileFormat = extension.TrimStart('.').ToUpperInvariant();
             }

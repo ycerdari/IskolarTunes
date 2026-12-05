@@ -14,6 +14,7 @@ namespace IskolarTunes.Controllers;
 public class ArtistsController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly FollowService _follows;
     private readonly ProfileService _profiles;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly ArtistAccountService _artistAccounts;
@@ -21,12 +22,14 @@ public class ArtistsController : Controller
 
     public ArtistsController
     (ApplicationDbContext context, 
+        FollowService follows,
         ProfileService profiles,
         UserManager<ApplicationUser> userManager, 
         ArtistAccountService artistAccounts,
         SignInManager<ApplicationUser> signInManager)
     {
         _context = context;
+        _follows = follows;
         _profiles = profiles;
         _userManager = userManager;
         _artistAccounts = artistAccounts;
@@ -34,7 +37,7 @@ public class ArtistsController : Controller
     }
 
     [HttpGet("artists/{id}")]
-    public async Task<IActionResult> Details(string id)
+    public async Task<IActionResult> Details(string id, int trackPage = 1)
     {
         var artist = await _context.Users.AsNoTracking()
             .Where(u => u.Id == id && u.ArtistProfile != null
@@ -55,25 +58,16 @@ public class ArtistsController : Controller
             .AnyAsync(item => item.UserId == me && item.ArtistProfileId == artist.ProfileId);
         var profile = await _profiles.GetPublicAsync(id, me);
 
-        var tracks = await _context.Tracks.AsNoTracking().PublicTracks()
-            .Where(t => t.UploaderId == id)
-            .OrderByDescending(t => t.UploadedAt)
-            .Select(t => new ArtistTrackViewModel
-            {
-                Id = t.Id,
-                Title = t.Title,
-                Genre = t.Genre,
-                HasCover = t.CoverImagePath != null,
-                PlayCount = t.PlayCount,
-                LikeCount = t.Likes.Count()
-            })
-            .ToListAsync();
-
-        // The artist chose to hide play counts: remove them here, not only in the view.
-        if (profile is { ShowPlays: false })
-        {
-            foreach (var t in tracks) t.PlayCount = 0;
-        }
+        var songs = _context.Tracks.AsNoTracking().PublicTracks().Where(track => track.UploaderId == id);
+        var showPlays = profile?.ShowPlays ?? true;
+        var monthStart = DateTime.UtcNow.AddDays(-30);
+        var trackCount = await songs.CountAsync();
+        var lastTrackPage = trackCount == 0 ? 1 : (trackCount - 1) / ArtistViewModel.TracksPerPage + 1;
+        trackPage = Math.Clamp(trackPage, 1, lastTrackPage);
+        var orderedTracks = songs.OrderByDescending(track => track.UploadedAt).ThenBy(track => track.Id)
+            .Skip((trackPage - 1) * ArtistViewModel.TracksPerPage).Take(ArtistViewModel.TracksPerPage);
+        var tracks = await Rows(orderedTracks, showPlays).ToListAsync();
+        var popular = await Rows(songs.OrderByDescending(track => track.PlayCount).ThenBy(track => track.Id).Take(10), showPlays).ToListAsync();
 
         var vm = new ArtistViewModel
         {
@@ -86,12 +80,66 @@ public class ArtistsController : Controller
             IsSavedInLibrary = isSavedInLibrary,
             Profile = profile,
             Tracks = tracks,
-            TotalPlays = tracks.Sum(t => t.PlayCount),
-            TotalLikes = tracks.Sum(t => t.LikeCount)
+            AllowsFollows = await _follows.AllowsFollowsAsync(id),
+            IsFollowing = await _follows.Following(me).AnyAsync(follow => follow.ArtistProfileId == artist.ProfileId),
+            FollowerCount = await _context.Follows.CountAsync(follow => follow.ArtistProfileId == artist.ProfileId),
+            MonthlyListeners = await songs.SelectMany(track => track.Plays)
+                .Where(play => play.PlayedAt >= monthStart && play.User != null
+                    && play.User.AdminArchivedAt == null && play.User.AdminSuspendedAt == null)
+                .Select(play => play.UserId).Distinct().CountAsync(),
+            TrackCount = trackCount,
+            TrackPage = trackPage,
+            LastTrackPage = lastTrackPage,
+            TotalPlays = showPlays ? await songs.SumAsync(track => (int?)track.PlayCount) ?? 0 : 0,
+            TotalLikes = await songs.SelectMany(track => track.Likes).CountAsync(),
+            Popular = popular,
+            Albums = await _context.Releases.AsNoTracking()
+                .Where(release => release.OwnerId == id && songs.Any(track => track.ReleaseId == release.Id))
+                .OrderByDescending(release => release.Year).ThenBy(release => release.Title).ThenBy(release => release.Id)
+                .Take(60).Select(release => new ArtistReleaseViewModel(release.Id, release.Title)).ToListAsync()
         };
 
         return View(vm);
     }
+
+    [HttpPost("artists/follow"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Follow(int artistProfileId, bool? following)
+    {
+        var me = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (me is null) return Challenge();
+        if (!ModelState.IsValid || !following.HasValue || artistProfileId <= 0) return BadRequest();
+
+        var result = await _follows.SetAsync(me, artistProfileId, following.Value);
+        var wantsJson = Request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase);
+        if (!result.Ok)
+        {
+            if (wantsJson)
+                return StatusCode(result.Missing ? 404 : 400, new { ok = false, message = result.Error, data = new { } });
+            return result.Missing ? NotFound() : BadRequest(result.Error);
+        }
+        if (wantsJson)
+        {
+            var count = await _context.Follows.CountAsync(follow => follow.ArtistProfileId == artistProfileId);
+            return Json(new { ok = true, message = "", data = new { following = result.Following, count } });
+        }
+
+        var artistId = await _context.ArtistProfiles.Where(profile => profile.Id == artistProfileId)
+            .Select(profile => profile.UserId).SingleOrDefaultAsync();
+        return artistId == null ? NotFound() : RedirectToAction(nameof(Details), new { id = artistId });
+    }
+
+    private static IQueryable<ArtistTrackViewModel> Rows(IQueryable<Track> songs, bool showPlays) =>
+        songs.Select(track => new ArtistTrackViewModel
+        {
+            Id = track.Id,
+            Title = track.Title,
+            Genre = track.Genre,
+            College = track.College,
+            DurationSeconds = track.DurationSeconds,
+            HasCover = track.CoverImagePath != null,
+            PlayCount = showPlays ? track.PlayCount : 0,
+            LikeCount = track.Likes.Count()
+        });
 
     [HttpGet("artists/become")]
     public async Task<IActionResult> Become()

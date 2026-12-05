@@ -45,6 +45,7 @@
         'City or area.': 'Lungsod o lugar.',
         'An https:// link.': 'Isang https:// na link.',
         'A short intro, up to 500 characters.': 'Maikling pagpapakilala, hanggang 500 character.',
+        'Shown on your public playlists, so it is always public.': 'Ipinapakita sa iyong mga pampublikong playlist, kaya palagi itong pampubliko.',
         'Private': 'Pribado',
         'Public': 'Publiko',
         'Social links': 'Mga social link',
@@ -119,7 +120,7 @@
         'Text size': 'Laki ng teksto',
         'Scales text and the whole interface': 'Nililiitan o nilalakihan ang teksto at buong interface',
         'Open Now playing panel automatically': 'Awtomatikong buksan ang Now playing',
-        'Scroll to the Now playing card when a song starts': 'Mag-scroll sa Now playing card kapag nagsimula ang kanta',
+        'Show the Now playing panel when a song starts': 'Ipakita ang Now playing panel kapag nagsimula ang kanta',
 
         // Notifications
         'New releases': 'Mga bagong labas',
@@ -230,6 +231,7 @@
         'Enter a value.': 'Maglagay ng value.',
         'Enter a valid link.': 'Maglagay ng wastong link.',
         'Links must start with https://': 'Dapat magsimula sa https:// ang mga link',
+        'Links must start with http:// or https://': 'Dapat magsimula sa http:// o https:// ang mga link',
         'Enter a link to a public website.': 'Maglagay ng link sa pampublikong website.',
         'Remove special control characters.': 'Alisin ang mga espesyal na control character.',
         'Choose a platform.': 'Pumili ng platform.',

@@ -18,17 +18,20 @@ public sealed class AdminController : Controller
     private readonly AdminManagementService _management;
     private readonly AdminContentService _content;
     private readonly AdminAccountTransferService _transfers;
+    private readonly NotificationService _notifications;
 
     public AdminController(
         ApplicationDbContext db,
         AdminManagementService management,
         AdminContentService content,
-        AdminAccountTransferService transfers)
+        AdminAccountTransferService transfers,
+        NotificationService notifications)
     {
         _db = db;
         _management = management;
         _content = content;
         _transfers = transfers;
+        _notifications = notifications;
     }
 
     [HttpGet("users")]
@@ -127,11 +130,7 @@ public sealed class AdminController : Controller
     [HttpPost("approve"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Approve(int id)
     {
-        var updated = await _db.ArtistProfiles
-            .Where(profile => profile.Id == id && profile.Status == ArtistStatus.Pending)
-            .ExecuteUpdateAsync(updates => updates
-                .SetProperty(profile => profile.Status, ArtistStatus.Approved)
-                .SetProperty(profile => profile.ReviewNote, (string?)null));
+        var updated = await ReviewArtistAsync(id, ArtistStatus.Approved, null);
 
         TempData[updated == 1 ? "Success" : "Error"] = updated == 1
             ? "Artist approved. They can now publish tracks."
@@ -149,16 +148,31 @@ public sealed class AdminController : Controller
             return RedirectToAction(nameof(Artists));
         }
 
-        var updated = await _db.ArtistProfiles
-            .Where(profile => profile.Id == id && profile.Status == ArtistStatus.Pending)
-            .ExecuteUpdateAsync(updates => updates
-                .SetProperty(profile => profile.Status, ArtistStatus.Rejected)
-                .SetProperty(profile => profile.ReviewNote, note));
+        var updated = await ReviewArtistAsync(id, ArtistStatus.Rejected, note);
 
         TempData[updated == 1 ? "Success" : "Error"] = updated == 1
             ? "Artist application rejected."
             : "That pending artist could not be found or has already been reviewed.";
         return RedirectToAction(nameof(Artists));
+    }
+
+    private async Task<int> ReviewArtistAsync(int id, ArtistStatus status, string? note)
+    {
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        var updated = await _db.ArtistProfiles
+            .Where(profile => profile.Id == id && profile.Status == ArtistStatus.Pending)
+            .ExecuteUpdateAsync(updates => updates
+                .SetProperty(profile => profile.Status, status)
+                .SetProperty(profile => profile.ReviewNote, note));
+        if (updated == 1)
+        {
+            var artistId = await _db.ArtistProfiles.Where(profile => profile.Id == id)
+                .Select(profile => profile.UserId).SingleAsync();
+            await _notifications.AddArtistReviewAsync(artistId, status == ArtistStatus.Approved);
+            await _db.SaveChangesAsync();
+        }
+        await transaction.CommitAsync();
+        return updated;
     }
 
     [HttpGet("reports")]

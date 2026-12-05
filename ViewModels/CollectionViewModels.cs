@@ -9,6 +9,7 @@ public sealed class CollectionTrackViewModel
     public int? ReleaseId { get; init; }
     public string? Genre { get; init; }
     public int Plays { get; init; }
+    public string? College { get; init; }
     public int DurationSeconds { get; init; }
     public int LikeCount { get; init; }
     public bool LikedByMe { get; init; }
