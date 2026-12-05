@@ -280,8 +280,6 @@ public class SettingsController : Controller
                 await _db.LibrarySavedReleases.Where(s => ownedReleaseIds.Contains(s.ReleaseId)).ExecuteDeleteAsync();
                 await _db.LibrarySavedArtists.Where(s => _db.ArtistProfiles
                     .Any(p => p.Id == s.ArtistProfileId && p.UserId == user.Id)).ExecuteDeleteAsync();
-                
-
                 await _db.TrackLikes
                     .Where(like => like.UserId == user.Id)
                     .ExecuteDeleteAsync();

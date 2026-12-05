@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201183208_AddAdminPageManagement";
+    public override string LastMigrationId => "20261205025132_RemovePlaylistFolderLink";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -40,6 +40,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("DestinationUserId")
                     .IsRequired()
+                    .HasMaxLength(450)
                     .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("DetailsJson")
@@ -53,6 +54,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("SourceUserId")
                     .IsRequired()
+                    .HasMaxLength(450)
                     .HasColumnType("nvarchar(450)");
 
                 b.HasKey("Id");
@@ -464,9 +466,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
 
-                b.Property<int?>("FolderId")
-                    .HasColumnType("int");
-
                 b.Property<bool>("IsPublic")
                     .HasColumnType("bit");
 
@@ -480,8 +479,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(450)");
 
                 b.HasKey("Id");
-
-                b.HasIndex("FolderId");
 
                 b.HasIndex("OwnerId");
 
@@ -1102,18 +1099,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("IskolarTunes.Models.Playlist", b =>
             {
-                b.HasOne("IskolarTunes.Models.Folder", "Folder")
-                    .WithMany("Playlists")
-                    .HasForeignKey("FolderId")
-                    .OnDelete(DeleteBehavior.NoAction);
-
                 b.HasOne("IskolarTunes.Models.ApplicationUser", "Owner")
                     .WithMany()
                     .HasForeignKey("OwnerId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
-
-                b.Navigation("Folder");
 
                 b.Navigation("Owner");
             });
@@ -1323,8 +1313,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("IskolarTunes.Models.Folder", b =>
             {
                 b.Navigation("Items");
-
-                b.Navigation("Playlists");
             });
 
         modelBuilder.Entity("IskolarTunes.Models.Genre", b =>

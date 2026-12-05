@@ -4,9 +4,10 @@ using IskolarTunes.Models;
 using IskolarTunes.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-
+using Microsoft.AspNetCore.Authorization;
 namespace IskolarTunes.Controllers;
 
+[Authorize]
 [Route("search")]
 public sealed class SearchController : Controller
 {
@@ -45,6 +46,8 @@ public sealed class SearchController : Controller
             var tracks = _context.Tracks.AsNoTracking().PublicTracks()
                 .Where(track => EF.Functions.Like(track.Title, pattern, "\\")
                     || EF.Functions.Like(track.Genre ?? string.Empty, pattern, "\\")
+                    || track.TrackGenres.Any(link => EF.Functions.Like(link.Genre.Name, pattern, "\\")
+                        || (link.CustomName != null && EF.Functions.Like(link.CustomName, pattern, "\\")))
                     || EF.Functions.Like(track.College, pattern, "\\")
                     || EF.Functions.Like(track.Uploader!.ArtistProfile!.StageName, pattern, "\\")
                     || (track.Release != null && (

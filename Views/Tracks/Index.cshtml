@@ -16,7 +16,7 @@
 
 <div class="it-tracks-heading">
     <h1>Tracks</h1>
-    @if (User.Identity?.IsAuthenticated == true)
+    @if (User.IsInRole(RoleNames.Artist))
     {
         <a class="btn btn-primary" asp-controller="Studio" asp-action="Create">Upload track</a>
     }

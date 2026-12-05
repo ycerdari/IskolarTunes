@@ -129,7 +129,7 @@
                     {
                         <article class="it-search-card">
                             <span class="it-search-result-meta">@release.Type · @release.Year</span>
-                            <h3>@release.Title</h3>
+                            <h3><a data-nav="true" asp-controller="Collections" asp-action="Index" asp-route-kind="release" asp-route-id="@release.Id">@release.Title</a></h3>
                             <a data-nav="true" asp-controller="Artists" asp-action="Details" asp-route-id="@release.ArtistId">@release.ArtistName</a>
                         </article>
                     }

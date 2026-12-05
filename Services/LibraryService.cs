@@ -243,7 +243,8 @@ public sealed class LibraryService
         if (normalizedName is null)
             return new LibraryCreateResult(false, "Enter a playlist name with 1 to 40 characters.");
 
-        _db.Playlists.Add(new Playlist { Name = normalizedName, OwnerId = userId, IsPublic = false }); await _db.SaveChangesAsync();
+        _db.Playlists.Add(new Playlist { Name = normalizedName, OwnerId = userId });
+        await _db.SaveChangesAsync();
         return new LibraryCreateResult(true, "Playlist created.");
     }
 
