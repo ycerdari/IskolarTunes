@@ -60,14 +60,14 @@ public sealed class CollectionService
                     .Where(item => item.Id == id.Value)
                     .Select(item => new
                     {
-                                            item.Id,
-                                            item.Name,
-                                            item.OwnerId,
-                                            item.IsPublic,
-                                            Creator = item.Owner!.ArtistProfile != null && item.Owner.ArtistProfile.Status == ArtistStatus.Approved
+                        item.Id,
+                        item.Name,
+                        item.OwnerId,
+                        item.IsPublic,
+                        Creator = item.Owner!.ArtistProfile != null && item.Owner.ArtistProfile.Status == ArtistStatus.Approved
                             ? item.Owner.ArtistProfile.StageName
                             : item.Owner.FullName
-                                        })
+                    })
                     .FirstOrDefaultAsync();
                 if (playlist is null || (!playlist.IsPublic && playlist.OwnerId != userId)) return null;
 
