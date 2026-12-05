@@ -40,7 +40,8 @@
             var response = await fetch(url, { credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'application/json' } });
             if (window.itCheckSessionExpired && window.itCheckSessionExpired(response)) return;
             if (!response.ok) throw new Error('Favorite count request failed with status ' + response.status);
-            var data = await response.json();
+            var body = await response.json();
+            var data = body && body.data ? body.data : body;
             if (!data || !Number.isInteger(data.count) || data.count < 0) throw new Error('Favorite count response was invalid.');
             setFavoriteCount(data.count);
         } catch (error) {
@@ -193,7 +194,8 @@
 
     refresh();
 })();
-
+/**
+ * */
 // ===== Home player (only runs when the Home page has tracks) =====
 (function () {
     var app = document.getElementById('itPlayer');

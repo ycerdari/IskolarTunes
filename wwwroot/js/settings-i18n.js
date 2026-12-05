@@ -59,6 +59,8 @@
         'Label (for example Portfolio)': 'Label (halimbawa Portfolio)',
 
         // Language and security
+        'Email': 'Email',
+        'Change': 'Palitan',
         'Language': 'Wika',
         'Language of the Settings page': 'Wika ng pahina ng Mga Setting',
         'Login alerts': 'Mga alerto sa pag-login',

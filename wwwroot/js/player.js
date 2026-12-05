@@ -482,10 +482,10 @@
                 if (!r.ok) throw new Error('like request failed');
                 return r.json();
             })
-            .then(function (d) {
-                if (!d) return;
+           .then(function (body) {
+                if (!body) return;
+                var d = body.data || body;
                 if (typeof d.liked !== 'boolean' || !Number.isInteger(d.count))
-                    throw new Error('invalid like response');
                 t.liked = d.liked;
                 t.likes = d.count;
                 render();
@@ -932,7 +932,7 @@
 
     document.addEventListener('keydown', function (e) {
         if (pref('keyson') !== '1') return;
-        if (e.defaultPrevented || e.metaKey || e.altKey) return;
+        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
 
         var t = e.target;
         var tag = t && t.tagName ? t.tagName : '';
@@ -940,26 +940,21 @@
         var onControl = tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY';
         var started = !!audio.getAttribute('src');
 
-        if (e.ctrlKey) {
-            switch (e.key) {
-                case 'ArrowRight': e.preventDefault(); goTo(manualNext(), true); return;
-                case 'ArrowLeft': e.preventDefault(); prev(); return;
-                case 's': case 'S': e.preventDefault(); toggleShuffle(); return;
-                case 'r': case 'R': e.preventDefault(); toggleRepeat(); return;
-                case 'ArrowUp': e.preventDefault(); setVolume(userVolume + 0.1); return;
-                case 'ArrowDown': e.preventDefault(); setVolume(userVolume - 0.1); return;
-            }
-            return;
-        }
-
         switch (e.key) {
             case ' ':
                 if (onControl || !started) return;
                 e.preventDefault();
                 toggle();
                 break;
-            case 'ArrowRight': if (e.shiftKey && started) { e.preventDefault(); seekBy(5); } break;
-            case 'ArrowLeft': if (e.shiftKey && started) { e.preventDefault(); seekBy(-5); } break;
+            case 'n': case 'N': goTo(manualNext(), true); break;
+            case 'p': case 'P': prev(); break;
+            case 's': case 'S': toggleShuffle(); break;
+            case 'l': case 'L': toggleFavorite(); break;
+            case 'm': case 'M': toggleMute(); break;
+            case 'ArrowRight': if (started) { e.preventDefault(); seekBy(5); } break;
+            case 'ArrowLeft': if (started) { e.preventDefault(); seekBy(-5); } break;
+            case 'ArrowUp': if (e.shiftKey) { e.preventDefault(); setVolume(userVolume + 0.1); } break;
+            case 'ArrowDown': if (e.shiftKey) { e.preventDefault(); setVolume(userVolume - 0.1); } break;
         }
     });
 
