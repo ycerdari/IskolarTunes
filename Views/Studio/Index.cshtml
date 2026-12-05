@@ -60,7 +60,7 @@
             <ul class="it-studio-activity-list">
                 @foreach (var activity in Model.RecentActivity)
                 {
-                    <li><span><strong>@activity.TrackTitle</strong> was played</span><time datetime="@activity.PlayedAt.ToString("O")">@activity.PlayedAt.ToLocalTime().ToString("MMM d, h:mm tt")</time></li>
+                    <li><span><strong>@activity.TrackTitle</strong> was played</span><time datetime="@activity.PlayedAt.ToString("O")">@TimeHelper.ToManila(activity.PlayedAt).ToString("MMM d, h:mm tt")</time></li>
                 }
             </ul>
         }

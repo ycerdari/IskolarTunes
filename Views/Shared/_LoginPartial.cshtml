@@ -1,13 +1,12 @@
 ﻿@using Microsoft.AspNetCore.Identity
 @using IskolarTunes.Models
 @inject SignInManager<ApplicationUser> SignInManager
-@inject UserManager<ApplicationUser> UserManager
 @inject IskolarTunes.Services.ArtistAccountService ArtistAccounts
+@using System.Security.Claims
 
 @if (SignInManager.IsSignedIn(User))
 {
-    var appUser = await UserManager.GetUserAsync(User);
-    string display = appUser?.FullName ?? string.Empty;
+    string display = User.FindFirst("full_name")?.Value ?? string.Empty;
     if (string.IsNullOrWhiteSpace(display))
     {
         display = User.Identity?.Name ?? "User";
@@ -29,9 +28,9 @@
                 <li><a class="dropdown-item" asp-controller="Admin" asp-action="Artists">Artist applications</a></li>
                 <li><a class="dropdown-item" asp-controller="Admin" asp-action="Reports">Content reports</a></li>
             }
-            @if (appUser != null && await UserManager.IsInRoleAsync(appUser, RoleNames.Artist))
+            @if (User.IsInRole(RoleNames.Artist))
             {
-                var artistStatus = await ArtistAccounts.GetStatusAsync(appUser.Id);
+                var artistStatus = await ArtistAccounts.GetStatusAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
                 if (artistStatus is ArtistStatus.Pending or ArtistStatus.Rejected or ArtistStatus.Deactivated)
                 {
                     <li><a class="dropdown-item" asp-area="Identity" asp-page="/Account/ArtistPending">Artist application status</a></li>

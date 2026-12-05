@@ -19,11 +19,14 @@ public class RegisterConfirmationModel : PageModel
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IEmailSender _sender;
+        private readonly IWebHostEnvironment _env;
+    // constructor: add the parameter  IWebHostEnvironment env  and assign  _env = env;
 
-    public RegisterConfirmationModel(UserManager<ApplicationUser> userManager, IEmailSender sender)
+    public RegisterConfirmationModel(UserManager<ApplicationUser> userManager, IEmailSender sender, IWebHostEnvironment env)
     {
         _userManager = userManager;
         _sender = sender;
+        _env = env;
     }
 
     /// <summary>
@@ -53,13 +56,14 @@ public class RegisterConfirmationModel : PageModel
         returnUrl = returnUrl ?? Url.Content("~/");
 
         var user = await _userManager.FindByEmailAsync(email);
-        if (user == null)
+        Email = email;
+
+        // Never reveal whether an email is registered, and only show the confirm link while developing.
+        if (user == null || !_env.IsDevelopment())
         {
-            return NotFound($"Unable to load user with email '{email}'.");
+            return Page();
         }
 
-        Email = email;
-        // Once you add a real email sender, you should remove this code that lets you confirm the account
         DisplayConfirmAccountLink = true;
         if (DisplayConfirmAccountLink)
         {

@@ -249,9 +249,11 @@ public sealed class AdminController : Controller
 
         await _db.SaveChangesAsync();
         await transaction.CommitAsync();
-        TempData["Success"] = takeDown
-            ? "The track was taken down and the report marked as actioned."
-            : "The report was dismissed.";
+        TempData["Success"] = !takeDown
+            ? "The report was dismissed."
+            : reportType == "dedication"
+                ? "The dedication was hidden and the report marked as actioned."
+                : "The track was taken down and the report marked as actioned.";
         return RedirectToAction(nameof(Reports));
     }
 }

@@ -26,8 +26,8 @@ public class DedicationService
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex LinkPattern = new(
-        @"https?://|www\.|\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}\b",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    @"https?://|www\.|\b[a-z0-9-]+\.(?:com|net|org|edu|gov|ph|io|me|ly|gg|xyz|co|app|dev|tv|info|biz)\b",
+    RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private readonly ApplicationDbContext _db;
 
@@ -171,6 +171,15 @@ public class DedicationService
                 && setting.Key == "allowded" && setting.Value == "0"));
         if (!isVisible)
             return DedicationOperationResult.Fail("Dedication not found.", StatusCodes.Status404NotFound);
+
+        var existingReportId = await _db.DedicationReports
+    .Where(r => r.DedicationId == dedicationId
+        && r.ReporterUserId == reporterUserId
+        && r.Status == ModerationReportStatus.Open)
+    .Select(r => (int?)r.Id)
+    .FirstOrDefaultAsync();
+        if (existingReportId is int existingId)
+            return DedicationOperationResult.Success(existingId, "You already reported this note. We are reviewing it.");
 
         var report = new DedicationReport
         {

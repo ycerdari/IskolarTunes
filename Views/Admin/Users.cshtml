@@ -94,7 +94,7 @@
                             <td>
                                 <strong>@account.FullName</strong>
                                 <div class="small text-secondary">@account.Email</div>
-                                <div class="small text-secondary">Joined <time datetime="@account.CreatedAt.ToString("O")">@account.CreatedAt.ToLocalTime().ToString("g")</time></div>
+                                <div class="small text-secondary">Joined <time datetime="@account.CreatedAt.ToString("O")">@TimeHelper.ToManila(account.CreatedAt).ToString("g")</time></div>
                             </td>
                             <td>@account.Roles
                                 @if (!string.IsNullOrWhiteSpace(account.StageName))

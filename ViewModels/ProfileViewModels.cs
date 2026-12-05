@@ -29,7 +29,7 @@ public class ProfileInput
 
     public DateOnly? Birthdate { get; set; }
 
-    [StringLength(300, ErrorMessage = "Use at most 300 characters.")]
+    [StringLength(500, ErrorMessage = "Use at most {1} characters.")] 
     public string? Bio { get; set; }
 
     [StringLength(80, ErrorMessage = "Use at most 80 characters.")]

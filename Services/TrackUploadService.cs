@@ -13,12 +13,12 @@ public sealed record TrackUploadValidationResult(
 public sealed class TrackUploadService
 {
     private const int DefaultDurationSeconds = 180;
-    private const string UnsupportedFileMessage = "That file type is not supported. Use MP3, M4A, WAV, FLAC, AAC, OGG, OPUS, AIFF, WMA, RAW or another audio format.";
+    private const string UnsupportedFileMessage =
+    "That file type is not supported. Use MP3, M4A, WAV, FLAC, AAC, OGG, OPUS, AIFF or WMA.";
 
     private static readonly HashSet<string> SupportedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".mp3", ".m4a", ".wav", ".flac", ".aac", ".ogg", ".oga", ".opus",
-        ".aiff", ".aif", ".wma", ".raw", ".pcm", ".alac", ".ape", ".amr"
+        ".mp3", ".m4a", ".wav", ".flac", ".aac", ".ogg", ".oga", ".opus", ".aiff", ".aif", ".wma"
     };
 
     public TrackUploadValidationResult Validate(
@@ -99,9 +99,7 @@ public sealed class TrackUploadService
         {
             using var taggedFile = TagLib.File.Create(new UploadFileAbstraction(file));
             var duration = taggedFile.Properties.Duration;
-            return duration <= TimeSpan.Zero
-                ? DefaultDurationSeconds
-                : Math.Max(1, (int)Math.Ceiling(duration.TotalSeconds));
+            return duration <= TimeSpan.Zero ? null : Math.Max(1, (int)Math.Ceiling(duration.TotalSeconds));
         }
         catch (TagLib.CorruptFileException)
         {

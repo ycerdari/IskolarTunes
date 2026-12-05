@@ -82,7 +82,7 @@
 <h3 class="st-h3">Profile</h3>
 
 @{
-    await TextRow("FullName", "Full name", "Shown with every track you upload, so it is always public.", "text", Model.FullName, 100, ProfileField.None, "name");
+    await TextRow("FullName", "Full name", "Shown on your public playlists, so it is always public.", "text", Model.FullName, 100, ProfileField.None, "name");
 }
 
 <div class="st-row st-field" data-search="college school">
@@ -124,7 +124,7 @@
         <div class="st-err" data-err="Bio"></div>
     </div>
     <div class="st-ctl st-ctl-wide">
-        <textarea class="st-in st-area" data-pf="Bio" maxlength="300" rows="3" aria-label="Bio">@Model.Bio</textarea>
+        <textarea class="st-in st-area" data-pf="Bio" maxlength="500" rows="3" aria-label="Bio">@Model.Bio</textarea>
         @{
             Vis("Bio", IsPublic(ProfileField.Bio));
         }

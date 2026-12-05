@@ -84,7 +84,7 @@ public sealed class LibraryService
                 Kind = LibraryItemKind.Folder,
                 Name = folder.Name,
                 Creator = folder.Owner!.FullName,
-                Count = folder.Items.Count + folder.Playlists.Count,
+                Count = folder.Items.Count,
                 AddedAt = folder.CreatedAt,
                 ActivityAt = folder.Items.Select(item => (DateTime?)item.AddedAt).Max() ?? folder.CreatedAt
             }).ToListAsync());
@@ -243,8 +243,7 @@ public sealed class LibraryService
         if (normalizedName is null)
             return new LibraryCreateResult(false, "Enter a playlist name with 1 to 40 characters.");
 
-        _db.Playlists.Add(new Playlist { Name = normalizedName, OwnerId = userId });
-        await _db.SaveChangesAsync();
+        _db.Playlists.Add(new Playlist { Name = normalizedName, OwnerId = userId, IsPublic = false }); await _db.SaveChangesAsync();
         return new LibraryCreateResult(true, "Playlist created.");
     }
 
@@ -301,7 +300,7 @@ public sealed class LibraryService
         var options = new List<LibraryFolderEntryOption>();
         options.AddRange(await PublicTracks()
             .Where(track => ! _db.FolderItems.Any(item => item.FolderId == folderId && item.TrackId == track.Id))
-            .OrderBy(track => track.Title).Take(MaxItems)
+            .OrderBy(track => track.Title).Take(200)
             .Select(track => new LibraryFolderEntryOption
             {
                 Value = "track:" + track.Id,
@@ -310,7 +309,7 @@ public sealed class LibraryService
         options.AddRange(await _db.Playlists.AsNoTracking()
             .Where(playlist => playlist.OwnerId == userId
                 && !_db.FolderItems.Any(item => item.FolderId == folderId && item.PlaylistId == playlist.Id))
-            .OrderBy(playlist => playlist.Name).Take(MaxItems)
+            .OrderBy(playlist => playlist.Name)
             .Select(playlist => new LibraryFolderEntryOption
             {
                 Value = "playlist:" + playlist.Id,
@@ -321,7 +320,7 @@ public sealed class LibraryService
                 && track.Uploader != null && track.Uploader.ArtistProfile != null
                 && track.Uploader.ArtistProfile.Status == ArtistStatus.Approved)
                 && !_db.FolderItems.Any(item => item.FolderId == folderId && item.ReleaseId == release.Id))
-            .OrderBy(release => release.Title).Take(MaxItems)
+            .OrderBy(release => release.Title).Take(200)
             .Select(release => new LibraryFolderEntryOption
             {
                 Value = "release:" + release.Id,
@@ -393,9 +392,6 @@ public sealed class LibraryService
             return new LibraryCreateResult(false, "Folder not found.");
 
         await using var transaction = await _db.Database.BeginTransactionAsync();
-        await _db.Playlists
-            .Where(playlist => playlist.FolderId == folderId)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(playlist => playlist.FolderId, (int?)null));
         await _db.FolderItems.Where(item => item.FolderId == folderId).ExecuteDeleteAsync();
         _db.Folders.Remove(folder);
         await _db.SaveChangesAsync();

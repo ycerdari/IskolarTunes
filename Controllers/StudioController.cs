@@ -106,6 +106,7 @@ public class StudioController : Controller
         var tracks = await _context.Tracks.AsNoTracking()
             .Where(track => track.UploaderId == artistId)
             .OrderByDescending(track => track.UploadedAt)
+            .Take(60)
             .ToListAsync();
         return View(tracks);
     }
@@ -131,7 +132,7 @@ public class StudioController : Controller
         return View(new StudioPreviewViewModel
         {
             Search = normalizedSearch,
-            Tracks = await tracks.OrderByDescending(track => track.UploadedAt).ToListAsync()
+            Tracks = await tracks.OrderByDescending(t => t.UploadedAt).Take(60).ToListAsync()
         });
     }
 
@@ -228,7 +229,7 @@ public class StudioController : Controller
             IsExplicit = model.IsExplicit,
             RightsConfirmed = true,
             RightsConfirmedAt = now,
-            DurationSeconds = validation.DurationSeconds ?? 180,
+            DurationSeconds = validation.DurationSeconds!.Value,
             FileFormat = validation.FileFormat!,
             OriginalFileName = Path.GetFileName(model.AudioFile!.FileName)[..Math.Min(Path.GetFileName(model.AudioFile.FileName).Length, 255)],
             FirstPublishedAt = visibility == TrackVisibility.Public ? now : null,
@@ -313,6 +314,11 @@ public class StudioController : Controller
         var oldAudioFilePath = track.AudioFilePath;
         var oldCoverImagePath = track.CoverImagePath;
         var savedFiles = new List<(string FileName, string Folder)>();
+        if (validation.DurationSeconds == null)
+        {
+            model.UploadErrors.Add("We couldn't read this file's length. Try another file.");
+            return View(model);
+        }
         var user = await _userManager.GetUserAsync(User);
         var visibility = CurrentArtistStatus == ArtistStatus.Pending ? TrackVisibility.Draft : model.Visibility;
         var now = DateTime.UtcNow;
@@ -336,7 +342,7 @@ public class StudioController : Controller
                 track.FileFormat = validation.FileFormat!;
                 var originalFileName = Path.GetFileName(model.AudioFile.FileName);
                 track.OriginalFileName = originalFileName[..Math.Min(originalFileName.Length, 255)];
-                track.DurationSeconds = validation.DurationSeconds ?? 180;
+                track.DurationSeconds = validation.DurationSeconds!.Value;
                 savedFiles.Add((track.AudioFilePath, "audio"));
             }
 
@@ -375,6 +381,7 @@ public class StudioController : Controller
         model.AvailableGenres = await _context.Genres.AsNoTracking()
             .OrderBy(genre => genre.Id)
             .Select(genre => new TrackGenreOptionViewModel { Id = genre.Id, Name = genre.Name })
+            .Take(60)
             .ToListAsync();
         var ownerId = _userManager.GetUserId(User)!;
         model.AvailableReleases = await _context.Releases.AsNoTracking()
@@ -386,6 +393,7 @@ public class StudioController : Controller
                 Title = release.Title,
                 ReleaseType = release.ReleaseType
             })
+            .Take(60)
             .ToListAsync();
         ViewData["ReleaseTypes"] = Enum.GetValues<ReleaseType>();
         if (CurrentArtistStatus == ArtistStatus.Pending)

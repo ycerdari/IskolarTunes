@@ -131,7 +131,7 @@ public class ProfileService
                     }
                 }
 
-                if (!SocialLinkRules.TryNormalize(platform, l.Value, out var normalized, out var err))
+                if (!SocialLinkRules.TryNormalize(platform, l.Value, out var normalized, out var err, allowHttp: true))
                 {
                     errors.Add(new FieldError($"Links[{i}].Value", err));
                     continue;

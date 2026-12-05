@@ -53,7 +53,13 @@ public class SettingsController : Controller
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
     private IActionResult Fail(params FieldError[] errors) =>
-        BadRequest(new { ok = false, errors = errors.Select(e => new { field = e.Field, message = e.Message }) });
+        BadRequest(new
+        {
+            ok = false,
+            message = errors.FirstOrDefault()?.Message ?? "Invalid request.",
+            data = (object?)null,
+            errors = errors.Select(e => new { field = e.Field, message = e.Message })
+        });
 
     // ---- Page ----
     [HttpGet("")]
@@ -83,6 +89,7 @@ public class SettingsController : Controller
                     Title = track.Title,
                     ArtistName = track.Uploader!.ArtistProfile!.StageName
                 })
+                .Take(200)
                 .ToListAsync()
         };
         return View(vm);
@@ -100,6 +107,14 @@ public class SettingsController : Controller
 
         if (!await _db.Tracks.PublicTracks().AnyAsync(track => track.Id == trackId))
             return NotFound();
+        
+        if (await _db.TakedownReports.AnyAsync(r => r.TrackId == trackId
+        && r.ReporterUserId == UserId
+        && r.Status == ModerationReportStatus.Open))
+        {
+            TempData["Error"] = "You already reported this track. We are reviewing it.";
+            return Redirect($"{Url.Action(nameof(Index)) ?? "/settings"}#about");
+        }
 
         _db.TakedownReports.Add(new TakedownReport
         {
@@ -265,9 +280,8 @@ public class SettingsController : Controller
                 await _db.LibrarySavedReleases.Where(s => ownedReleaseIds.Contains(s.ReleaseId)).ExecuteDeleteAsync();
                 await _db.LibrarySavedArtists.Where(s => _db.ArtistProfiles
                     .Any(p => p.Id == s.ArtistProfileId && p.UserId == user.Id)).ExecuteDeleteAsync();
-                await _db.Playlists.Where(p => p.OwnerId == user.Id)
-                    .ExecuteUpdateAsync(s => s.SetProperty(p => p.FolderId, (int?)null));
-                // ...then the existing likes / plays / dedications / tracks / releases / DeleteAsync...
+                
+
                 await _db.TrackLikes
                     .Where(like => like.UserId == user.Id)
                     .ExecuteDeleteAsync();

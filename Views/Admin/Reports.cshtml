@@ -51,7 +51,7 @@
                                     }
                                 </td>
                                 <td class="text-break">@report.Reason</td>
-                                <td><time datetime="@report.CreatedAt.ToString("O")">@report.CreatedAt.ToLocalTime().ToString("g")</time></td>
+                                <td><time datetime="@report.CreatedAt.ToString("O")">@TimeHelper.ToManila(report.CreatedAt).ToString("g")</time></td>
                                 <td>@report.Status</td>
                                 <td>
                                     @if (report.Status == ModerationReportStatus.Open)
@@ -121,7 +121,7 @@
                                     }
                                 </td>
                                 <td class="text-break">@report.Reason</td>
-                                <td><time datetime="@report.CreatedAt.ToString("O")">@report.CreatedAt.ToLocalTime().ToString("g")</time></td>
+                                <td><time datetime="@report.CreatedAt.ToString("O")">@TimeHelper.ToManila(report.CreatedAt).ToString("g")</time></td>
                                 <td>@report.Status</td>
                                 <td>
                                     @if (report.Status == ModerationReportStatus.Open)

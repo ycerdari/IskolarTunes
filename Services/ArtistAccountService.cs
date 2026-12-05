@@ -81,4 +81,11 @@ public class ArtistAccountService
 
         return false;
     }
+
+    public async Task<bool> ReapplyAsync(string userId) =>
+    await _db.ArtistProfiles
+        .Where(p => p.UserId == userId && p.Status == ArtistStatus.Rejected)
+        .ExecuteUpdateAsync(s => s
+            .SetProperty(p => p.Status, ArtistStatus.Pending)
+            .SetProperty(p => p.ReviewNote, (string?)null)) > 0;
 }

@@ -31,6 +31,7 @@ public class PlaylistsController : Controller
 
         var playlist = await _context.Playlists
             .Include(p => p.Owner)
+                  .ThenInclude(o => o!.ArtistProfile)
             .Include(p => p.PlaylistTracks
                 .Where(pt => pt.Track != null
                     && pt.Track.Visibility == TrackVisibility.Public

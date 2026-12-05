@@ -45,7 +45,7 @@
                             <td>@artist.StageName</td>
                             <td>@artist.Email</td>
                             <td>@artist.College</td>
-                            <td><time datetime="@artist.CreatedAt.ToString("O")">@artist.CreatedAt.ToLocalTime().ToString("g")</time></td>
+                            <td><time datetime="@artist.CreatedAt.ToString("O")">@TimeHelper.ToManila(artist.CreatedAt).ToString("g")</time></td>
                             <td>
                                 <div class="d-flex flex-column flex-lg-row gap-2">
                                     <form asp-controller="Admin" asp-action="Approve" method="post">

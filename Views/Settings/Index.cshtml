@@ -14,6 +14,7 @@
     <nav class="st-nav" aria-label="Settings sections">
         @for (var i = 0; i < sections.Length; i++)
         {
+            if (i == 10) continue;
             var slug = Slug(sections[i]);
             <a href="#@slug" class="st-nav-item@(i == 0 ? " active" : "")" data-section="@slug">@sections[i]</a>
         }
@@ -24,6 +25,7 @@
 
         @for (var i = 0; i < sections.Length; i++)
         {
+            if (i == 10) continue;
             var slug = Slug(sections[i]);
             var items = SettingsCatalog.All.Where(d => d.Section == i).ToList();
             <section class="st-section@(i == 0 ? " active" : "")" id="@slug" aria-labelledby="h-@slug">

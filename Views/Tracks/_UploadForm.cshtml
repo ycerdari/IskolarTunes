@@ -41,7 +41,7 @@
         <label for="AudioFile" class="it-upload-dropzone" data-dropzone tabindex="0">
             <span class="it-upload-dropzone-title">Drag an audio file here or choose one</span>
             <span class="it-upload-dropzone-button">Choose file</span>
-            <input id="AudioFile" name="AudioFile" type="file" accept=".mp3,.m4a,.wav,.flac,.aac,.ogg,.oga,.opus,.aiff,.aif,.wma,.raw,.pcm,.alac,.ape,.amr" data-audio-file @(isEdit ? string.Empty : "required") />
+            <input id="AudioFile" name="AudioFile" type="file" accept=".mp3,.m4a,.wav,.flac,.aac,.ogg,.oga,.opus,.aiff,.aif,.wma" data-audio-file @(isEdit ? string.Empty : "required") />
         </label>
         <p class="it-upload-file-meta" role="status" data-audio-meta>
             @if (isEdit)
@@ -58,7 +58,7 @@
         {
             <audio controls preload="none" src="@Url.Action("Audio", "Media", new { id = Model.Id })" class="w-100" aria-label="Current saved audio for @Model.Title"></audio>
         }
-        <span class="it-upload-hint">MP3, M4A, WAV, FLAC, AAC, OGG, OPUS, AIFF, WMA, RAW or another audio format.</span>
+        <span class="it-upload-hint">MP3, M4A, WAV, FLAC, AAC, OGG, OPUS, AIFF or WMA.</span>
     </section>
 
     <section class="it-upload-card" aria-labelledby="details-card-title">

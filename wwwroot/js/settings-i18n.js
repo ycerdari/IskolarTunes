@@ -44,7 +44,7 @@
         'Location': 'Lokasyon',
         'City or area.': 'Lungsod o lugar.',
         'An https:// link.': 'Isang https:// na link.',
-        'A short intro, up to 300 characters.': 'Maikling pagpapakilala, hanggang 300 character.',
+        'A short intro, up to 500 characters.': 'Maikling pagpapakilala, hanggang 500 character.',
         'Private': 'Pribado',
         'Public': 'Publiko',
         'Social links': 'Mga social link',

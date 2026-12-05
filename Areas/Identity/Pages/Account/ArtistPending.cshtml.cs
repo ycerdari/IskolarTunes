@@ -52,6 +52,13 @@ public class ArtistPendingModel : PageModel
         await _signInManager.SignOutAsync();
         return RedirectToPage("./ArtistLogin");
     }
+    public async Task<IActionResult> OnPostReapplyAsync()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null) return Challenge();
+        await _artists.ReapplyAsync(user.Id);
+        return RedirectToPage();
+    }
 
     public async Task<IActionResult> OnPostReactivateAsync()
     {

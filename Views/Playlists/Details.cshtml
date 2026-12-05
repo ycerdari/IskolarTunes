@@ -16,8 +16,14 @@
 }
 
 <h1 class="h3">@Model.Name</h1>
+@{
+    var ownerProfile = Model.Owner?.ArtistProfile;
+    var ownerName = ownerProfile != null && ownerProfile.Status == ArtistStatus.Approved
+        ? ownerProfile.StageName
+        : Model.Owner?.FullName;
+}
 <p class="text-muted mb-1">
-    by @Model.Owner?.FullName &middot; @(Model.IsPublic ? "Public" : "Private")
+    by @ownerName &middot; @(Model.IsPublic ? "Public" : "Private")
 </p>
 <p>@Model.Description</p>
 
