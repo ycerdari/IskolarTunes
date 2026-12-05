@@ -24,7 +24,7 @@ public class MediaController : Controller
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var isAdmin = User.IsInRole(RoleNames.Admin);
         var fileName = await _context.Tracks.AsNoTracking()
-            .Where(t => t.Id == id && (t.UploaderId == userId
+            .Where(t => t.Id == id && (isAdmin || t.UploaderId == userId
                 || (t.Visibility != TrackVisibility.Draft
                     && t.Uploader!.ArtistProfile != null
                     && t.Uploader.ArtistProfile.Status == ArtistStatus.Approved)))
@@ -53,7 +53,7 @@ public class MediaController : Controller
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var isAdmin = User.IsInRole(RoleNames.Admin);
         var fileName = await _context.Tracks.AsNoTracking()
-            .Where(t => t.Id == id && (t.UploaderId == userId
+            .Where(t => t.Id == id && (isAdmin || t.UploaderId == userId
                 || (t.Visibility != TrackVisibility.Draft
                     && t.Uploader!.ArtistProfile != null
                     && t.Uploader.ArtistProfile.Status == ArtistStatus.Approved)))

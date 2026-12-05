@@ -1,4 +1,5 @@
 using IskolarTunes.Data;
+using IskolarTunes.Services;
 using IskolarTunes.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -14,11 +15,14 @@ public class TracksController : Controller
 {
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly UserSettingsService _settings;
 
-    public TracksController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
+    public TracksController(ApplicationDbContext context, UserManager<ApplicationUser> userManager,
+        UserSettingsService settings)
     {
         _context = context;
         _userManager = userManager;
+        _settings = settings;
     }
 
     [HttpGet]
@@ -108,6 +112,21 @@ public class TracksController : Controller
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId == null) return Challenge();
 
+        if ((await _settings.GetAllAsync(userId))["priv"] == "1") return NoContent();
+
+        var info = await _context.Tracks.AsNoTracking().ViewableTracks()
+            .Where(t => t.Id == id)
+            .Select(t => new { t.UploaderId, t.DurationSeconds })
+            .FirstOrDefaultAsync();
+        if (info == null) return NotFound();
+        if (info.UploaderId == userId) return NoContent();
+
+        var hourAgo = DateTime.UtcNow.AddHours(-1);
+        if (await _context.TrackPlays.CountAsync(p => p.UserId == userId && p.PlayedAt > hourAgo) >= 120)
+            return NoContent();
+
+        var windowSeconds = Math.Clamp(info.DurationSeconds, 30, 180);
+
         await using var transaction = await _context.Database.BeginTransactionAsync();
 
         // Lock this track row so simultaneous play requests for it run one at a time.
@@ -115,13 +134,11 @@ public class TracksController : Controller
             .ViewableTracks()
             .Where(t => t.Id == id)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.PlayCount, t => t.PlayCount));
-
         if (trackFound == 0) return NotFound();
 
-        var recent = DateTime.UtcNow.AddSeconds(-30);
+        var recent = DateTime.UtcNow.AddSeconds(-windowSeconds);
         var alreadyRecorded = await _context.TrackPlays.AnyAsync(
             p => p.TrackId == id && p.UserId == userId && p.PlayedAt > recent);
-
         if (alreadyRecorded)
         {
             await transaction.CommitAsync();
@@ -154,7 +171,7 @@ public class TracksController : Controller
 
         ViewData["Search"] = search;
         ViewData["UserId"] = _userManager.GetUserId(User);
-        var tracks = await query.OrderByDescending(t => t.UploadedAt).ToListAsync();
+        var tracks = await query.OrderByDescending(t => t.UploadedAt).Take(60).ToListAsync();
         return View(tracks);
     }
 

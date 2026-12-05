@@ -261,12 +261,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        builder.Entity<Playlist>()
-            .HasOne(playlist => playlist.Folder)
-            .WithMany(folder => folder.Playlists)
-            .HasForeignKey(playlist => playlist.FolderId)
-            .OnDelete(DeleteBehavior.NoAction);
-
         builder.Entity<FolderItem>(entity =>
         {
             entity.HasQueryFilter(item => item.Folder != null && item.Folder.AdminDeletedAt == null

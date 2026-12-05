@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="~/css/collections.css" asp-append-version="true" />
 @Html.AntiForgeryToken()
 
-<main class="it-collection">
+<div class="it-collection">
     <header class="it-collection-hero @coverClass">
         <p class="it-collection-label">@Model.Label</p>
         <h1>@Model.Title</h1>
@@ -128,7 +128,7 @@
     }
 
     <a class="it-collection-back" data-nav="true" asp-controller="Library" asp-action="Index">Back to Library</a>
-</main>
+</div>
 
 @section Scripts {
     <script src="~/js/likes.js" asp-append-version="true"></script>

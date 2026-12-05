@@ -57,31 +57,39 @@ namespace IskolarTunes.Controllers
             }
 
             var prefs = await _settings.GetAllAsync(userId!);
-            var ranked = await Project(
-                all.Where(track => track.Plays.Any(play => play.PlayedAt >= since)),
-                userId,
-                since)
-                .ToListAsync();
-            ranked = ranked
-                .OrderByDescending(track => track.WeeklyPlays)
-                .ThenByDescending(track => track.LikeCount)
-                .ThenBy(track => track.Id)
-                .ToList();
+            var weekly = all.Where(track => track.Plays.Any(play => play.PlayedAt >= since));
 
-            if (prefs["fair"] == "1")
+            if (prefs["fair"] != "1")
             {
-                // Fair Rotation: select each artist's top track, then rotate the artists daily.
-                var day = DateTime.UtcNow.ToString("yyyyMMdd");
-                vm.Trending = ranked
-                    .GroupBy(track => track.ArtistId)
-                    .Select(group => group.First())
-                    .OrderBy(track => StableHash(track.ArtistId + day))
+                vm.Trending = await Project(weekly, userId, since)
+                    .OrderByDescending(track => track.WeeklyPlays)
+                    .ThenByDescending(track => track.LikeCount)
+                    .ThenBy(track => track.Id)
                     .Take(5)
-                    .ToList();
+                    .ToListAsync();
             }
             else
             {
-                vm.Trending = ranked.Take(5).ToList();
+                var light = await weekly.Select(track => new
+                {
+                    track.Id,
+                    track.UploaderId,
+                    WeeklyPlays = track.Plays.Count(play => play.PlayedAt >= since),
+                    LikeCount = track.Likes.Count()
+                }).ToListAsync();
+
+                var day = DateTime.UtcNow.ToString("yyyyMMdd");
+                var pickedIds = light
+                    .OrderByDescending(x => x.WeeklyPlays).ThenByDescending(x => x.LikeCount).ThenBy(x => x.Id)
+                    .GroupBy(x => x.UploaderId)
+                    .Select(g => g.First())
+                    .OrderBy(x => StableHash(x.UploaderId + day))
+                    .Take(5)
+                    .Select(x => x.Id)
+                    .ToList();
+
+                var picked = await Project(all.Where(track => pickedIds.Contains(track.Id)), userId, since).ToListAsync();
+                vm.Trending = pickedIds.Select(id => picked.First(track => track.Id == id)).ToList();
             }
 
             vm.Genres = await _context.TrackGenres.AsNoTracking()

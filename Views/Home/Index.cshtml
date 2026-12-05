@@ -36,9 +36,14 @@
                 <h1 id="heroTitle">Artista ng Bayan</h1>
                 <p class="it-hero-sub">Original music from PUP student artists.</p>
                 <div class="it-hero-actions">
-                    @if (signedIn)
+                    @if (signedIn && User.IsInRole(RoleNames.Artist))
                     {
-                        <a class="it-pill" data-nav="true" asp-controller="Tracks" asp-action="Create">Upload a track</a>
+                        <a class="it-pill" data-nav="true" asp-controller="Studio" asp-action="Create">Upload a track</a>
+                        <a class="it-pill it-pill-ghost" asp-controller="Playlists" asp-action="Index">View playlists</a>
+                    }
+                    else if (signedIn)
+                    {
+                        <a class="it-pill" asp-controller="Artists" asp-action="Become">Become an artist</a>
                         <a class="it-pill it-pill-ghost" asp-controller="Playlists" asp-action="Index">View playlists</a>
                     }
                     else
@@ -212,7 +217,14 @@
         <section class="it-card it-empty">
             <h2 class="it-h2">No tracks yet</h2>
             <p>Be the first to share original music.</p>
-            <a class="it-pill" asp-controller="Tracks" asp-action="Create">Upload a track</a>
+            @if (User.IsInRole(RoleNames.Artist))
+            {
+                <a class="it-pill" asp-controller="Studio" asp-action="Create">Upload a track</a>
+            }
+            else
+            {
+                <a class="it-pill" asp-controller="Artists" asp-action="Become">Become an artist</a>
+            }
         </section>
     }
 

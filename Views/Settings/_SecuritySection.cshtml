@@ -1,6 +1,14 @@
 ﻿@using IskolarTunes.ViewModels
 @model SecurityInfo
 
+<div class="st-row" data-search="change email address">
+    <div class="st-row-text">
+        <div class="st-row-title">Email</div>
+        <div class="st-row-desc">@Model.Email</div>
+    </div>
+    <div class="st-ctl"><a class="it-pill it-pill-ghost" asp-area="Identity" asp-page="/Account/Manage/Email">Change</a></div>
+</div>
+
 <div class="st-row st-col" data-search="password change set current new login">
     <div class="st-row-text">
         <div class="st-row-title">@(Model.HasPassword ? "Change password" : "Set a password")</div>

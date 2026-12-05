@@ -109,7 +109,7 @@ public class PlaylistsController : Controller
 
         var playlist = await _context.Playlists.FindAsync(id);
         if (playlist == null) return NotFound();
-        if (!IsOwner(playlist)) return Forbid();
+        if (!IsOwner(playlist)) return NotFound();
 
         return View(new PlaylistFormViewModel
         {
@@ -128,7 +128,7 @@ public class PlaylistsController : Controller
 
         var playlist = await _context.Playlists.FindAsync(id);
         if (playlist == null) return NotFound();
-        if (!IsOwner(playlist)) return Forbid();
+        if (!IsOwner(playlist)) return NotFound();
 
         if (!ModelState.IsValid) return View(vm);
 
@@ -152,7 +152,7 @@ public class PlaylistsController : Controller
             .FirstOrDefaultAsync(p => p.Id == id);
 
         if (playlist == null) return NotFound();
-        if (!IsOwner(playlist)) return Forbid();
+        if (!IsOwner(playlist)) return NotFound();
 
         return View(playlist);
     }
@@ -163,7 +163,7 @@ public class PlaylistsController : Controller
     {
         var playlist = await _context.Playlists.FindAsync(id);
         if (playlist == null) return RedirectToAction(nameof(Index));
-        if (!IsOwner(playlist)) return Forbid();
+        if (!IsOwner(playlist)) return NotFound();
 
         await _context.FolderItems.Where(item => item.PlaylistId == id).ExecuteDeleteAsync();
         _context.Playlists.Remove(playlist); // PlaylistTracks are removed by cascade
@@ -178,6 +178,10 @@ public class PlaylistsController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AddTrack(int playlistId, int trackId)
     {
+        var currentUserId = _userManager.GetUserId(User);
+        if (!await _context.Playlists.AsNoTracking().AnyAsync(p => p.Id == playlistId && p.OwnerId == currentUserId))
+            return NotFound();
+
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
         // Lock the playlist row so concurrent additions to this playlist cannot choose the same position.
@@ -191,7 +195,7 @@ public class PlaylistsController : Controller
             .FirstOrDefaultAsync(p => p.Id == playlistId);
 
         if (playlist == null) return NotFound();
-        if (!IsOwner(playlist)) return Forbid();
+        if (!IsOwner(playlist)) return NotFound();
 
         if (!await _context.Tracks.PublicTracks().AnyAsync(t => t.Id == trackId)) return NotFound();
 
@@ -225,7 +229,7 @@ public class PlaylistsController : Controller
     {
         var playlist = await _context.Playlists.FindAsync(playlistId);
         if (playlist == null) return NotFound();
-        if (!IsOwner(playlist)) return Forbid();
+        if (!IsOwner(playlist)) return NotFound();
 
         var link = await _context.PlaylistTracks
             .FirstOrDefaultAsync(pt => pt.PlaylistId == playlistId && pt.TrackId == trackId);
