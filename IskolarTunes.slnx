@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".mcp.json" />
+  </Folder>
   <Project Path="IskolarTunes.csproj" />
   <Project Path="tests/IskolarTunes.Tests/IskolarTunes.Tests.csproj" />
 </Solution>
