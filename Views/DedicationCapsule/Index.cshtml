@@ -1,0 +1,41 @@
+@model IskolarTunes.ViewModels.CapsuleListViewModel
+@{
+    ViewData["Title"] = "Musical Time Capsule";
+}
+<link rel="stylesheet" href="~/css/dedication-capsule.css" asp-append-version="true" />
+<section class="tc-hero">
+    <p class="tc-kicker">ISKOLARTUNES · BIYAHE / STOP 05</p>
+    <h1>Musical Time Capsule.</h1>
+    <p>One song. One letter. A moment waiting for your future self.</p>
+    <a class="tc-button tc-primary" asp-action="Compose" data-nav="true">+ Seal a new capsule</a>
+</section>
+<p class="tc-note">Your capsules are private to your account in IskolarTunes. Letters open from midnight on their selected date in Philippine time. This is a date lock, not end-to-end encryption. Keep a separate copy of important memories.</p>
+<div class="tc-heading"><h2>Your capsules</h2><span>@Model.Capsules.Count / 50 stored</span></div>
+@if (Model.Capsules.Count == 0)
+{
+    <div class="tc-card tc-empty"><h3>No capsules yet.</h3><p>Choose a song and write a letter for a future milestone.</p><a asp-action="Compose" data-nav="true">Create your first capsule</a></div>
+}
+else
+{
+    <div class="tc-grid">
+    @foreach (var capsule in Model.Capsules)
+    {
+        <article class="tc-card">
+            <div class="tc-stamp @(capsule.IsUnlocked ? "tc-ready" : "")">
+                @if (capsule.IsUnlocked) { <span aria-hidden="true">&#10003;</span><span>READY TO OPEN</span> }
+                else { <span aria-hidden="true">&#9671;</span><span>SEALED</span> }
+            </div>
+            <h3>@capsule.Label</h3>
+            <p>Unlock date: <time datetime="@capsule.UnlockOnManila.ToString("yyyy-MM-dd")">@capsule.UnlockOnManila.ToString("MMMM d, yyyy")</time></p>
+            <div class="tc-actions">
+                @if (capsule.IsUnlocked)
+                {
+                    <a class="tc-button tc-primary" asp-action="Open" asp-route-id="@capsule.Id" data-nav="true">Open letter</a>
+                }
+                else { <span class="tc-note">Available in the future</span> }
+                <a class="tc-button" asp-action="Delete" asp-route-id="@capsule.Id" data-nav="true">Delete</a>
+            </div>
+        </article>
+    }
+    </div>
+}

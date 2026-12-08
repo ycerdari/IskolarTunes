@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205190529_MergeCheck";
+    public override string LastMigrationId => "20261208124441_AddDedicationCapsule";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -270,6 +270,45 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("FromUserId", "CreatedAt");
 
                 b.ToTable("Dedications");
+            });
+
+        modelBuilder.Entity("IskolarTunes.Models.DedicationCapsule", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAtUtc")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Label")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)");
+
+                b.Property<string>("Message")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("OwnerId")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<int>("TrackId")
+                    .HasColumnType("int");
+
+                b.Property<DateOnly>("UnlockOnManila")
+                    .HasColumnType("date");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId", "UnlockOnManila", "Id");
+
+                b.ToTable("DedicationCapsules");
             });
 
         modelBuilder.Entity("IskolarTunes.Models.DedicationReport", b =>
@@ -1063,6 +1102,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("FromUser");
 
                 b.Navigation("Track");
+            });
+
+        modelBuilder.Entity("IskolarTunes.Models.DedicationCapsule", b =>
+            {
+                b.HasOne("IskolarTunes.Models.ApplicationUser", "Owner")
+                    .WithMany()
+                    .HasForeignKey("OwnerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Owner");
             });
 
         modelBuilder.Entity("IskolarTunes.Models.DedicationReport", b =>

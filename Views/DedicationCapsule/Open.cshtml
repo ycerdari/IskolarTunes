@@ -1,0 +1,21 @@
+@model IskolarTunes.ViewModels.CapsuleOpenViewModel
+@{
+    ViewData["Title"] = "Open Musical Time Capsule";
+}
+<link rel="stylesheet" href="~/css/dedication-capsule.css" asp-append-version="true" />
+<a class="tc-back" asp-action="Index" data-nav="true">← Your capsules</a>
+<section class="tc-hero"><p class="tc-kicker">THE WAIT IS OVER</p><h1>@Model.Label</h1><p>Unlocked on @Model.UnlockOnManila.ToString("MMMM d, yyyy") · Philippine time</p></section>
+<article class="tc-card tc-letter">
+    <h2>From your past self</h2>
+    <p class="tc-message">@Model.Message</p>
+    <div class="tc-song">
+        @if (Model.Track is { } track)
+        {
+            @if (track.HasCover) { <img src="@Url.Action("Cover", "Media", new { id = track.Id })" alt="" width="64" height="64" /> }
+            else { <span class="tc-cover" aria-hidden="true">♪</span> }
+            <div><strong>@track.Title</strong><p>@track.ArtistName</p></div>
+            <button type="button" class="tc-button tc-primary" data-play="@track.Id" data-title="@track.Title" data-artist="@track.ArtistName" data-college="@track.College" data-duration="@track.DurationSeconds" data-genre="@track.Genre" data-has-cover="@(track.HasCover ? "true" : "false")" aria-label="Play @track.Title">▶ Play</button>
+        }
+        else { <p>The original song is no longer available, but your letter is still here.</p> }
+    </div>
+</article>
