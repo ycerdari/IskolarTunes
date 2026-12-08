@@ -114,6 +114,38 @@ public class StudioController : Controller
         return View(tracks);
     }
 
+    [HttpGet("/studio/tracks/{id:int}/campus")]
+    public async Task<IActionResult> CampusStory(int id)
+    {
+        var track = await FindOwnedTrackAsync(id);
+        if (track == null) return NotFound();
+        ViewData["TrackTitle"] = track.Title;
+        return View(new CampusStoryForm
+        {
+            LandmarkCode = track.CampusLandmarkCode,
+            Story = track.CampusStory
+        });
+    }
+
+    [HttpPost("/studio/tracks/{id:int}/campus"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> CampusStory(int id, CampusStoryForm form)
+    {
+        var track = await FindOwnedTrackAsync(id);
+        if (track == null) return NotFound();
+        form.NormalizeAndValidate(ModelState);
+        if (!ModelState.IsValid)
+        {
+            ViewData["TrackTitle"] = track.Title;
+            return View(form);
+        }
+
+        track.CampusLandmarkCode = form.LandmarkCode;
+        track.CampusStory = form.Story;
+        await _context.SaveChangesAsync();
+        TempData["Success"] = form.LandmarkCode == null ? "Campus story removed." : "Campus story saved.";
+        return RedirectToAction(nameof(Tracks));
+    }
+
     [HttpGet("/studio/preview")]
     public async Task<IActionResult> Preview(string? search)
     {

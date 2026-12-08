@@ -58,6 +58,16 @@
         <div class="it-vinyl" aria-hidden="true"></div>
     </section>
 
+    @if (signedIn)
+    {
+        <section class="it-campus-entry" aria-labelledby="campusEntryTitle">
+            <div><div class="it-kicker it-kicker-dark">HIMIG NG ISKOLAR · CAMPUS ROUTE</div>
+                <h2 id="campusEntryTitle">Every place has a soundtrack.</h2>
+                <p>Explore campus landmarks through the songs and stories of student artists.</p></div>
+            <a class="it-pill" data-nav="true" asp-controller="Campus" asp-action="Index">Explore campus music</a>
+        </section>
+    }
+
     @if (queue.Count > 0 && spot != null)
     {
         <section class="it-card it-journey" aria-label="Now playing">

@@ -1,6 +1,6 @@
 @{
     var action = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
-    var activeAction = action == "Edit" ? "Tracks" : action;
+    var activeAction = action is "Edit" or "CampusStory" ? "Tracks" : action;
     string Active(string name) => string.Equals(activeAction, name, StringComparison.OrdinalIgnoreCase) ? " is-active" : string.Empty;
 }
 <!DOCTYPE html>

@@ -15,6 +15,12 @@ public class Track
     [StringLength(500)]
     public string? Description { get; set; }
 
+    [StringLength(32)]
+    public string? CampusLandmarkCode { get; set; }
+
+    [StringLength(500)]
+    public string? CampusStory { get; set; }
+
     public int? ReleaseId { get; set; }
     public Release? Release { get; set; }
 
