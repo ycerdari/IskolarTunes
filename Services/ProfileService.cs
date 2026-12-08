@@ -308,6 +308,10 @@ public class ProfileService
             .Select(profile => new { profile.StageName, profile.Status, profile.IsVerified })
             .SingleOrDefaultAsync();
 
+        var sessionAuditions = await _db.SessionAuditions.AsNoTracking()
+            .Where(a => a.ArtistId == userId)
+            .Select(a => new { a.SessionId, a.TrackId, a.Status, a.CreatedAt }).ToListAsync();
+
         return new
         {
             exportedAt = DateTime.UtcNow,
@@ -328,7 +332,8 @@ public class ProfileService
             socialLinks = u.SocialLinks.OrderBy(l => l.Id)
                 .Select(l => new { platform = l.Platform.ToString(), l.Label, l.Value, l.IsPublic }),
             settings,
-            tracks
+            tracks,
+            sessionAuditions
         };
     }
 }

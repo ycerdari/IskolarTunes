@@ -12,6 +12,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
     }
 
+    public DbSet<IskoSession> IskoSessions => Set<IskoSession>();
+    public DbSet<SessionAudition> SessionAuditions => Set<SessionAudition>();
+
     public DbSet<Track> Tracks => Set<Track>();
     public DbSet<Playlist> Playlists => Set<Playlist>();
     public DbSet<Folder> Folders => Set<Folder>();
@@ -37,6 +40,18 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<IskoSession>(e =>
+        {
+            e.HasIndex(s => new { s.Closed, s.ApplyUntil });
+        });
+        builder.Entity<SessionAudition>(e =>
+        {
+            e.HasKey(a => new { a.SessionId, a.ArtistId });
+            e.HasOne(a => a.Session).WithMany().HasForeignKey(a => a.SessionId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(a => a.Artist).WithMany().HasForeignKey(a => a.ArtistId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(a => a.ArtistId);
+        });
 
         builder.Entity<IdentityUserLogin<string>>(entity =>
         {
