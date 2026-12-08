@@ -1,0 +1,32 @@
+.mp-hero { padding: clamp(24px, 5vw, 56px); background: var(--it-hero-bg); color: var(--it-hero-tx); border: 2px solid var(--it-rule); border-radius: var(--it-r-sm); }
+.mp-hero h1 { font-family: var(--it-font-display); text-transform: uppercase; line-height: .95; color: var(--it-hero-tx); margin-bottom: 12px; }
+.mp-eyebrow { color: var(--it-gold); font-weight: 800; font-size: .8rem; letter-spacing: .08em; }
+.mp-progress { display: grid; gap: 8px; max-width: 560px; }
+.mp-progress strong { font-family: var(--it-font-display); font-size: 1.5rem; }
+.mp-progress progress { width: 100%; height: 14px; accent-color: var(--it-gold); }
+.mp-stats, .mp-milestones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; margin: 20px 0; }
+.mp-stats > div, .mp-milestones > article { padding: 16px; border: 1px solid var(--it-ln); background: var(--it-sf); border-radius: var(--it-r-sm); }
+.mp-stats strong { display: block; font: 800 2.1rem/1 var(--it-font-display); color: var(--it-ac); }
+.mp-stats span, .mp-note, .mp-state, .mp-empty, .mp-card p, .mp-track-name span, .mp-milestones p { color: var(--it-mu); }
+.mp-note { padding: 12px 0; font-size: .9rem; }
+.mp-private { border-left: 4px solid var(--it-ac); padding-left: 12px; }
+.mp-section-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; border-top: 2px solid var(--it-rule); padding-top: 12px; margin: 24px 0 12px; }
+.mp-section-heading h2 { margin: 0; font-family: var(--it-font-display); text-transform: uppercase; }
+.mp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.mp-card { display: flex; flex-direction: column; gap: 16px; padding: 18px; background: var(--it-sf); border: 1px solid var(--it-ln); border-radius: var(--it-r-sm); min-width: 0; }
+.mp-card.mp-earned { border-top: 4px solid var(--it-ac); }
+.mp-card-top { display: flex; gap: 14px; align-items: center; }
+.mp-card h3, .mp-milestones h3 { margin: 0 0 4px; font: 700 1.4rem var(--it-font-display); }
+.mp-card p { margin: 0; font-size: .875rem; }
+.mp-stamp { display: flex; flex: 0 0 104px; min-height: 104px; flex-direction: column; align-items: center; justify-content: center; border: 2px dashed var(--it-mu); border-radius: 50%; color: var(--it-mu); font: 700 .7rem var(--it-font-display); letter-spacing: .05em; }
+.mp-stamp strong { font-size: 1.8rem; line-height: 1; }
+.mp-earned .mp-stamp { color: var(--it-ac); border: 4px double var(--it-ac); background: var(--it-hl); }
+.mp-track { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--it-ln); padding-top: 12px; }
+.mp-track img, .mp-cover { flex: 0 0 52px; width: 52px; height: 52px; border-radius: var(--it-r-xs); object-fit: cover; }
+.mp-cover { display: grid; place-items: center; background: var(--it-hl); font-size: 1.5rem; }
+.mp-track-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.mp-track-name span, .mp-track-name strong { display: block; }
+.mp-track-name span { font-size: .85rem; }
+.mp-play { flex: 0 0 44px; width: 44px; min-height: 44px; border: 0; border-radius: 50%; background: var(--it-pb); color: var(--it-pt); }
+.mp-link { display: inline-flex; align-items: center; min-height: 44px; gap: 8px; margin-top: auto; color: var(--it-ac); font-weight: 700; }
+.mp-milestones strong { color: var(--it-ac); font-size: .875rem; }
