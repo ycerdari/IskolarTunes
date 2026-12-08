@@ -1,0 +1,102 @@
+@model IskolarTunes.ViewModels.IskoRewindViewModel
+@{
+    ViewData["Title"] = "Isko Rewind";
+    var recap = Model.Summary;
+    var contextIds = string.Join(",", recap.Soundtrack.Select(t => t.Id));
+    var today = DateOnly.ParseExact(Model.Today, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    var halfStart = new DateOnly(today.Year, today.Month <= 6 ? 1 : 7, 1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+}
+<link rel="stylesheet" href="~/css/isko-rewind.css" asp-append-version="true" />
+<section class="rw-hero" aria-labelledby="rewindTitle">
+    <div>
+        <p class="rw-kicker">ISKOLARTUNES · BIYAHE / STOP 07</p>
+        <h1 id="rewindTitle">Isko Rewind.</h1>
+        <p>Every semester has a soundtrack. Revisit the student music that accompanied your journey.</p>
+        <span class="rw-ticket">PRIVATE RECAP · PHILIPPINE TIME</span>
+    </div>
+    <div class="rw-record" aria-hidden="true"><span>07</span></div>
+</section>
+<section class="rw-filter" aria-labelledby="periodHeading">
+    <h2 id="periodHeading">Choose your chapter</h2>
+    <p>Use your own academic semester or milestone dates. Calendar half-years are shortcuts, not official university terms.</p>
+    <div class="rw-shortcuts">
+        <a data-nav="true" asp-controller="IskoRewind" asp-action="Index">All history</a>
+        <a data-nav="true" asp-controller="IskoRewind" asp-action="Index" asp-route-from="@halfStart" asp-route-to="@Model.Today">Current half-year</a>
+    </div>
+    <form method="get" asp-controller="IskoRewind" asp-action="Index" data-nav="true" class="rw-period-form">
+        <label>Start date<input type="date" name="from" value="@Model.From" min="1900-01-01" max="@Model.Today" required /></label>
+        <label>End date<input type="date" name="to" value="@Model.To" min="1900-01-01" max="@Model.Today" required /></label>
+        <button type="submit" class="rw-primary">View chapter</button>
+    </form>
+    @if (Model.Error is { } error) { <p class="rw-error" role="alert">@error</p> }
+</section>
+@if (Model.PrivateSession)
+{
+    <p class="rw-note" role="status">Private session is on. Your new plays are not recorded; this recap only uses existing eligible history.</p>
+}
+@if (Model.Error == null)
+{
+    <div class="rw-heading"><h2>@Model.Period.Label</h2><span>YOUR LISTENING STORY</span></div>
+    @if (recap.Tracks == 0)
+    {
+        <section class="rw-empty"><h3>No recorded discoveries in this chapter</h3><p>Try another period or explore student music. There is no minimum listening target or deadline.</p><a class="rw-primary" data-nav="true" asp-controller="Home" asp-action="Index">Explore Discover</a></section>
+    }
+    else
+    {
+        <div class="rw-stats" aria-label="Listening statistics">
+            <article><strong>@recap.Plays</strong><span>Recorded plays</span></article>
+            <article><strong>@recap.Tracks</strong><span>Distinct tracks</span></article>
+            <article><strong>@recap.Artists</strong><span>Distinct artists</span></article>
+            <article><strong>@recap.Colleges</strong><span>Named colleges</span></article>
+        </div>
+        <div class="rw-grid">
+            <section class="rw-panel">
+                <h2>Artists in your story</h2>
+                <ol class="rw-ranking">
+                @foreach (var artist in recap.TopArtists)
+                {
+                    <li><div><strong>@artist.Name</strong><small>@artist.Tracks distinct songs</small></div><span>@artist.Plays plays</span></li>
+                }
+                </ol>
+            </section>
+            <section class="rw-panel">
+                <h2>Across the campus</h2>
+                @if (recap.CollegeBreakdown.Count == 0) { <p>No named college tags in this selection.</p> }
+                @foreach (var college in recap.CollegeBreakdown)
+                {
+                    <div class="rw-college"><div><strong>@college.Name</strong><span>@college.Plays plays</span></div><progress max="@recap.Plays" value="@college.Plays" aria-label="@college.Name share of recorded plays">@college.Plays</progress><small>@college.Tracks distinct songs</small></div>
+                }
+            </section>
+        </div>
+        @if (recap.FirstPlayUtc is { } first)
+        {
+            <section class="rw-memory"><span class="rw-kicker">FIRST RECORDED DISCOVERY IN THIS CHAPTER</span><h2>@TimeHelper.ToManila(first).ToString("MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)</h2><p>A moment in your musical journey.</p></section>
+        }
+        <section class="rw-panel rw-timeline">
+            <h2>Listening chapters</h2><p>Up to 12 recent calendar half-years with recorded plays in your selection.</p>
+            <ol class="rw-ranking">
+            @foreach (var chapter in Model.Chapters)
+            {
+                <li><strong>@chapter.Year · @(chapter.Half == 1 ? "Jan–Jun" : "Jul–Dec")</strong><span>@chapter.Plays plays</span></li>
+            }
+            </ol>
+        </section>
+        <section class="rw-panel rw-soundtrack">
+            <h2>@(Model.Period.Start == null ? "Your journey soundtrack" : "Your chapter soundtrack")</h2>
+            <p>Up to 12 of your most-played eligible songs. Select a track to play this soundtrack in the existing player.</p>
+            <ol class="rw-tracks">
+            @foreach (var track in recap.Soundtrack)
+            {
+                <li>
+                    @if (track.HasCover)
+                    { <img src="@Url.Action("Cover", "Media", new { id = track.Id })" width="54" height="54" alt="" loading="lazy" /> }
+                    else { <span class="rw-cover" aria-hidden="true">♪</span> }
+                    <div class="rw-track-name"><strong>@track.Title</strong><small>@track.ArtistName · @track.Plays plays</small></div>
+                    <button type="button" class="rw-primary rw-play" data-play="@track.Id" data-context-ids="@contextIds" data-title="@track.Title" data-artist="@track.ArtistName" data-college="@track.College" data-duration="@track.DurationSeconds" data-genre="@track.Genre" data-has-cover="@(track.HasCover ? "true" : "false")" aria-label="Play @track.Title in your soundtrack">▶</button>
+                </li>
+            }
+            </ol>
+        </section>
+    }
+}
+<p class="rw-note">Only your recorded plays of currently eligible public tracks by other artists are included. Counts are not listening minutes or completion measures. The recap changes if tracks become unavailable or history is deleted. It is private to your account, and does not create a public ranking or permanent playlist.</p>
