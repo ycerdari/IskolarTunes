@@ -1,0 +1,55 @@
+@using Microsoft.AspNetCore.Mvc.Controllers
+@using Microsoft.AspNetCore.Mvc.Infrastructure
+@inject IActionDescriptorCollectionProvider FeatureActions
+@{
+    // A single registry; no references to feature types, so branches can compile independently.
+    var features = new (string Name, string Controller)[]
+    {
+        ("Himig ng Iskolar", "Campus"),
+        ("Unheard", "Unheard"),
+        ("Campus Pulse", "CampusPulse"),
+        ("Isko Music Passport", "MusicPassport"),
+        ("Musical Time Capsule", "DedicationCapsule"),
+        ("Tugtog Together", "Collaborations"),
+        ("Isko Rewind", "IskoRewind"),
+        ("Soundtrack My Semester", "SemesterSoundtrack"),
+        ("Isko Sessions", "IskoSessions"),
+        ("Behind the Himig", "BehindTheHimig")
+    };
+    var actions = FeatureActions.ActionDescriptors.Items.OfType<ControllerActionDescriptor>()
+        .Where(a => a.ActionName == "Index" && (!a.RouteValues.TryGetValue("area", out var area) || string.IsNullOrEmpty(area)))
+        .Select(a => a.ControllerName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+}
+<dialog id="itFeatureDrawer" class="it-feature-drawer" aria-labelledby="itFeatureDrawerTitle">
+    <div class="it-feature-drawer-inner">
+        <header class="it-feature-drawer-head">
+            <div>
+                <p class="it-feature-kicker">ISKOLARTUNES · EXPLORE</p>
+                <h2 id="itFeatureDrawerTitle">Your next stop</h2>
+            </div>
+            <button type="button" class="it-icon-btn" data-feature-close aria-label="Close feature menu" autofocus>
+                <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+        </header>
+        <nav aria-label="IskolarTunes features" class="it-feature-drawer-body">
+            <ul class="it-feature-list">
+                @for (var i = 0; i < features.Length; i++)
+                {
+                    var feature = features[i];
+                    var url = actions.Contains(feature.Controller) ? Url.Action("Index", feature.Controller, new { area = "" }) : null;
+                    <li>
+                        @if (url != null)
+                        {
+                            <a href="@url" class="it-feature-item" data-nav="true"><span class="it-feature-number">@((i + 1).ToString("00"))</span><span class="it-feature-label">@feature.Name</span><svg class="it-icon it-feature-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></a>
+                        }
+                        else
+                        {
+                            <span class="it-feature-item it-feature-unavailable"><span class="it-feature-number">@((i + 1).ToString("00"))</span><span class="it-feature-label">@feature.Name <small>Coming soon</small></span></span>
+                        }
+                    </li>
+                }
+            </ul>
+        </nav>
+        <footer class="it-feature-drawer-foot">Every Iskolar has a soundtrack.</footer>
+    </div>
+</dialog>

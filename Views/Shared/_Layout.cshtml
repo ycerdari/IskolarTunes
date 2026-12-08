@@ -18,7 +18,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Caveat:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/feature-navigation.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/notifications.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/campus.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/unheard.css" asp-append-version="true" />
@@ -26,23 +28,18 @@
     <link rel="stylesheet" href="~/css/dedications.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/upload.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/IskolarTunes.styles.css" asp-append-version="true" />
+
 </head>
 <body>
     <a class="it-skip-link" href="#mainContent">Skip to main content</a>
-    <header class="it-header">
+    <header class="it-header it-header-persistent">
         <div class="it-header-inner">
             <a class="it-brand" data-nav="true" asp-area="" asp-controller="Home" asp-action="Index">
                 <span class="it-logo" aria-hidden="true">I</span>
                 <span>IskolarTunes</span>
             </a>
 
-            <button class="it-icon-btn it-menu-btn d-lg-none" type="button"
-                    data-bs-toggle="collapse" data-bs-target="#itNav"
-                    aria-controls="itNav" aria-expanded="false" aria-label="Toggle navigation">
-                <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
-            </button>
-
-            <div class="it-header-collapse collapse d-lg-flex" id="itNav">
+            <div class="it-header-collapse" id="itNav">
                 <nav class="it-tabs" aria-label="Main">
                     <a class="it-tab@(Active("home"))" data-nav="true" aria-current="@Current("home")" asp-area="" asp-controller="Home" asp-action="Index">Discover</a>
                     <a class="it-tab@(Active("tracks"))" data-nav="true" aria-current="@Current("tracks")" asp-area="" asp-controller="Tracks" asp-action="Index">Tracks</a>
@@ -61,15 +58,26 @@
                 </div>
 
                 <div class="it-actions">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a class="it-icon-btn" asp-area="" asp-controller="Settings" asp-action="Index" aria-label="Account settings" title="Settings">
+                            <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                        </a>
+                    }
                     <button type="button" id="themeToggle" class="it-icon-btn" aria-label="Switch to dark mode" title="Switch to dark mode">
                         <svg class="it-icon it-theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8"></path></svg>
                         <svg class="it-icon it-theme-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"></path></svg>
+                    </button>
+                    <button type="button" id="itFeaturesToggle" class="it-icon-btn it-feature-toggle"
+                            aria-label="Open feature menu" title="Features" aria-haspopup="dialog" aria-expanded="false" aria-controls="itFeatureDrawer">
+                        <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
                     </button>
                     <partial name="_LoginPartial" />
                 </div>
             </div>
         </div>
     </header>
+    <partial name="_FeatureNavigation" />
 
     <main role="main" class="it-main" id="mainContent" tabindex="-1">
         <div id="content">@RenderBody()</div>
@@ -189,6 +197,7 @@
     <script src="~/js/likes.js" asp-append-version="true"></script>
     <script src="~/js/player.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/feature-navigation.js" asp-append-version="true"></script>
     <script src="~/js/dedications.js" asp-append-version="true"></script>
     <script src="~/js/notifications.js" asp-append-version="true"></script>
     <script src="~/js/search.js" asp-append-version="true"></script>
