@@ -1,0 +1,84 @@
+@model IskolarTunes.ViewModels.SemesterSoundtrackViewModel
+@using IskolarTunes.Services
+@{
+    ViewData["Title"] = "Soundtrack My Semester";
+    var mix = Model.Mix;
+    var contextIds = string.Join(",", mix.Tracks.Select(t => t.Id));
+    string Format(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
+}
+<link rel="stylesheet" href="~/css/semester-soundtrack.css" asp-append-version="true" />
+<section class="ss-hero" aria-labelledby="semesterHeading">
+    <div>
+        <p class="ss-kicker">ISKOLARTUNES · BIYAHE / STOP 08</p>
+        <h1 id="semesterHeading">Soundtrack My Semester.</h1>
+        <p>From your first line of code to your ride home, discover student music for the time you have.</p>
+        <span class="ss-ticket">YOUR ACTIVITY · YOUR TIME · OUR MUSIC</span>
+    </div>
+    <div class="ss-record" aria-hidden="true"><span>08</span></div>
+</section>
+<section class="ss-panel" aria-labelledby="mixBuilderHeading">
+    <h2 id="mixBuilderHeading">Build your mix</h2>
+    <p>Choose your activity and a time budget. This is a music suggestion, not a study timer.</p>
+    <form method="get" asp-controller="SemesterSoundtrack" asp-action="Index" data-nav="true" class="ss-form">
+        <div class="ss-fields">
+            <label>What are you doing?
+                <select name="activity">
+                    @foreach (var a in SemesterSoundtrack.Activities)
+                    {
+                        <option value="@a.Code" selected="@(a.Code == Model.Activity.Code)">@a.Label</option>
+                    }
+                </select>
+            </label>
+            <label>Available time
+                <select name="minutes">
+                    @foreach (var m in SemesterSoundtrack.Durations)
+                    {
+                        <option value="@m" selected="@(m == Model.Minutes)">@m minutes</option>
+                    }
+                </select>
+            </label>
+            <label>College (optional)
+                <select name="college">
+                    <option value="">All colleges</option>
+                    @foreach (var c in Colleges.Filters)
+                    {
+                        <option value="@c" selected="@(c == Model.College)">@c</option>
+                    }
+                </select>
+            </label>
+        </div>
+        <label class="ss-check"><input type="checkbox" name="allowFallback" value="true" checked="@Model.AllowFallback" /> Fill remaining time with other eligible genres if needed</label>
+        <button class="ss-primary" type="submit">Generate my soundtrack</button>
+    </form>
+    @if (Model.Error is { } error) { <p role="alert" class="ss-error">@error</p> }
+</section>
+@if (Model.Generated)
+{
+    <section class="ss-panel" aria-labelledby="mixHeading">
+        <div class="ss-heading"><div><p class="ss-kicker">YOUR SOUNDTRACK</p><h2 id="mixHeading">@Model.Activity.MixName</h2></div><span class="ss-ticket ss-result-ticket">@mix.Tracks.Count tracks · @Format(mix.TotalSeconds)</span></div>
+        <p>Preferred genres: @(string.Join(", ", Model.Activity.Genres)). @(Model.College is { Length: > 0 } ? $"College: {Model.College}." : "All colleges.")</p>
+        <div class="ss-budget"><div><strong>@Format(mix.TotalSeconds) / @(Format(Model.Minutes * 60))</strong><span>@Format(Model.Minutes * 60 - mix.TotalSeconds) remaining</span></div><progress value="@mix.TotalSeconds" max="@(Model.Minutes * 60)" aria-label="Selected track duration versus time budget"></progress></div>
+        @if (mix.Tracks.Count == 0)
+        {
+            <p role="status">No eligible tracks fit this selection. Try another activity, more time, all colleges, or enable the optional general discovery mix.</p>
+        }
+        else
+        {
+            <p>@mix.MatchingCount activity matches · @(mix.Tracks.Count - mix.MatchingCount) general discovery tracks. The mix may be shorter than your time budget.</p>
+            <button type="button" class="ss-primary ss-start" data-play="@(mix.Tracks[0].Id)" data-context-ids="@contextIds" data-title="@(mix.Tracks[0].Title)" data-artist="@(mix.Tracks[0].ArtistName)" data-college="@(mix.Tracks[0].College)" data-duration="@(mix.Tracks[0].DurationSeconds)" data-genre="@(mix.Tracks[0].Genre)" data-has-cover="@(mix.Tracks[0].HasCover ? "true" : "false")" data-liked="@(mix.Tracks[0].LikedByMe ? "1" : "0")" data-likes="@(mix.Tracks[0].LikeCount)">▶ Play soundtrack</button>
+            <ol class="ss-tracks">
+            @for (int i = 0; i < mix.Tracks.Count; i++)
+            {
+                var track = mix.Tracks[i];
+                <li>
+                    @if (track.HasCover) { <img src="@Url.Action("Cover", "Media", new { id = track.Id })" width="54" height="54" alt="" loading="lazy" /> }
+                    else { <span class="ss-cover" aria-hidden="true">♪</span> }
+                    <div class="ss-track-name"><strong>@track.Title</strong><small>@track.ArtistName · @track.College · @Format(track.DurationSeconds)</small><small>@(i < mix.MatchingCount ? "Activity match" : "General discovery")</small></div>
+                    <button type="button" class="ss-primary ss-play" data-play="@track.Id" data-context-ids="@contextIds" data-title="@track.Title" data-artist="@track.ArtistName" data-college="@track.College" data-duration="@track.DurationSeconds" data-genre="@track.Genre" data-has-cover="@(track.HasCover ? "true" : "false")" data-liked="@(track.LikedByMe ? "1" : "0")" data-likes="@track.LikeCount" aria-label="Play @track.Title in your soundtrack">▶</button>
+                </li>
+            }
+            </ol>
+        }
+    </section>
+}
+<p class="ss-note">Recommendations use genre tags and stored track lengths, not an analysis of audio or lyrics. Tracks marked explicit, unavailable tracks and tracks of unknown duration are excluded. The generated queue is not saved as a playlist; playback preferences such as repeat and shuffle can change the actual listening time.</p>
