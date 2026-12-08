@@ -377,21 +377,9 @@ secrets.json
 *.ldf
 *.bak
 appsettings.*.local.json
-/.playwright-mcp/page-2026-12-06T05-31-09-059Z.yml
-/.playwright-mcp/page-2026-12-06T05-31-43-398Z.yml
-/.playwright-mcp/page-2026-12-06T05-32-08-329Z.yml
-/.playwright-mcp/page-2026-12-06T05-32-16-468Z.yml
-/.playwright-mcp/page-2026-12-06T05-32-30-767Z.yml
-/.playwright-mcp/page-2026-12-06T05-33-18-014Z.yml
-/.playwright-mcp/page-2026-12-06T05-33-29-718Z.yml
-/.playwright-mcp/page-2026-12-06T05-33-36-840Z.yml
-/.playwright-mcp/page-2026-12-06T05-33-51-346Z.yml
-/.playwright-mcp/page-2026-12-06T05-39-54-188Z.yml
-/home-1280.png
-/home-auth-desktop-snapshot.yml
-/home-desktop-snapshot.yml
-/iskolar-desktop.png
-/iskolar-mobile.png
-/login-desktop-snapshot.yml
-/session-state/files
-/session-state/files/iskolar-desktop.png
+
+# Playwright MCP output
+/.playwright-mcp/
+/session-state/
+/*-snapshot.yml
+/*.png
