@@ -78,6 +78,16 @@
         </section>
     }
 
+    @if (signedIn)
+    {
+        <section class="it-pulse-entry" aria-labelledby="pulseEntryTitle">
+            <div><div class="it-kicker it-kicker-dark">CAMPUS PULSE · COMMUNITY SOUNDTRACK</div>
+                <h2 id="pulseEntryTitle">One campus, many rhythms.</h2>
+                <p>Choose today's listening vibe and discover a mix shaped by the community.</p></div>
+            <a class="it-pill" data-nav="true" asp-controller="CampusPulse" asp-action="Index">Explore Campus Pulse</a>
+        </section>
+    }
+
     @if (queue.Count > 0 && spot != null)
     {
         <section class="it-card it-journey" aria-label="Now playing">

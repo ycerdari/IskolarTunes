@@ -13,6 +13,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     }
 
     public DbSet<Track> Tracks => Set<Track>();
+    public DbSet<CampusPulseVote> CampusPulseVotes => Set<CampusPulseVote>();
     public DbSet<Playlist> Playlists => Set<Playlist>();
     public DbSet<Folder> Folders => Set<Folder>();
     public DbSet<FolderItem> FolderItems => Set<FolderItem>();
@@ -56,6 +57,16 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<ApplicationUser>()
             .Property(u => u.PublicFields)
             .HasDefaultValue(ProfileField.FullName | ProfileField.College);
+
+        builder.Entity<CampusPulseVote>(entity =>
+        {
+            entity.HasKey(vote => vote.UserId);
+            entity.Property(vote => vote.UserId).HasMaxLength(450);
+            entity.Property(vote => vote.VibeCode).HasMaxLength(24).IsRequired();
+            entity.HasIndex(vote => vote.ManilaDay);
+            entity.HasOne(vote => vote.User).WithMany().HasForeignKey(vote => vote.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
         builder.Entity<AdminAccountTransfer>(entity =>
         {

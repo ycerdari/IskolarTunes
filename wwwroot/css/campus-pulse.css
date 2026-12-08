@@ -1,0 +1,31 @@
+/* Campus Pulse — Biyahe Print, no external assets. */
+.it-pulse-entry { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; padding:20px 0; border-top:2px solid var(--it-rule); border-bottom:1px solid var(--it-ln); }
+.it-pulse-entry h2,.it-pulse h2 { font:700 clamp(1.5rem,3vw,2rem)/1.15 var(--it-font-display); margin:0 0 8px; }
+.it-pulse-entry p,.it-pulse-muted { color:var(--it-mu); margin:6px 0 12px; }
+.it-pulse-hero { background:var(--it-hero-bg); color:var(--it-hero-tx); border-left:7px solid var(--it-gold); border-radius:var(--it-r-md); padding:clamp(24px,5vw,48px); }
+.it-pulse-hero h1 { font:800 clamp(2.8rem,7vw,5rem)/1 var(--it-font-display); margin:8px 0; }
+.it-pulse-hero p { color:var(--it-hero-mu); max-width:62ch; }
+.it-pulse-date { font-size:.875rem; color:var(--it-hero-mu); }
+.it-pulse-choices { border:0; padding:0; margin:16px 0; min-width:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.it-pulse-choice { display:flex; gap:10px; align-items:flex-start; padding:14px; min-height:64px; border:1px solid var(--it-ln); border-radius:var(--it-r-sm); background:var(--it-sf); color:var(--it-tx); cursor:pointer; }
+.it-pulse-choice:has(input:checked) { border-color:var(--it-ac); box-shadow:inset 0 0 0 1px var(--it-ac); background:var(--it-hl); }
+.it-pulse-choice:focus-within { outline:2px solid var(--it-ac); outline-offset:2px; }
+.it-pulse-choice input { accent-color:var(--it-ac); margin-top:4px; flex:none; }
+.it-pulse-choice span { min-width:0; overflow-wrap:anywhere; }
+.it-pulse-choice small,.it-pulse-track-copy small { display:block; color:var(--it-mu); margin-top:4px; }
+.it-pulse-withdraw { margin-top:10px; }
+.it-pulse-notice { border-left:4px solid var(--it-ac); }
+.it-pulse-stats,.it-pulse-tracks { list-style:none; padding:0; margin:14px 0; }
+.it-pulse-stats li { margin:12px 0; }
+.it-pulse-stats li div { display:flex; justify-content:space-between; gap:8px; }
+.it-pulse-stats progress { display:block; width:100%; height:14px; accent-color:var(--it-ac); border:0; background:var(--it-hl); border-radius:4px; overflow:hidden; margin-top:6px; }
+.it-pulse-stats progress::-webkit-progress-bar { background:var(--it-hl); }
+.it-pulse-stats progress::-webkit-progress-value { background:var(--it-ac); }
+.it-pulse-stats progress::-moz-progress-bar { background:var(--it-ac); }
+.it-pulse-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.it-pulse-tracks li { display:flex; align-items:center; gap:12px; padding:12px 0; border-top:1px solid var(--it-ln); }
+.it-pulse-cover { width:52px; height:52px; object-fit:cover; flex:none; border-radius:var(--it-r-sm); }
+.it-pulse-track-copy { flex:1; min-width:0; overflow-wrap:anywhere; }
+.it-pulse-track-copy a { color:inherit; }
+.it-pulse .it-pill,.it-pulse-entry .it-pill { min-height:44px; max-width:100%; }
+@media(max-width:520px) { .it-pulse-choices { grid-template-columns:1fr; } .it-pulse-cover { width:40px;height:40px; } .it-pulse-tracks li { gap:8px; } }

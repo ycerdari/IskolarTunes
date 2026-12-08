@@ -7,6 +7,7 @@
     {
         ("Himig ng Iskolar", "Campus songs and stories", Url.Action("Index", "Campus")),
         ("Unheard", "Blind listening and fair discovery", Url.Action("Index", "Unheard")),
+        ("Campus Pulse", "Daily community listening mix", Url.Action("Index", "CampusPulse")),
         ("New releases", Songs(Model.PublicSongCount), Url.Action("Index", "Collections", new { kind = "newest" })),
         ("Charts", Songs(Model.PublicSongCount), Url.Action("Index", "Collections", new { kind = "top" })),
         ("Dedications", Songs(Model.DedicatedSongCount, "dedicated "), Url.Action("Index", "Home") + "#dedicationsWall"),
