@@ -4,13 +4,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IskolarTunes.Services;
 
-public sealed class CatalogueService(ApplicationDbContext db)
+public sealed class CatalogueService(ApplicationDbContext db, UserSettingsService settings)
 {
     private const int ArtistsPerPage = 24;
 
     public async Task<CatalogueViewModel> GetAsync(string userId, int artistPage = 1)
     {
-        var tracks = db.Tracks.AsNoTracking().PublicTracks();
+        var allowExplicit = await settings.AllowsExplicitAsync(userId);
+        var tracks = db.Tracks.AsNoTracking().PublicTracks(allowExplicit);
         var genreCounts = await CountGenresAsync(tracks);
 
         var collegeCounts = await tracks.Where(track => Colleges.Filters.Contains(track.College))

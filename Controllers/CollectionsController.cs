@@ -24,12 +24,13 @@ public sealed class CollectionsController : Controller
         int? id,
         string? college,
         string? genre,
-        string? type)
+        string? type,
+        string? user)
     {
         var userId = _userManager.GetUserId(User);
         if (userId is null) return Challenge();
 
-        var collection = await _collections.GetAsync(kind, id, college, genre, type, userId);
+        var collection = await _collections.GetAsync(kind, id, college, genre, type, userId, user);
         return collection is null ? NotFound() : View(collection);
     }
 }

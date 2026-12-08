@@ -88,9 +88,9 @@ public class DedicationService
             .FirstOrDefaultAsync();
     }
 
-    public async Task<IReadOnlyList<DedicationTrackOption>> GetComposeOptionsAsync()
+    public async Task<IReadOnlyList<DedicationTrackOption>> GetComposeOptionsAsync(bool allowExplicit = true)
     {
-        return await _db.Tracks.AsNoTracking().PublicTracks()
+        return await _db.Tracks.AsNoTracking().PublicTracks(allowExplicit)
             .Where(track => !_db.UserSettings.Any(setting => setting.UserId == track.UploaderId
                 && setting.Key == "allowded" && setting.Value == "0"))
             .OrderBy(t => t.Title)
@@ -121,11 +121,13 @@ public class DedicationService
         // The serializable transaction protects the track check and hourly limit through insert.
         await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
-        var trackExists = await _db.Tracks.PublicTracks().AnyAsync(t => t.Id == trackId);
+        var allowExplicit = !await _db.UserSettings.AnyAsync(s =>
+            s.UserId == posterUserId && s.Key == "expl" && s.Value == "0");
+        var trackExists = await _db.Tracks.PublicTracks(allowExplicit).AnyAsync(t => t.Id == trackId);
         if (!trackExists)
             return DedicationOperationResult.Fail("Choose a song to dedicate.", StatusCodes.Status404NotFound);
 
-        var acceptsDedications = await _db.Tracks.PublicTracks().AnyAsync(track => track.Id == trackId
+        var acceptsDedications = await _db.Tracks.PublicTracks(allowExplicit).AnyAsync(track => track.Id == trackId
             && !_db.UserSettings.Any(setting => setting.UserId == track.UploaderId
                 && setting.Key == "allowded" && setting.Value == "0"));
         if (!acceptsDedications)

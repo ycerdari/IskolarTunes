@@ -1,8 +1,9 @@
-﻿using System.Security.Claims;
-using IskolarTunes.Data;
+﻿using IskolarTunes.Data;
+using IskolarTunes.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace IskolarTunes.Controllers;
 
@@ -11,11 +12,13 @@ public class MediaController : Controller
 {
     private readonly ApplicationDbContext _context;
     private readonly IWebHostEnvironment _env;
+    private readonly UserSettingsService _settings;
 
-    public MediaController(ApplicationDbContext context, IWebHostEnvironment env)
+    public MediaController(ApplicationDbContext context, IWebHostEnvironment env, UserSettingsService settings)
     {
         _context = context;
         _env = env;
+        _settings = settings;
     }
 
     [HttpGet("media/audio/{id:int}")]
@@ -23,13 +26,14 @@ public class MediaController : Controller
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var isAdmin = User.IsInRole(RoleNames.Admin);
+        var allowExplicit = isAdmin || await _settings.AllowsExplicitAsync(userId);
         var fileName = await _context.Tracks.AsNoTracking()
             .Where(t => t.Id == id && (isAdmin || t.UploaderId == userId
                 || (t.Visibility != TrackVisibility.Draft
+                    && (allowExplicit || !t.IsExplicit)               // added
                     && t.Uploader!.ArtistProfile != null
                     && t.Uploader.ArtistProfile.Status == ArtistStatus.Approved)))
-            .Select(t => t.AudioFilePath)
-            .FirstOrDefaultAsync();
+            .Select(t => t.AudioFilePath).FirstOrDefaultAsync();
         return ServeFile(fileName, "audio");
     }
 

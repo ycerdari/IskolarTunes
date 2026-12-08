@@ -32,6 +32,7 @@ public sealed class LibraryService
         string? query)
     {
         var settings = await _settings.GetAllAsync(userId);
+        var allowExplicit = settings.GetValueOrDefault("expl") != "0";
         var selectedFilter = Normalize(filter, Filters, "all");
         var selectedSort = Normalize(sort, Sorts, ResolveDefaultSort(settings));
         var selectedView = Normalize(view, Views, settings.GetValueOrDefault("libv") == "0" ? "default-grid" : "default-list");
@@ -62,6 +63,7 @@ public sealed class LibraryService
                 Creator = playlist.Owner!.FullName,
                 Count = playlist.PlaylistTracks.Count(link => link.Track != null
                     && link.Track.Visibility == TrackVisibility.Public
+                    && (allowExplicit || !link.Track.IsExplicit)
                     && link.Track.Uploader!.ArtistProfile != null
                     && link.Track.Uploader.ArtistProfile.Status == ArtistStatus.Approved),
                 AddedAt = playlist.CreatedAt,
@@ -97,7 +99,7 @@ public sealed class LibraryService
                 || "Liked songs".Contains(search, StringComparison.OrdinalIgnoreCase)
                 || userName.Contains(search, StringComparison.OrdinalIgnoreCase))
             {
-                var likes = PublicLikes(userId);
+                var likes = PublicLikes(userId, allowExplicit);
                 var likedCount = await likes.CountAsync();
                 var latestLike = await likes.Select(like => (DateTime?)like.LikedAt).MaxAsync();
                 items.Add(new LibraryItemViewModel
@@ -200,7 +202,7 @@ public sealed class LibraryService
                 visibleArtists = visibleArtists.Where(item => EF.Functions.Like(item.Artist.StageName, pattern, "\\")
                     || (item.College != null && EF.Functions.Like(item.College, pattern, "\\")));
 
-            var publicTracks = _db.Tracks.PublicTracks();
+            var publicTracks = _db.Tracks.PublicTracks(allowExplicit);
             var artistItems = from item in visibleArtists
                               let artist = item.Artist
                               let saved = bookmarks.Where(save => save.ArtistProfileId == artist.Id)
@@ -286,9 +288,11 @@ public sealed class LibraryService
             .SingleOrDefaultAsync();
         if (folder is null) return null;
 
+        var allowExplicit = await _settings.AllowsExplicitAsync(userId);
         var items = await _db.FolderItems.AsNoTracking()
             .Where(item => item.FolderId == folderId
                 && (item.TrackId != null && item.Track != null && item.Track.Visibility == TrackVisibility.Public
+                    && (allowExplicit || !item.Track.IsExplicit)
                     && item.Track.Uploader != null && item.Track.Uploader.ArtistProfile != null
                     && item.Track.Uploader.ArtistProfile.Status == ArtistStatus.Approved
                     || item.PlaylistId != null && item.Playlist != null && item.Playlist.OwnerId == userId
@@ -320,7 +324,7 @@ public sealed class LibraryService
             item.QueueTrackIds = trackQueueIds;
 
         var options = new List<LibraryFolderEntryOption>();
-        options.AddRange(await PublicTracks()
+        options.AddRange(await PublicTracks(allowExplicit)
             .Where(track => ! _db.FolderItems.Any(item => item.FolderId == folderId && item.TrackId == track.Id))
             .OrderBy(track => track.Title).Take(200)
             .Select(track => new LibraryFolderEntryOption
@@ -365,7 +369,7 @@ public sealed class LibraryService
         switch (parts[0])
         {
             case "track":
-                if (!await PublicTracks().AnyAsync(track => track.Id == itemId))
+                if (!await PublicTracks(await _settings.AllowsExplicitAsync(userId)).AnyAsync(track => track.Id == itemId))
                     return new LibraryCreateResult(false, "That item is not available to add.");
                 entry.TrackId = itemId;
                 break;
@@ -466,12 +470,14 @@ public sealed class LibraryService
     public Task<bool> IsArtistSavedAsync(string userId, int artistProfileId) => _db.LibrarySavedArtists
         .AnyAsync(item => item.UserId == userId && item.ArtistProfileId == artistProfileId);
 
-    private IQueryable<Track> PublicTracks() => _db.Tracks.AsNoTracking().PublicTracks();
+    private IQueryable<Track> PublicTracks(bool allowExplicit = true) =>
+        _db.Tracks.AsNoTracking().PublicTracks(allowExplicit);
 
-    private IQueryable<TrackLike> PublicLikes(string userId) => _db.TrackLikes.AsNoTracking()
+    private IQueryable<TrackLike> PublicLikes(string userId, bool allowExplicit = true) => _db.TrackLikes.AsNoTracking()
         .Where(like => like.UserId == userId
             && like.Track != null
             && like.Track.Visibility == TrackVisibility.Public
+            && (allowExplicit || !like.Track.IsExplicit)
             && like.Track.Uploader!.ArtistProfile != null
             && like.Track.Uploader.ArtistProfile.Status == ArtistStatus.Approved);
 

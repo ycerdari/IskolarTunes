@@ -19,14 +19,16 @@ public class ArtistsController : Controller
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly ArtistAccountService _artistAccounts;
     private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly UserSettingsService _settings;
 
-    public ArtistsController
-    (ApplicationDbContext context, 
+    public ArtistsController(
+        ApplicationDbContext context,
         FollowService follows,
         ProfileService profiles,
-        UserManager<ApplicationUser> userManager, 
+        UserManager<ApplicationUser> userManager,
         ArtistAccountService artistAccounts,
-        SignInManager<ApplicationUser> signInManager)
+        SignInManager<ApplicationUser> signInManager,
+        UserSettingsService settings)
     {
         _context = context;
         _follows = follows;
@@ -34,6 +36,7 @@ public class ArtistsController : Controller
         _userManager = userManager;
         _artistAccounts = artistAccounts;
         _signInManager = signInManager;
+        _settings = settings;
     }
 
     [HttpGet("artists/{id}")]
@@ -54,11 +57,12 @@ public class ArtistsController : Controller
         if (artist == null) return NotFound();
 
         var me = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        var allowExplicit = id == me || await _settings.AllowsExplicitAsync(me);
         var isSavedInLibrary = me.Length > 0 && await _context.LibrarySavedArtists
             .AnyAsync(item => item.UserId == me && item.ArtistProfileId == artist.ProfileId);
         var profile = await _profiles.GetPublicAsync(id, me);
 
-        var songs = _context.Tracks.AsNoTracking().PublicTracks().Where(track => track.UploaderId == id);
+        var songs = _context.Tracks.AsNoTracking().PublicTracks(allowExplicit).Where(track => track.UploaderId == id); 
         var showPlays = profile?.ShowPlays ?? true;
         var monthStart = DateTime.UtcNow.AddDays(-30);
         var trackCount = await songs.CountAsync();

@@ -94,7 +94,7 @@ public sealed class FollowServiceTests
                 Visibility = id == 62 ? TrackVisibility.Draft : TrackVisibility.Public });
         }
         await db.SaveChangesAsync();
-        var controller = new ArtistsController(db, new FollowService(db, new NotificationService(db)), new ProfileService(db, null!), null!, null!, null!)
+        var controller = new ArtistsController(db, new FollowService(db, new NotificationService(db)), new ProfileService(db, null!), null!, null!, null!, new UserSettingsService(db))
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };

@@ -28,11 +28,11 @@ public class TracksController : Controller
     [HttpGet]
     public async Task<IActionResult> Trending()
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var since = DateTime.UtcNow.AddDays(-7);
-
-        var items = await _context.Tracks.PublicTracks()
-            .Select(t => new TrendingTrackViewModel
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var allowExplicit = await _settings.AllowsExplicitAsync(userId);
+        var items = await _context.Tracks.PublicTracks(allowExplicit)
+                    .Select(t => new TrendingTrackViewModel
             {
                 Id = t.Id,
                 Title = t.Title,
@@ -82,7 +82,8 @@ public class TracksController : Controller
 
         var liked = await _context.TrackLikes.AnyAsync(l => l.TrackId == id && l.UserId == userId);
         var count = await _context.TrackLikes.CountAsync(l => l.TrackId == id);
-        var favoriteCount = await _context.Tracks.PublicTracks()
+        var allowExplicit = await _settings.AllowsExplicitAsync(userId);
+        var favoriteCount = await _context.Tracks.PublicTracks(allowExplicit)
             .CountAsync(t => t.Likes.Any(l => l.UserId == userId));
         return Json(new
         {
@@ -101,7 +102,8 @@ public class TracksController : Controller
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId == null) return Challenge();
 
-        var count = await _context.Tracks.PublicTracks()
+        var allowExplicit = await _settings.AllowsExplicitAsync(userId);
+        var count = await _context.Tracks.PublicTracks(allowExplicit)
             .CountAsync(t => t.Likes.Any(l => l.UserId == userId));
         return Json(new { ok = true, message = "", data = new { count }, count });
     }
@@ -112,9 +114,11 @@ public class TracksController : Controller
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId == null) return Challenge();
 
-        if ((await _settings.GetAllAsync(userId))["priv"] == "1") return NoContent();
+        var prefs = await _settings.GetAllAsync(userId);
+        if (prefs["priv"] == "1") return NoContent();
+        var allowExplicit = prefs["expl"] != "0";
 
-        var info = await _context.Tracks.AsNoTracking().ViewableTracks()
+        var info = await _context.Tracks.AsNoTracking().ViewableTracks(allowExplicit, userId)
             .Where(t => t.Id == id)
             .Select(t => new { t.UploaderId, t.DurationSeconds })
             .FirstOrDefaultAsync();
@@ -131,7 +135,7 @@ public class TracksController : Controller
 
         // Lock this track row so simultaneous play requests for it run one at a time.
         var trackFound = await _context.Tracks
-            .ViewableTracks()
+            .ViewableTracks(allowExplicit, userId)
             .Where(t => t.Id == id)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.PlayCount, t => t.PlayCount));
         if (trackFound == 0) return NotFound();
@@ -162,15 +166,18 @@ public class TracksController : Controller
         if (!string.IsNullOrWhiteSpace(search))
             return RedirectToAction("Index", "Search", new { q = search.Trim() });
 
+        var viewerId = _userManager.GetUserId(User);
+        var allowExplicit = await _settings.AllowsExplicitAsync(viewerId);
+
         var query = _context.Tracks
-            .PublicTracks()
+            .PublicTracks(allowExplicit)
             .Include(t => t.Uploader!)
                 .ThenInclude(u => u.ArtistProfile)
             .Include(t => t.Likes)
             .AsQueryable();
 
         ViewData["Search"] = search;
-        ViewData["UserId"] = _userManager.GetUserId(User);
+        ViewData["UserId"] = viewerId;
         var tracks = await query.OrderByDescending(t => t.UploadedAt).Take(60).ToListAsync();
         return View(tracks);
     }
@@ -180,15 +187,18 @@ public class TracksController : Controller
     {
         if (id == null) return NotFound();
 
+        var viewerId = _userManager.GetUserId(User);
+        var allowExplicit = await _settings.AllowsExplicitAsync(viewerId);
+
         var track = await _context.Tracks
-            .ViewableTracks()
+            .ViewableTracks(allowExplicit, viewerId)
             .Include(t => t.Uploader!)
                 .ThenInclude(u => u.ArtistProfile)
             .Include(t => t.Likes)
             .FirstOrDefaultAsync(t => t.Id == id);
 
         if (track == null) return NotFound();
-        ViewData["UserId"] = _userManager.GetUserId(User);
+        ViewData["UserId"] = viewerId;
         return View(track);
     }
 

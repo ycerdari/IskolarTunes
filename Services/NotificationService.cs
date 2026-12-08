@@ -32,9 +32,21 @@ public sealed class NotificationService(ApplicationDbContext db)
 
         var publication = await tracks.Select(track => new
         {
-            track.UploaderId, track.Title, track.Uploader!.ArtistProfile!.StageName
+            track.UploaderId,
+            track.Title,
+            track.Uploader!.ArtistProfile!.StageName,
+            track.IsExplicit
         }).SingleAsync(cancellationToken);
         var recipients = await FollowersWithAlerts(publication.UploaderId, "nrel").ToListAsync(cancellationToken);
+        if (publication.IsExplicit)
+        {
+            // Followers who turned explicit content off would get a notification that opens nothing.
+            var blocked = await db.UserSettings
+                .Where(s => s.Key == "expl" && s.Value == "0" && recipients.Contains(s.UserId))
+                .Select(s => s.UserId)
+                .ToListAsync(cancellationToken);
+            recipients = recipients.Except(blocked).ToList();
+        }
         foreach (var recipient in recipients)
             Add(recipient, NotificationType.Release, publication.StageName, $"released “{publication.Title}”.",
                 NotificationTargetType.Track, trackId.ToString(CultureInfo.InvariantCulture));

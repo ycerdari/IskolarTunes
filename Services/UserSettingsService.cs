@@ -38,6 +38,12 @@ public class UserSettingsService
         return true;
     }
 
+    // A missing row means the default (allowed).
+    public async Task<bool> AllowsExplicitAsync(string? userId, CancellationToken ct = default) =>
+        string.IsNullOrEmpty(userId)
+        || !await _db.UserSettings.AsNoTracking()
+            .AnyAsync(s => s.UserId == userId && s.Key == "expl" && s.Value == "0", ct);
+
     public Task ResetAsync(string userId) =>
         _db.UserSettings.Where(s => s.UserId == userId).ExecuteDeleteAsync();
 }

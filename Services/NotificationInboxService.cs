@@ -87,7 +87,9 @@ public sealed class NotificationInboxService(ApplicationDbContext db, FollowServ
             return new InboxTarget(NotificationTargetType.Dedication, id);
         }
         if (notification.TargetType != NotificationTargetType.Track) return null;
-        return await db.Tracks.AsNoTracking().PublicTracks().Where(t => t.Id == number)
+        var allowExplicit = !await db.UserSettings.AnyAsync(s =>
+            s.UserId == notification.UserId && s.Key == "expl" && s.Value == "0");
+        return await db.Tracks.AsNoTracking().PublicTracks(allowExplicit).Where(t => t.Id == number)
             .Select(t => new InboxTarget(NotificationTargetType.Track, id, t.UploaderId, t.Title,
                 t.Uploader!.ArtistProfile!.StageName, t.College, t.DurationSeconds, t.Genre, t.CoverImagePath != null,
                 t.Likes.Any(like => like.UserId == notification.UserId), t.Likes.Count))

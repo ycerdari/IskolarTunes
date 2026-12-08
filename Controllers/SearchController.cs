@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using IskolarTunes.Services;
 using IskolarTunes.Data;
 using IskolarTunes.Models;
 using IskolarTunes.ViewModels;
@@ -13,10 +14,12 @@ public sealed class SearchController : Controller
 {
     private const int ResultLimit = 50;
     private readonly ApplicationDbContext _context;
+    private readonly UserSettingsService _settings;
 
-    public SearchController(ApplicationDbContext context)
+    public SearchController(ApplicationDbContext context, UserSettingsService settings)
     {
         _context = context;
+        _settings = settings;
     }
 
     [HttpGet("")]
@@ -36,6 +39,7 @@ public sealed class SearchController : Controller
         var model = new SearchResultsViewModel { Query = q, Type = type, Sort = sort };
         var pattern = $"%{EscapeLikePattern(q)}%";
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var allowExplicit = await _settings.AllowsExplicitAsync(userId);
 
         if (type is "all" or "songs")
         {
@@ -43,7 +47,7 @@ public sealed class SearchController : Controller
                 .Where(value => value.ToString().Contains(q, StringComparison.OrdinalIgnoreCase))
                 .ToArray();
 
-            var tracks = _context.Tracks.AsNoTracking().PublicTracks()
+            var tracks = _context.Tracks.AsNoTracking().PublicTracks(allowExplicit)
                 .Where(track => EF.Functions.Like(track.Title, pattern, "\\")
                     || EF.Functions.Like(track.Genre ?? string.Empty, pattern, "\\")
                     || track.TrackGenres.Any(link => EF.Functions.Like(link.Genre.Name, pattern, "\\")
@@ -84,6 +88,7 @@ public sealed class SearchController : Controller
                 .Where(release => release.Owner!.ArtistProfile != null
                     && release.Owner.ArtistProfile.Status == ArtistStatus.Approved
                     && release.Tracks.Any(track => track.Visibility == TrackVisibility.Public
+                        && (allowExplicit || !track.IsExplicit)
                         && track.Uploader!.ArtistProfile != null
                         && track.Uploader.ArtistProfile.Status == ArtistStatus.Approved)
                     && (EF.Functions.Like(release.Title, pattern, "\\")
@@ -175,6 +180,7 @@ public sealed class SearchController : Controller
                                 : EF.Functions.Collate("Listener", "Latin1_General_100_CI_AS"),
                     TrackCount = playlist.PlaylistTracks.Count(item => item.Track != null
                         && item.Track.Visibility == TrackVisibility.Public
+                        && (allowExplicit || !item.Track.IsExplicit)
                         && item.Track.Uploader!.ArtistProfile != null
                         && item.Track.Uploader.ArtistProfile.Status == ArtistStatus.Approved)
                 })

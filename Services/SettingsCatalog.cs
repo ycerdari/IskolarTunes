@@ -72,7 +72,7 @@ public static class SettingsCatalog
         T("favpub", 6, "Show favorites on profile", "Let others see your liked songs", false),
         T("anon", 6, "Dedicate anonymously by default", "Hide your name on new dedications", false),
         T("recv", 6, "Allow dedications to me", "Let others dedicate songs to you", true),
-        T("expl", 6, "Allow explicit content", "Show songs marked explicit", true, Soon),
+        T("expl", 6, "Allow explicit content", "Show songs marked explicit", true),   // remove ", Soon"
 
         // 7 Library & storage
         C("libv", 7, "Library view", "How your library is laid out", new[] { "Grid", "List" }, 1),

@@ -32,7 +32,7 @@ public sealed class CatalogueTests
             new Dedication { Track = song, FromUser = listener, ToName = "Class B", Message = "For you" });
         await db.SaveChangesAsync();
 
-        var catalogue = await new CatalogueService(db).GetAsync(listener.Id);
+        var catalogue = await new CatalogueService(db, new UserSettingsService(db)).GetAsync(listener.Id);
         Assert.Equal(1, catalogue.PublicSongCount);
         Assert.Equal(1, catalogue.LikedSongCount);
         Assert.Equal(1, catalogue.DedicatedSongCount);

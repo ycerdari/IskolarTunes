@@ -10,8 +10,13 @@ public sealed class CollectionService
     private const int MaxTracks = 60;
     private const int MaxGenreLength = 100;
     private readonly ApplicationDbContext _db;
+    private readonly UserSettingsService _settings;
 
-    public CollectionService(ApplicationDbContext db) => _db = db;
+    public CollectionService(ApplicationDbContext db, UserSettingsService settings)
+    {
+        _db = db;
+        _settings = settings;
+    }
 
     public async Task<CollectionViewModel?> GetAsync(
         string kind,
@@ -19,7 +24,8 @@ public sealed class CollectionService
         string? college,
         string? genre,
         string? type,
-        string userId)
+        string userId,
+        string? ofUser = null)
     {
         var selectedCollege = string.IsNullOrWhiteSpace(college) ? string.Empty : college.Trim();
         if (!string.IsNullOrEmpty(selectedCollege) && !Colleges.Filters.Contains(selectedCollege, StringComparer.Ordinal))
@@ -32,6 +38,8 @@ public sealed class CollectionService
         if (selectedType.Length > 40) selectedType = selectedType[..40];
 
         var normalizedKind = kind.Trim().ToLowerInvariant();
+        var allowExplicit = await _settings.AllowsExplicitAsync(userId);
+        IQueryable<Track> PublicTracks() => _db.Tracks.AsNoTracking().PublicTracks(allowExplicit);   // hides the private helper inside this method
         var tracks = new List<CollectionTrackViewModel>();
         string title;
         string creator = string.Empty;
@@ -45,10 +53,23 @@ public sealed class CollectionService
             case "liked":
                 title = "Liked songs";
                 label = "PLAYLIST";
+                var likesOf = userId;
+                if (!string.IsNullOrEmpty(ofUser) && ofUser != userId)
+                {
+                    // Someone else's likes: only when they turned on favorites and their profile is visible.
+                    var shared = await _db.UserSettings.AsNoTracking()
+                        .Where(s => s.UserId == ofUser && (s.Key == "favpub" || s.Key == "vis"))
+                        .ToDictionaryAsync(s => s.Key, s => s.Value);
+                    var active = await _db.Users.AnyAsync(u => u.Id == ofUser
+                        && u.AdminSuspendedAt == null && u.AdminArchivedAt == null);
+                    if (!active || shared.GetValueOrDefault("favpub") != "1" || shared.GetValueOrDefault("vis") == "1")
+                        return null;
+                    likesOf = ofUser;
+                }
                 tracks = await ProjectTracks(PublicTracks()
-                    .Where(track => track.Likes.Any(like => like.UserId == userId))
+                    .Where(track => track.Likes.Any(like => like.UserId == likesOf))
                     .OrderByDescending(track => track.Likes
-                        .Where(like => like.UserId == userId)
+                        .Where(like => like.UserId == likesOf)
                         .Select(like => (DateTime?)like.LikedAt)
                         .Max()), userId)
                     .ToListAsync();
@@ -88,6 +109,7 @@ public sealed class CollectionService
                 var release = await _db.Releases.AsNoTracking()
                     .Where(item => item.Id == id.Value && item.Tracks.Any(track =>
                         track.Visibility == TrackVisibility.Public
+                        && (allowExplicit || !track.IsExplicit)
                         && track.Uploader != null
                         && track.Uploader.ArtistProfile != null
                         && track.Uploader.ArtistProfile.Status == ArtistStatus.Approved))
@@ -169,13 +191,7 @@ public sealed class CollectionService
             case "recent":
                 title = "Recents";
                 label = "HISTORY";
-                var recentTracks = await _db.TrackPlays.AsNoTracking()
-                    .Where(play => play.UserId == userId)
-                    .Join(PublicTracks(), play => play.TrackId, track => track.Id,
-                        (play, track) => new { play.TrackId, play.PlayedAt })
-                    .GroupBy(play => play.TrackId)
-                    .Select(group => new { TrackId = group.Key, PlayedAt = group.Max(play => play.PlayedAt) })
-                    .OrderByDescending(item => item.PlayedAt)
+                var recentTracks = await _db.RecentPlaysForUser(userId, allowExplicit)
                     .Take(MaxTracks)
                     .ToListAsync();
                 var recentIds = recentTracks.Select(item => item.TrackId).ToArray();
@@ -225,8 +241,6 @@ public sealed class CollectionService
                 : EmptyMessageFor(normalizedKind)
         };
     }
-
-    private IQueryable<Track> PublicTracks() => _db.Tracks.AsNoTracking().PublicTracks();
 
     private static IQueryable<Track> ApplyGenreFilter(IQueryable<Track> tracks, string genre) =>
         string.IsNullOrEmpty(genre)

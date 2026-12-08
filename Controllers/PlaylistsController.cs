@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using IskolarTunes.Services;
 
 namespace IskolarTunes.Controllers;
 
@@ -14,11 +15,14 @@ public class PlaylistsController : Controller
 {
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly UserSettingsService _settings;
 
-    public PlaylistsController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
+    public PlaylistsController(ApplicationDbContext context, UserManager<ApplicationUser> userManager,
+        UserSettingsService settings)
     {
         _context = context;
         _userManager = userManager;
+        _settings = settings;
     }
 
     // Keep the old URL working while the dedicated Library page owns the list.
@@ -29,12 +33,16 @@ public class PlaylistsController : Controller
     {
         if (id == null) return NotFound();
 
+        var userId = _userManager.GetUserId(User);
+        var allowExplicit = await _settings.AllowsExplicitAsync(userId);
+
         var playlist = await _context.Playlists
             .Include(p => p.Owner)
                   .ThenInclude(o => o!.ArtistProfile)
             .Include(p => p.PlaylistTracks
                 .Where(pt => pt.Track != null
                     && pt.Track.Visibility == TrackVisibility.Public
+                    && (allowExplicit || !pt.Track.IsExplicit)
                     && pt.Track.Uploader!.ArtistProfile != null
                     && pt.Track.Uploader.ArtistProfile.Status == ArtistStatus.Approved)
                 .OrderBy(pt => pt.Position))
@@ -45,7 +53,6 @@ public class PlaylistsController : Controller
 
         if (playlist == null) return NotFound();
 
-        var userId = _userManager.GetUserId(User);
         if (!playlist.IsPublic && playlist.OwnerId != userId) return NotFound();
 
         var trackIds = playlist.PlaylistTracks.Select(pt => pt.TrackId).ToList();
@@ -65,7 +72,7 @@ public class PlaylistsController : Controller
         {
             var existingIds = playlist.PlaylistTracks.Select(pt => pt.TrackId).ToList();
             var available = await _context.Tracks
-                .PublicTracks()
+                .PublicTracks(allowExplicit)
                 .Where(t => !existingIds.Contains(t.Id))
                 .OrderBy(t => t.Title)
                 .Select(t => new { t.Id, t.Title })
@@ -198,7 +205,8 @@ public class PlaylistsController : Controller
         if (playlist == null) return NotFound();
         if (!IsOwner(playlist)) return NotFound();
 
-        if (!await _context.Tracks.PublicTracks().AnyAsync(t => t.Id == trackId)) return NotFound();
+        var allowExplicit = await _settings.AllowsExplicitAsync(currentUserId);
+        if (!await _context.Tracks.PublicTracks(allowExplicit).AnyAsync(t => t.Id == trackId)) return NotFound();
 
         var alreadyAdded = await _context.PlaylistTracks
             .AnyAsync(pt => pt.PlaylistId == playlistId && pt.TrackId == trackId);
