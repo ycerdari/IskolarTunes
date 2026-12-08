@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using IskolarTunes.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -31,6 +31,17 @@ public class MediaController : Controller
             .Select(t => t.AudioFilePath)
             .FirstOrDefaultAsync();
         return ServeFile(fileName, "audio");
+    }
+
+    // Blind listening only serves currently public, approved tracks, never private uploads.
+    [HttpGet("media/unheard/{id:int}")]
+    public async Task<IActionResult> UnheardAudio(int id)
+    {
+        var fileName = await _context.Tracks.AsNoTracking().PublicTracks()
+            .Where(t => t.Id == id).Select(t => t.AudioFilePath).FirstOrDefaultAsync();
+        var result = ServeFile(fileName, "audio");
+        Response.Headers.CacheControl = "private, no-store";
+        return result;
     }
 
     [HttpGet("media/artist-photo/{userId}")]

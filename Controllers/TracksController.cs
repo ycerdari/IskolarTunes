@@ -31,21 +31,32 @@ public class TracksController : Controller
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var since = DateTime.UtcNow.AddDays(-7);
 
-        var items = await _context.Tracks.PublicTracks()
-            .Select(t => new TrendingTrackViewModel
-            {
-                Id = t.Id,
-                Title = t.Title,
-                ArtistName = t.Uploader!.ArtistProfile!.StageName,
-                WeeklyPlays = t.Plays.Count(p => p.PlayedAt >= since),
-                LikeCount = t.Likes.Count(),
-                LikedByMe = t.Likes.Any(l => l.UserId == userId)
-            })
-            .Where(x => x.WeeklyPlays > 0)
-            .OrderByDescending(x => x.WeeklyPlays)
-            .ThenByDescending(x => x.LikeCount)
-            .Take(20)
-            .ToListAsync();
+        var all = _context.Tracks.AsNoTracking().PublicTracks();
+        var fair = userId != null && (await _settings.GetAllAsync(userId))["fair"] == "1";
+        ViewData["FairRotation"] = fair;
+        var query = all.Select(t => new TrendingTrackViewModel
+        {
+            Id = t.Id,
+            Title = t.Title,
+            ArtistName = t.Uploader!.ArtistProfile!.StageName,
+            WeeklyPlays = t.Plays.Count(p => p.PlayedAt >= since),
+            LikeCount = t.Likes.Count(),
+            LikedByMe = t.Likes.Any(l => l.UserId == userId)
+        });
+        List<TrendingTrackViewModel> items;
+        if (fair)
+        {
+            var ids = (await FairRotation.PickAsync(all, DateTime.UtcNow)).ToArray();
+            var selected = await query.Where(t => ids.Contains(t.Id)).ToListAsync();
+            var byId = selected.ToDictionary(t => t.Id);
+            items = ids.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
+        }
+        else
+        {
+            items = await query.Where(x => x.WeeklyPlays > 0)
+                .OrderByDescending(x => x.WeeklyPlays).ThenByDescending(x => x.LikeCount)
+                .ThenBy(x => x.Id).Take(20).ToListAsync();
+        }
 
         return View(items);
     }

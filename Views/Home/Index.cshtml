@@ -1,4 +1,4 @@
-﻿@using IskolarTunes.Models
+@using IskolarTunes.Models
 @using IskolarTunes.ViewModels
 @model HomeViewModel
 @{
@@ -57,6 +57,26 @@
         </div>
         <div class="it-vinyl" aria-hidden="true"></div>
     </section>
+
+    @if (signedIn)
+    {
+        <section class="it-campus-entry" aria-labelledby="campusEntryTitle">
+            <div><div class="it-kicker it-kicker-dark">HIMIG NG ISKOLAR · CAMPUS ROUTE</div>
+                <h2 id="campusEntryTitle">Every place has a soundtrack.</h2>
+                <p>Explore campus landmarks through the songs and stories of student artists.</p></div>
+            <a class="it-pill" data-nav="true" asp-controller="Campus" asp-action="Index">Explore campus music</a>
+        </section>
+    }
+
+    @if (signedIn)
+    {
+        <section class="it-unheard-entry" aria-labelledby="unheardEntryTitle">
+            <div><div class="it-kicker it-kicker-dark">UNHEARD · FAIR DISCOVERY</div>
+                <h2 id="unheardEntryTitle">Listen before you know.</h2>
+                <p>Discover student artists without the influence of names, artwork or play counts.</p></div>
+            <a class="it-pill" data-nav="true" asp-controller="Unheard" asp-action="Index">Start blind listening</a>
+        </section>
+    }
 
     @if (queue.Count > 0 && spot != null)
     {
@@ -164,7 +184,7 @@
 
         <section aria-labelledby="trendingTitle">
             <div class="it-section-head">
-                <h2 class="it-h2" id="trendingTitle">Trending this week</h2>
+                <h2 class="it-h2" id="trendingTitle">@(Model.FairRotationEnabled ? "Fair Rotation" : "Trending this week")</h2>
                 @if (Model.Trending.Count > 0)
                 {
                     <a class="it-link" data-nav="true" asp-controller="Tracks" asp-action="Trending">See all</a>
@@ -189,7 +209,7 @@
                                 <span class="it-row-title">@t.Title</span>
                                 <span class="it-row-sub">@t.ArtistName</span>
                             </span>
-                            <span class="it-row-meta">@t.WeeklyPlays @Plural(t.WeeklyPlays, "play", "plays")</span>
+                            <span class="it-row-meta">@(Model.FairRotationEnabled ? "Artist turn" : $"{t.WeeklyPlays} {Plural(t.WeeklyPlays, "play", "plays")}")</span>
                         </button>
                     }
                 </div>
@@ -197,8 +217,8 @@
             else
             {
                 <div class="it-empty-note">
-                    <strong>Nothing is trending yet</strong>
-                    Play a few songs this week and the chart fills in.
+                    <strong>@(Model.FairRotationEnabled ? "No eligible artists yet" : "Nothing is trending yet")</strong>
+                    @(Model.FairRotationEnabled ? "Public songs will appear here when artists publish them." : "Play a few songs this week and the chart fills in.")
                 </div>
             }
         </section>

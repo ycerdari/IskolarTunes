@@ -1,4 +1,4 @@
-﻿window.itAnnounceStatus = function (message) {
+window.itAnnounceStatus = function (message) {
     var status = document.getElementById('itRequestStatus');
     if (!status) {
         status = document.createElement('div');
@@ -113,6 +113,9 @@
             var content = document.getElementById('content');
             if (!nextContent || !content) { window.location.href = target.href; return; }
 
+            // Detached audio can continue playing after partial navigation; stop blind listening first.
+            var blind = document.getElementById('itUnheardAudio');
+            if (blind) blind.pause();
             content.replaceChildren.apply(content, Array.from(nextContent.childNodes));
             if (parsed.title) document.title = parsed.title;
             await loadPageScripts(parsed);
