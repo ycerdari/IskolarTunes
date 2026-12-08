@@ -67,12 +67,12 @@ public static class SettingsCatalog
 
         // 6 Privacy
         T("priv", 6, "Private session", "Listen without it showing in your activity", false),
-        T("actv", 6, "Share listening activity", "Let friends see what you play", true, Soon),
+        T("actv", 6, "Share listening activity", "Let friends see what you play", true),
         C("vis", 6, "Profile visibility", "Who can see your profile", new[] { "Everyone", "Only me" }, 0),
         T("favpub", 6, "Show favorites on profile", "Let others see your liked songs", false),
         T("anon", 6, "Dedicate anonymously by default", "Hide your name on new dedications", false),
         T("recv", 6, "Allow dedications to me", "Let others dedicate songs to you", true),
-        T("expl", 6, "Allow explicit content", "Show songs marked explicit", true),   // remove ", Soon"
+        T("expl", 6, "Allow explicit content", "Show songs marked explicit", true),   
 
         // 7 Library & storage
         C("libv", 7, "Library view", "How your library is laid out", new[] { "Grid", "List" }, 1),
