@@ -303,6 +303,11 @@ public class ProfileService
             .OrderBy(t => t.UploadedAt)
             .Select(t => new { t.Id, t.Title, t.Genre, t.UploadedAt, t.PlayCount, LikeCount = t.Likes.Count() })
             .ToListAsync();
+        var songStories = await _db.SongStoryChapters.AsNoTracking()
+            .Where(c => c.Track.UploaderId == userId)
+            .OrderBy(c => c.TrackId).ThenBy(c => c.StartSeconds)
+            .Select(c => new { c.TrackId, c.StartSeconds, c.Title, c.Body, c.Status })
+            .ToListAsync();
         var artist = await _db.ArtistProfiles.AsNoTracking()
             .Where(profile => profile.UserId == userId)
             .Select(profile => new { profile.StageName, profile.Status, profile.IsVerified })
@@ -328,7 +333,8 @@ public class ProfileService
             socialLinks = u.SocialLinks.OrderBy(l => l.Id)
                 .Select(l => new { platform = l.Platform.ToString(), l.Label, l.Value, l.IsPublic }),
             settings,
-            tracks
+            tracks,
+            songStories
         };
     }
 }

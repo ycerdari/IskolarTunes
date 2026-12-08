@@ -13,6 +13,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     }
 
     public DbSet<Track> Tracks => Set<Track>();
+    public DbSet<SongStoryChapter> SongStoryChapters => Set<SongStoryChapter>();
     public DbSet<Playlist> Playlists => Set<Playlist>();
     public DbSet<Folder> Folders => Set<Folder>();
     public DbSet<FolderItem> FolderItems => Set<FolderItem>();
@@ -89,6 +90,18 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .WithMany(r => r.Tracks)
                 .HasForeignKey(t => t.ReleaseId)
                 .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        builder.Entity<SongStoryChapter>(e =>
+        {
+            e.HasQueryFilter(item => item.Track.AdminDeletedAt == null
+                && item.Track.Uploader != null
+                && item.Track.Uploader.AdminSuspendedAt == null
+                && item.Track.Uploader.AdminArchivedAt == null
+                && (item.Track.Release == null || item.Track.Release.AdminDeletedAt == null));
+            e.HasOne(item => item.Track).WithMany().HasForeignKey(item => item.TrackId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(item => new { item.TrackId, item.StartSeconds }).IsUnique();
         });
 
         builder.Entity<Genre>(e =>

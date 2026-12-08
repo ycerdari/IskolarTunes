@@ -1,0 +1,48 @@
+@model IskolarTunes.ViewModels.SongStoryTrackViewModel
+@{ ViewData["Title"] = "Manage song stories"; }
+<section class="it-story-page">
+    <a class="it-link" asp-controller="Studio" asp-action="Tracks">← Back to My tracks</a>
+    <header class="it-story-hero">
+        <p class="it-story-kicker">ARTIST STUDIO · BEHIND THE HIMIG</p>
+        <h1>@Model.Track.Title</h1>
+        <p>Create original stories about your songwriting and recording process.</p>
+    </header>
+    @if (TempData["StoryError"] is string error) { <p class="alert alert-danger" role="alert">@error</p> }
+    @if (TempData["StorySuccess"] is string success) { <p class="alert alert-success" role="status">@success</p> }
+    <section class="it-story-panel">
+        <h2>Add a chapter</h2>
+        <p class="it-story-muted">@Model.Chapters.Count / @SongStoryRules.MaxChapters chapters. Track duration: @SongStoryRules.FormatTimestamp(Model.Track.DurationSeconds). Every chapter needs administrator approval. Only approved stories on public, non-explicit songs are visible to listeners.</p>
+        @if (Model.Track.DurationSeconds <= 0) { <p>Track duration is unavailable. A valid audio duration is required before adding chapters.</p> }
+        else if (Model.Chapters.Count < SongStoryRules.MaxChapters)
+        {
+            <form asp-action="Add" asp-route-id="@Model.Track.Id" method="post" class="it-story-form">
+                <label for="storySeconds">Start time (seconds)</label>
+                <input class="form-control" type="number" id="storySeconds" name="StartSeconds" min="0" max="@(Model.Track.DurationSeconds - 1)" value="0" required />
+                <small>Example: 1 minute 15 seconds = 75.</small>
+                <label for="storyTitle">Chapter title</label>
+                <input class="form-control" id="storyTitle" name="Title" maxlength="80" required />
+                <label for="storyBody">Original story</label>
+                <textarea class="form-control" id="storyBody" name="Body" rows="5" maxlength="500" required></textarea>
+                <small>Write your own commentary. Do not include private contact details or copyrighted lyrics.</small>
+                <button type="submit" class="it-pill">Submit chapter for review</button>
+            </form>
+        }
+    </section>
+    <h2>My chapters</h2>
+    @foreach (var chapter in Model.Chapters)
+    {
+        <article class="it-story-panel">
+            <p class="it-story-time">@SongStoryRules.FormatTimestamp(chapter.StartSeconds) · @chapter.Status</p>
+            <h3>@chapter.Title</h3>
+            <p class="it-story-body">@chapter.Body</p>
+            <details>
+                <summary>Delete this chapter</summary>
+                <p>This permanently removes this chapter. To revise it, submit a replacement for review.</p>
+                <form method="post" asp-action="Delete" asp-route-id="@Model.Track.Id">
+                    <input type="hidden" name="chapterId" value="@chapter.Id" />
+                    <button type="submit" class="btn btn-outline-danger">Confirm deletion</button>
+                </form>
+            </details>
+        </article>
+    }
+</section>

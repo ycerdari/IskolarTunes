@@ -1,0 +1,26 @@
+@model IskolarTunes.ViewModels.SongStoryTrackViewModel
+@{ ViewData["Title"] = "Behind the Himig: " + Model.Track.Title; var track = Model.Track; }
+<section class="it-story-page" data-story-track="@track.Id">
+    <a class="it-link" data-nav="true" asp-action="Index">← All song stories</a>
+    <header class="it-story-hero">
+        <p class="it-story-kicker">BEHIND THE HIMIG · ARTIST STORY</p>
+        <h1>@track.Title</h1>
+        <p>@track.Uploader?.ArtistProfile?.StageName · @track.College</p>
+        <button type="button" class="it-pill" data-play="@track.Id" data-title="@track.Title"
+                data-artist="@(track.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")" data-college="@track.College"
+                data-duration="@track.DurationSeconds" data-genre="@track.Genre" data-has-cover="@(!string.IsNullOrWhiteSpace(track.CoverImagePath) ? "true" : "false")">Play / pause song</button>
+    </header>
+    <h2>Story timeline</h2>
+    <p class="it-story-muted">Read at your own pace, or play the song in the docked player to highlight the current chapter. Use the player's seek bar to jump between moments.</p>
+    <p class="it-story-now" data-story-now>Play this song to follow along.</p>
+    <ol class="it-story-timeline">
+        @foreach (var chapter in Model.Chapters)
+        {
+            <li class="it-story-panel it-story-chapter" data-story-start="@chapter.StartSeconds">
+                <p class="it-story-time"><span>@SongStoryRules.FormatTimestamp(chapter.StartSeconds)</span> <span class="it-story-current" hidden>Current chapter</span></p>
+                <h3>@chapter.Title</h3>
+                <p class="it-story-body">@chapter.Body</p>
+            </li>
+        }
+    </ol>
+</section>
