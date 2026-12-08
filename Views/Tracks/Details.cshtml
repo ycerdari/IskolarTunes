@@ -14,22 +14,33 @@
     <div class="alert alert-success" role="status">@TempData["Success"]</div>
 }
 
-<div class="row g-4">
-    <div class="col-md-4">
+<div class="it-track-detail">
+    <div class="it-track-detail-art">
         @if (!string.IsNullOrEmpty(Model.CoverImagePath))
         {
-            <img src="@Url.Action("Cover", "Media", new { id = Model.Id })" alt="Cover art for @Model.Title" class="img-fluid rounded" />
+            <img src="@Url.Action("Cover", "Media", new { id = Model.Id })" alt="Cover art for @Model.Title" />
+        }
+        else
+        {
+            <span class="it-art it-art-sq it-g@(Model.Id % 5)" role="img" aria-label="No cover art"></span>
         }
     </div>
-    <div class="col-md-8">
-        <h1 class="h3">@Model.Title</h1>
-        <p class="text-muted mb-1">by @Model.Uploader?.ArtistProfile?.StageName</p>
-        <p class="mb-1">Genre: @(Model.Genre ?? "Not set")</p>
-        <p class="mb-3">Uploaded: @Model.UploadedAt.ToString("MMM d, yyyy")</p>
-        <p>@Model.Description</p>
-        <button type="button" class="btn btn-primary my-3" data-play="@Model.Id"
+    <div class="it-track-detail-body">
+        <div class="it-kicker it-kicker-dark">TRACK</div>
+        <h1>@Model.Title</h1>
+        <p class="it-track-detail-artist">by @Model.Uploader?.ArtistProfile?.StageName</p>
+        <dl class="it-track-facts">
+            <div><dt>Genre</dt><dd>@(Model.Genre ?? "Not set")</dd></div>
+            <div><dt>Uploaded</dt><dd>@Model.UploadedAt.ToString("MMM d, yyyy")</dd></div>
+        </dl>
+        @if (!string.IsNullOrWhiteSpace(Model.Description))
+        {
+            <p class="it-track-detail-desc">@Model.Description</p>
+        }
+        <button type="button" class="it-pill my-3" data-play="@Model.Id"
                 data-title="@Model.Title" data-artist="@(Model.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")"
                 data-college="@Model.College" data-duration="@Model.DurationSeconds" data-genre="@Model.Genre" data-has-cover="@(!string.IsNullOrEmpty(Model.CoverImagePath) ? "true" : "false")">
+            <svg class="it-icon it-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"></path></svg>
             Play
         </button>
 
@@ -45,10 +56,10 @@
 
             @if (isOwner)
             {
-                <a class="btn btn-primary" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
-                <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
+                <a class="it-pill it-pill-ghost" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
+                <a class="it-link" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
             }
-            <a class="btn btn-outline-secondary" data-nav="true" asp-action="Index">Back to tracks</a>
+            <a class="it-link" data-nav="true" asp-action="Index">Back to tracks</a>
         </div>
     </div>
 </div>

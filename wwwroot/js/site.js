@@ -17,7 +17,7 @@
 
     function updateNavigationState() {
         var current = new URL(window.location.href);
-        document.querySelectorAll('.it-tabs [data-nav]').forEach(function (link) {
+        document.querySelectorAll('.it-tabs [data-nav], .it-bottom-nav [data-nav]').forEach(function (link) {
             var target = new URL(link.href, current.href);
             var active = target.pathname === current.pathname
                 || (target.pathname !== '/' && current.pathname.indexOf(target.pathname + '/') === 0);

@@ -141,11 +141,38 @@ test('typing debounces result submission and clearing a result returns to Discov
     app.timers[0]();
     assert.equal(app.window.lastNavigation.url, '/search?q=artist');
     assert.equal(app.window.lastNavigation.historyMode, 'replace');
+    // live results never write history by themselves...
+    assert.equal(app.localStorage.get('it-search-history'), '[]');
+    // ...only a search the person leaves alone does
+    assert.equal(app.timers.length, 2);
+    app.timers[1]();
     assert.equal(app.localStorage.get('it-search-history'), '["artist"]');
 
     app.input.value = '';
     app.input.dispatch('input');
-    app.timers[1]();
+    app.timers[2]();
     assert.equal(app.window.lastNavigation.url, '/');
     assert.equal(app.window.lastNavigation.historyMode, 'replace');
+});
+
+test('typing steps are replaced by the finished search instead of piling up', () => {
+    const app = setupSearch([], '/search');
+    for (const typed of ['idont', 'idontwanna']) {
+        app.input.value = typed;
+        app.input.dispatch('input');
+        app.timers[app.timers.length - 1]();
+        app.timers[app.timers.length - 1]();
+    }
+    assert.deepEqual(JSON.parse(app.localStorage.get('it-search-history')), ['idontwanna']);
+});
+
+test('an unrelated second search keeps the first one in history', () => {
+    const app = setupSearch([], '/search');
+    for (const typed of ['jazz', 'folk']) {
+        app.input.value = typed;
+        app.input.dispatch('input');
+        app.timers[app.timers.length - 1]();
+        app.timers[app.timers.length - 1]();
+    }
+    assert.deepEqual(JSON.parse(app.localStorage.get('it-search-history')), ['folk', 'jazz']);
 });

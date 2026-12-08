@@ -60,7 +60,7 @@
 
     @if (queue.Count > 0 && spot != null)
     {
-        <section class="it-card" aria-label="Now playing">
+        <section class="it-card it-journey" aria-label="Now playing">
             <div class="it-led">
                 <div class="it-led-main" id="itTicker">PAUSED ► @spot.Title</div>
                 <div class="it-led-sub" id="itTickerSub">@spotMeta</div>
@@ -192,6 +192,13 @@
                             <span class="it-row-meta">@t.WeeklyPlays @Plural(t.WeeklyPlays, "play", "plays")</span>
                         </button>
                     }
+                </div>
+            }
+            else
+            {
+                <div class="it-empty-note">
+                    <strong>Nothing is trending yet</strong>
+                    Play a few songs this week and the chart fills in.
                 </div>
             }
         </section>

@@ -1,48 +1,68 @@
 /* Dedications: wall, composer and reader dialogs */
 
-.it-ded-wall { margin-top: 2rem; }
+.it-ded-wall { margin-top: 1rem; }
 
 .it-ded-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1rem;
+    gap: 1.6rem 1.4rem;
+    padding-top: 10px;
 }
 @media (max-width: 900px) { .it-ded-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .it-ded-grid { grid-template-columns: 1fr; } }
 
 .it-ded-note {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: .4rem;
+    gap: .5rem;
     min-width: 0;
+    min-height: 168px;
     text-align: left;
-    background: #FCE588;
+    background:
+        repeating-linear-gradient(0deg, transparent 0 27px, rgba(58, 46, 4, .09) 27px 28px),
+        var(--it-paper-note, #FCE588);
     color: #3A2E04;
     border: none;
-    border-radius: 6px;
-    padding: 1rem 1.1rem 1.2rem;
-    box-shadow: 0 6px 14px rgba(0, 0, 0, .18);
+    border-radius: 2px;
+    padding: 1.6rem 1.3rem 1.2rem;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, .2), 0 10px 18px rgba(0, 0, 0, .22);
     transform: rotate(var(--rot, 0deg));
     cursor: pointer;
-    transition: transform .15s ease;
+    transition: transform .15s ease, box-shadow .15s ease;
     font: inherit;
 }
-.it-ded-note:hover, .it-ded-note:focus-visible { transform: rotate(var(--rot, 0deg)) translateY(-3px); }
 
-.it-ded-to { font-weight: 700; }
+/* a strip of tape holds each note to the wall */
+.it-ded-note::before {
+    content: "";
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    width: 84px;
+    height: 24px;
+    background: rgba(255, 255, 255, .5);
+    border-left: 1px dashed rgba(58, 46, 4, .25);
+    border-right: 1px dashed rgba(58, 46, 4, .25);
+    transform: translateX(-50%) rotate(-2deg);
+}
+
+.it-ded-note:hover, .it-ded-note:focus-visible { transform: rotate(0deg) translateY(-4px); box-shadow: 0 1px 0 rgba(0, 0, 0, .2), 0 16px 24px rgba(0, 0, 0, .28); }
+
+.it-ded-to { font: 700 1.5rem/1.05 var(--it-font-display); letter-spacing: .02em; text-transform: uppercase; }
 .it-ded-msg {
-    font-style: italic;
+    font: 600 1.5rem/1.15 var(--it-font-hand);
     display: -webkit-box;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 5;
     -webkit-box-orient: vertical;
     overflow: hidden;
     overflow-wrap: anywhere;
 }
-.it-ded-meta { font-size: .85rem; opacity: .8; overflow-wrap: anywhere; }
+.it-ded-meta { margin-top: auto; font-size: .875rem; font-weight: 600; opacity: .85; overflow-wrap: anywhere; }
 
 .it-dialog {
-    border: 1px solid var(--it-ln);
-    border-radius: 16px;
+    border: 2px solid var(--it-rule);
+    border-radius: 12px;
     padding: 0;
     background: var(--it-sf);
     color: var(--it-tx);
@@ -54,7 +74,7 @@
 
 .it-dialog-body { display: flex; flex-direction: column; gap: .9rem; padding: 1.5rem; }
 .it-dialog-head { display: flex; align-items: center; justify-content: space-between; }
-.it-dialog-title { font-size: 1.3rem; margin: 0; }
+.it-dialog-title { font-size: 1.9rem; margin: 0; text-transform: uppercase; }
 
 .it-field { display: flex; flex-direction: column; gap: .3rem; font-size: .9rem; }
 .it-field input, .it-field select, .it-field textarea {
@@ -78,8 +98,8 @@
 
 .it-dialog-actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: .4rem; }
 
-.it-ded-reader-to { font-size: 1.6rem; margin: 0; overflow-wrap: anywhere; }
-.it-ded-reader-msg { font-style: italic; font-size: 1.1rem; overflow-wrap: anywhere; }
+.it-ded-reader-to { font-size: 2.25rem; margin: 0; text-transform: uppercase; overflow-wrap: anywhere; }
+.it-ded-reader-msg { font: 600 1.75rem/1.2 var(--it-font-hand); overflow-wrap: anywhere; }
 .it-ded-reader-from { color: var(--it-mu); margin: 0; }
 
 .it-ded-song-card {

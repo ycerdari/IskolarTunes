@@ -1,6 +1,6 @@
 ﻿[data-bs-theme="dark"] .tt {
     --tt-ac: #F2B705;
-    --tt-sf: #1B1113;
+    --tt-sf: #1A1012;
     --tt-ln: #3A2528;
     --tt-mu: #BBA9A6;
     --tt-hl: #2A1A1D;
@@ -8,16 +8,16 @@
 
 [data-bs-theme="light"] .tt {
     --tt-ac: #800000;
-    --tt-sf: #FBF6EF;
-    --tt-ln: #DCCDB9;
-    --tt-mu: #6B5656;
-    --tt-hl: #EBDDCB;
+    --tt-sf: #FBF7EF;
+    --tt-ln: #D5C3A7;
+    --tt-mu: #65504F;
+    --tt-hl: #EADCC6;
 }
 
 .tt-card {
     background: var(--tt-sf);
     border: 1px solid var(--tt-ln);
-    border-radius: 24px;
+    border-radius: 12px;
     padding: 24px;
 }
 
@@ -67,7 +67,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 12px;
     border: 0;
     border-radius: 20px;
@@ -75,7 +75,7 @@
     color: var(--tt-mu);
     cursor: pointer;
     font-weight: 700;
-    font-size: 13px;
+    font-size: .9375rem;
 }
 
     .tt-like:hover {

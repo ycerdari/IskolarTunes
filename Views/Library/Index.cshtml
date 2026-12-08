@@ -99,21 +99,13 @@
 
     <p class="it-library-count" aria-live="polite">@Model.ResultCount @(Model.ResultCount == 1 ? "item" : "items")</p>
 
-    @if (noContent)
-    {
-        <section class="it-library-empty" aria-labelledby="libraryEmptyTitle">
-            <h2 id="libraryEmptyTitle">Nothing here yet</h2>
-            <p>Try a different filter or search, or create a playlist or folder.</p>
-        </section>
-    }
-
     @if (Model.Items.Count > 0)
     {
         <div class="it-library-items it-library-view-@Model.View">
             @foreach (var item in Model.Items)
             {
                 <article class="it-library-card">
-                    <div class="it-library-card-art @(item.Kind == LibraryItemKind.Artist ? "it-library-artist-art" : "")" aria-hidden="true">@(item.Kind == LibraryItemKind.Artist ? item.Name[..1] : item.Kind == LibraryItemKind.Folder ? "Folder" : item.KindLabel)</div>
+                    <div class="it-library-card-art it-library-art-@(item.Kind.ToString().ToLowerInvariant()) @(item.Kind == LibraryItemKind.Artist ? "it-library-artist-art" : "")" aria-hidden="true">@(item.Kind == LibraryItemKind.Artist ? item.Name[..1] : item.Kind == LibraryItemKind.Folder ? "Folder" : item.KindLabel)</div>
                     <div class="it-library-card-content">
                         @if (item.Kind == LibraryItemKind.Playlist)
                         {
@@ -194,6 +186,14 @@
                 </article>
             }
         </div>
+    }
+
+    @if (noContent)
+    {
+        <section class="it-library-empty" aria-labelledby="libraryEmptyTitle">
+            <h2 id="libraryEmptyTitle">Nothing here yet</h2>
+            <p>Try a different filter or search, or create a playlist or folder.</p>
+        </section>
     }
 
     @if (showLikedTracks && Model.LikedTracks.Count > 0)

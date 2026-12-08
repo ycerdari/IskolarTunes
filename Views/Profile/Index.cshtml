@@ -3,25 +3,37 @@
     ViewData["Title"] = "Your profile";
 }
 <div class="it-stack">
-    <header>
-        <div class="it-kicker">PROFILE</div>
-        <h1>@(string.IsNullOrWhiteSpace(Model.DisplayName) ? "Your profile" : Model.DisplayName)</h1>
-        <p>@Model.FollowingCount following</p>
+    @{
+        var profileName = string.IsNullOrWhiteSpace(Model.DisplayName) ? "Your profile" : Model.DisplayName;
+        var profileInitial = char.ToUpperInvariant(profileName.Trim()[0]).ToString();
+    }
+    <header class="it-profile-head">
+        <span class="it-profile-disc" aria-hidden="true">@profileInitial</span>
+        <div>
+            <div class="it-kicker">PROFILE</div>
+            <h1>@profileName</h1>
+            <p>@Model.FollowingCount following</p>
+        </div>
     </header>
-    <section class="it-card" aria-labelledby="followingTitle">
+    <section aria-labelledby="followingTitle">
         <h2 class="it-h2" id="followingTitle">Following</h2>
         @if (Model.FollowingCount == 0)
         {
-            <p class="it-muted">Not following anyone yet.</p>
+            <div class="it-empty-note">
+                <strong>Not following anyone yet</strong>
+                Follow an artist from their page and they show up here.
+                <div class="mt-3"><a class="it-pill" data-nav asp-controller="Catalogues" asp-action="Index">Browse catalogues</a></div>
+            </div>
         }
         else
         {
-            <div class="it-chips">
+            <ul class="it-follow-list">
                 @foreach (var artist in Model.Artists)
                 {
-                    <a class="it-chip" data-nav asp-controller="Artists" asp-action="Details" asp-route-id="@artist.UserId">@artist.StageName</a>
+                    var followInitial = string.IsNullOrWhiteSpace(artist.StageName) ? "?" : char.ToUpperInvariant(artist.StageName.Trim()[0]).ToString();
+                    <li><a data-nav asp-controller="Artists" asp-action="Details" asp-route-id="@artist.UserId"><span class="it-follow-disc" aria-hidden="true">@followInitial</span>@artist.StageName</a></li>
                 }
-            </div>
+            </ul>
             @if (Model.Page > 1 || Model.HasNextPage)
             {
                 <nav class="it-chips" aria-label="Following pages">

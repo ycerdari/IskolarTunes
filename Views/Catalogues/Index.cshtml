@@ -40,7 +40,7 @@
                 <ul class="it-catalogue-grid">
                     @foreach (var tile in group.Tiles)
                     {
-                        <li>
+                        <li class="@(tile.Detail.StartsWith("0 ") ? "is-empty" : "")">
                             <a class="it-catalogue-tile" href="@tile.Url" data-nav="true">
                                 <strong>@tile.Name</strong>
                                 <span>@tile.Detail</span>

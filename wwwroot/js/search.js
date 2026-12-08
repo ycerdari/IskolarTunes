@@ -6,6 +6,9 @@
     var historyPanel = document.getElementById('itSearchHistory');
     var historyKey = 'it-search-history';
     var searchTimer = null;
+    var historyTimer = null;
+    var lastAutoSaved = null;
+    var historySettleMs = 1500;
 
     if (!form || !input || !historyPanel) return;
 
@@ -29,12 +32,23 @@
         }
     }
 
-    function saveHistory(query) {
+    function isTypingStep(previous, next) {
+        var a = previous.toLocaleLowerCase();
+        var b = next.toLocaleLowerCase();
+        return a !== b && (b.indexOf(a) === 0 || a.indexOf(b) === 0);
+    }
+
+    // History records searches the person finished, not every step of typing one.
+    // A search that only extends or trims the previous automatic entry replaces it.
+    function saveHistory(query, automatic) {
         var normalized = query.trim();
         if (!normalized) return;
+        var replaced = lastAutoSaved;
         var entries = readHistory().filter(function (item) {
-            return item.toLocaleLowerCase() !== normalized.toLocaleLowerCase();
+            if (item.toLocaleLowerCase() === normalized.toLocaleLowerCase()) return false;
+            return !(replaced && isTypingStep(replaced, normalized) && item.toLocaleLowerCase() === replaced.toLocaleLowerCase());
         });
+        lastAutoSaved = automatic ? normalized : null;
         entries.unshift(normalized);
         try { localStorage.setItem(historyKey, JSON.stringify(entries.slice(0, 100))); }
         catch (error) { console.error('Could not save search history.', error); }
@@ -96,6 +110,7 @@
 
     input.addEventListener('input', function () {
         if (searchTimer) clearTimeout(searchTimer);
+        if (historyTimer) { clearTimeout(historyTimer); historyTimer = null; }
         var query = input.value.trim();
         if (!query) {
             renderHistory();
@@ -110,10 +125,14 @@
         }
 
         closeHistory();
+        if (historyTimer) { clearTimeout(historyTimer); historyTimer = null; }
         searchTimer = setTimeout(function () {
             searchTimer = null;
-            saveHistory(query);
             var url = searchUrl(query);
+            historyTimer = setTimeout(function () {
+                historyTimer = null;
+                if (input.value.trim() === query) saveHistory(query, true);
+            }, historySettleMs);
             if (window.itNavigate) window.itNavigate(url, { method: 'GET' }, 'replace');
             else window.location.href = url;
         }, 250);
@@ -123,6 +142,10 @@
         if (searchTimer) {
             clearTimeout(searchTimer);
             searchTimer = null;
+        }
+        if (historyTimer) {
+            clearTimeout(historyTimer);
+            historyTimer = null;
         }
         var query = input.value.trim();
         if (!query) {

@@ -32,8 +32,16 @@
         <div class="it-hero-copy">
             <div class="it-kicker">ARTIST</div>
             <h1 id="artistName">@Model.Name</h1>
-            <p class="it-hero-sub">@(string.IsNullOrWhiteSpace(Model.College) ? "" : Model.College + " · ")Monthly listeners @Model.MonthlyListeners.ToString("N0") · <span data-follower-count>@Model.FollowerCount @Plural(Model.FollowerCount, "follower", "followers")</span></p>
-            <p class="it-muted">@stats</p>
+            <p class="it-hero-sub">@(string.IsNullOrWhiteSpace(Model.College) ? "" : Model.College + " · ")<span data-follower-count>@Model.FollowerCount @Plural(Model.FollowerCount, "follower", "followers")</span></p>
+            <dl class="it-stats">
+                <div><dt>Tracks</dt><dd>@Model.TrackCount.ToString("N0")</dd></div>
+                @if (showPlays)
+                {
+                    <div><dt>Plays</dt><dd>@Model.TotalPlays.ToString("N0")</dd></div>
+                }
+                <div><dt>Likes</dt><dd>@Model.TotalLikes.ToString("N0")</dd></div>
+                <div><dt>Monthly listeners</dt><dd>@Model.MonthlyListeners.ToString("N0")</dd></div>
+            </dl>
             <div class="it-hero-actions">
                 @if (Model.Popular.FirstOrDefault() is { } first)
                 {
@@ -52,7 +60,7 @@
                 }
                 @if (Model.IsMe)
                 {
-                    <a class="it-pill" asp-controller="Tracks" asp-action="Create">Upload a track</a>
+                    <a class="it-pill it-pill-ghost" asp-controller="Tracks" asp-action="Create">Upload a track</a>
                     <a class="it-pill it-pill-ghost" asp-area="" asp-controller="ArtistSettings" asp-action="Index" asp-fragment="artist-profile">Edit profile</a>
                 }
                 else
@@ -60,9 +68,8 @@
                     <form asp-controller="Library" asp-action="SaveArtist" asp-route-id="@Model.ArtistProfileId" method="post">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="save" value="@(!Model.IsSavedInLibrary ? "true" : "false")" />
-                        <button class="it-pill" type="submit">@(Model.IsSavedInLibrary ? "Remove from Library" : "Save to Library")</button>
+                        <button class="it-pill it-pill-ghost" type="submit">@(Model.IsSavedInLibrary ? "Remove from Library" : "Save to Library")</button>
                     </form>
-                    <a class="it-pill it-pill-ghost" asp-controller="Home" asp-action="Index">Back to home</a>
                 }
             </div>
         </div>
@@ -136,23 +143,27 @@
         </section>
     }
 
-    <section class="it-card" aria-labelledby="artistPopular">
+    <section aria-labelledby="artistPopular">
         <h2 class="it-h2" id="artistPopular">Popular</h2>
         @if (Model.Popular.Count == 0)
         {
-            <p class="it-muted">No public songs yet.</p>
+            <div class="it-empty-note"><strong>No public songs yet</strong>Songs appear here once they are public.</div>
         }
-        @foreach (var track in Model.Popular)
+        <div class="it-card it-list">
+        @for (var p2 = 0; p2 < Model.Popular.Count; p2++)
         {
+            var track = Model.Popular[p2];
             <button type="button" class="it-row" data-play="@track.Id" data-title="@track.Title" data-artist="@Model.Name"
                     data-college="@track.College" data-duration="@track.DurationSeconds" data-genre="@track.Genre"
                     data-has-cover="@track.HasCover.ToString().ToLowerInvariant()" data-context-ids="@contextIds">
-                <span class="it-row-title">@track.Title</span>
+                <span class="it-rank">@(p2 + 1)</span>
+                <span class="it-row-text"><span class="it-row-title">@track.Title</span></span>
                 @if (showPlays) { <span class="it-row-meta">@track.PlayCount @Plural(track.PlayCount, "play", "plays")</span> }
             </button>
         }
+        </div>
     </section>
-    <section class="it-card" aria-labelledby="artistAlbums">
+    <section aria-labelledby="artistAlbums">
         <h2 class="it-h2" id="artistAlbums">Albums</h2>
         @if (Model.Albums.Count == 0)
         {
@@ -165,7 +176,7 @@
             }
         </div>
     </section>
-    <section class="it-card" aria-labelledby="artistGigs">
+    <section aria-labelledby="artistGigs">
         <h2 class="it-h2" id="artistGigs">Upcoming gigs</h2>
         <p class="it-muted">No upcoming gigs.</p>
     </section>

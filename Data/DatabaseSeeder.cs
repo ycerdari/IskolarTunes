@@ -35,9 +35,9 @@ public sealed class DatabaseSeeder
 
     private static readonly DemoDedicationSeed[] DemoDedications =
     [
-        new("To everyone finding their rhythm", "A little melody for the long days. Keep going; your next bright moment is closer than it feels.", "morning-signal"),
-        new("For my classmates", "May this song make the walk home feel a little lighter. We made it through another week together.", "open-window"),
-        new("To future me", "Remember to pause, breathe, and be proud of how far you have come.", "quiet-current")
+        new("everyone finding their rhythm", "A little melody for the long days. Keep going; your next bright moment is closer than it feels.", "morning-signal"),
+        new("my classmates", "May this song make the walk home feel a little lighter. We made it through another week together.", "open-window"),
+        new("future me", "Remember to pause, breathe, and be proud of how far you have come.", "quiet-current")
     ];
 
     private readonly ApplicationDbContext _db;
@@ -445,11 +445,15 @@ public sealed class DatabaseSeeder
         foreach (var seed in DemoDedications)
         {
             var track = tracks[seed.TrackKey];
-            var exists = await _db.Dedications.AnyAsync(
+            var existing = await _db.Dedications.FirstOrDefaultAsync(
                 item => item.FromUserId == listener.Id && item.TrackId == track.Id && item.Message == seed.Message,
                 cancellationToken);
-            if (exists)
+            if (existing is not null)
+            {
+                // The wall prints "Para kay {ToName}", so demo recipients are names, not "To ..." phrases.
+                existing.ToName = seed.ToName;
                 continue;
+            }
 
             _db.Dedications.Add(new Dedication
             {

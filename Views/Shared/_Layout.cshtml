@@ -16,7 +16,7 @@
     <script src="~/js/theme-init.js" asp-append-version="true"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Caveat:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/notifications.css" asp-append-version="true" />
@@ -43,6 +43,7 @@
                 <nav class="it-tabs" aria-label="Main">
                     <a class="it-tab@(Active("home"))" data-nav="true" aria-current="@Current("home")" asp-area="" asp-controller="Home" asp-action="Index">Discover</a>
                     <a class="it-tab@(Active("tracks"))" data-nav="true" aria-current="@Current("tracks")" asp-area="" asp-controller="Tracks" asp-action="Index">Tracks</a>
+                    <a class="it-tab@(Active("catalogues"))" data-nav="true" aria-current="@Current("catalogues")" asp-area="" asp-controller="Catalogues" asp-action="Index">Browse</a>
                     @await Component.InvokeAsync("HeaderCounts")
                 </nav>
 
@@ -57,7 +58,6 @@
                 </div>
 
                 <div class="it-actions">
-                    <a class="it-pill it-pill-ghost" data-nav="true" asp-area="" asp-controller="Catalogues" asp-action="Index">Browse catalogues</a>
                     <button type="button" id="themeToggle" class="it-icon-btn" aria-label="Switch to dark mode" title="Switch to dark mode">
                         <svg class="it-icon it-theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8"></path></svg>
                         <svg class="it-icon it-theme-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"></path></svg>
@@ -75,6 +75,43 @@
     <footer class="it-footer">
         &copy; 2026 - IskolarTunes - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
     </footer>
+
+    <nav class="it-bottom-nav" aria-label="Primary">
+        <a class="@Active("home").Trim()" data-nav="true" aria-current="@Current("home")" asp-area="" asp-controller="Home" asp-action="Index">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8M5 10v10h5v-6h4v6h5V10"></path></svg>
+            Discover
+        </a>
+        <a class="@Active("tracks").Trim()" data-nav="true" aria-current="@Current("tracks")" asp-area="" asp-controller="Tracks" asp-action="Index">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0m11-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0"></path></svg>
+            Tracks
+        </a>
+        <a class="@Active("catalogues").Trim()" data-nav="true" aria-current="@Current("catalogues")" asp-area="" asp-controller="Catalogues" asp-action="Index">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"></path></svg>
+            Browse
+        </a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a class="@Active("library").Trim()" data-nav="true" aria-current="@Current("library")" asp-area="" asp-controller="Library" asp-action="Index">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M9 4v16M14 6l5 14 M14 6l2-1 5 14-2 1z"></path></svg>
+                Library
+            </a>
+            <a class="@Active("profile").Trim()" data-nav="true" aria-current="@Current("profile")" asp-area="" asp-controller="Profile" asp-action="Index">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0"></path></svg>
+                You
+            </a>
+        }
+        else
+        {
+            <a href="@Url.Page("/Account/Login", new { area = "Identity" })">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"></path></svg>
+                Log in
+            </a>
+            <a href="@Url.Page("/Account/Register", new { area = "Identity" })">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6"></path></svg>
+                Sign up
+            </a>
+        }
+    </nav>
 
     <div id="itPersistentPlayer"
          data-audio-url="@Url.Content("~/media/audio/")"
@@ -112,8 +149,12 @@
             <button type="button" class="it-icon-btn it-fav" data-action="like" aria-pressed="false" aria-label="Add to favorites">
                 <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8"></path></svg>
             </button>
-            <button type="button" class="it-icon-btn" data-action="show-panel" aria-controls="itPlayerPanel" aria-expanded="false" data-panel-tab="queue" aria-label="Show upcoming queue">Up next</button>
-            <button type="button" class="it-icon-btn" data-action="show-panel" aria-controls="itPlayerPanel" aria-expanded="false" data-panel-tab="now" aria-label="Show now playing details">Now playing details</button>
+            <button type="button" class="it-icon-btn it-dock-tool" data-action="show-panel" aria-controls="itPlayerPanel" aria-expanded="false" data-panel-tab="queue" aria-label="Show upcoming queue" title="Up next">
+                <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h13M3 12h13M3 18h8M17 14v6l5-3z"></path></svg>
+            </button>
+            <button type="button" class="it-icon-btn it-dock-tool" data-action="show-panel" aria-controls="itPlayerPanel" aria-expanded="false" data-panel-tab="now" aria-label="Show now playing details" title="Now playing details">
+                <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.01"></path></svg>
+            </button>
         </div>
         <aside class="it-player-panel" id="itPlayerPanel" role="complementary" aria-label="Player details" aria-hidden="true" inert>
             <div class="it-player-panel-header">

@@ -15,10 +15,12 @@
 }
 
 <div class="it-tracks-heading">
-    <h1>Tracks</h1>
+    <div>
+        <h1>Tracks</h1>
+    </div>
     @if (User.IsInRole(RoleNames.Artist))
     {
-        <a class="btn btn-primary" asp-controller="Studio" asp-action="Create">Upload track</a>
+        <a class="it-pill" asp-controller="Studio" asp-action="Create">Upload track</a>
     }
 </div>
 
@@ -64,10 +66,10 @@ else
                             }
                         </td>
                         <td class="it-tracks-title">@item.Title</td>
-                        <td>@(item.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")</td>
-                        <td>@(item.Genre ?? "Genre not set")</td>
-                        <td>@item.UploadedAt.ToString("MMM d, yyyy")</td>
-                        <td>
+                        <td class="it-tracks-col-artist">@(item.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")</td>
+                        <td class="it-tracks-col-genre">@(item.Genre ?? "Genre not set")</td>
+                        <td class="it-tracks-col-date it-tracks-meta">@item.UploadedAt.ToString("MMM d, yyyy")</td>
+                        <td class="it-tracks-col-likes">
                             <div class="tt">
                                 <partial name="_LikeButton" model="@(new IskolarTunes.ViewModels.LikeButtonViewModel
                                          {
@@ -77,12 +79,12 @@ else
                                          })" />
                             </div>
                         </td>
-                        <td><button type="button" class="it-tracks-button it-tracks-button-quiet" data-play="@item.Id"
+                        <td class="it-tracks-col-play"><button type="button" class="it-tracks-play" data-play="@item.Id" aria-label="Play @item.Title"
                                     data-title="@item.Title" data-artist="@(item.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")"
                                     data-college="@item.College" data-duration="@item.DurationSeconds" data-genre="@item.Genre" data-has-cover="@(!string.IsNullOrEmpty(item.CoverImagePath) ? "true" : "false")">
-                            Play
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"></path></svg>
                         </button></td>
-                        <td>
+                        <td class="it-tracks-col-actions">
                             <div class="it-tracks-actions-cell">
                                 <a class="it-tracks-button it-tracks-button-quiet" data-nav="true" asp-action="Details" asp-route-id="@item.Id">Details</a>
                                 @if (item.UploaderId == currentUserId)
