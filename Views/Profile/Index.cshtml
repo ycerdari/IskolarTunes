@@ -1,52 +1,172 @@
-@model IskolarTunes.ViewModels.FollowingProfileViewModel
+@using IskolarTunes.Services
+@model IskolarTunes.ViewModels.ListenerProfileViewModel
 @{
-    ViewData["Title"] = "Your profile";
+    ViewData["Title"] = Model.IsOwner ? "Your profile" : Model.DisplayName;
+    string Grad(int seed) => "it-g" + (Math.Abs(seed) % 5);
+    string Plural(int n, string one, string many) => n == 1 ? one : many;
+    var contextIds = string.Join(",", Model.Recent.Select(t => t.TrackId));
 }
+
 <div class="it-stack">
-    @{
-        var profileName = string.IsNullOrWhiteSpace(Model.DisplayName) ? "Your profile" : Model.DisplayName;
-        var profileInitial = char.ToUpperInvariant(profileName.Trim()[0]).ToString();
-    }
-    <header class="it-profile-head">
-        <span class="it-profile-disc" aria-hidden="true">@profileInitial</span>
-        <div>
-            <div class="it-kicker">PROFILE</div>
-            <h1>@profileName</h1>
-            <p>@Model.FollowingCount following</p>
-        </div>
-    </header>
-    <section aria-labelledby="followingTitle">
-        <h2 class="it-h2" id="followingTitle">Following</h2>
-        @if (Model.FollowingCount == 0)
-        {
-            <div class="it-empty-note">
-                <strong>Not following anyone yet</strong>
-                Follow an artist from their page and they show up here.
-                <div class="mt-3"><a class="it-pill" data-nav asp-controller="Catalogues" asp-action="Index">Browse catalogues</a></div>
-            </div>
-        }
-        else
-        {
-            <ul class="it-follow-list">
-                @foreach (var artist in Model.Artists)
-                {
-                    var followInitial = string.IsNullOrWhiteSpace(artist.StageName) ? "?" : char.ToUpperInvariant(artist.StageName.Trim()[0]).ToString();
-                    <li><a data-nav asp-controller="Artists" asp-action="Details" asp-route-id="@artist.UserId"><span class="it-follow-disc" aria-hidden="true">@followInitial</span>@artist.StageName</a></li>
-                }
-            </ul>
-            @if (Model.Page > 1 || Model.HasNextPage)
+    <section class="it-hero it-artist-hero it-profile-hero" aria-labelledby="profileName">
+        <div class="it-artist-avatar" aria-hidden="true">@Model.Initial</div>
+        <div class="it-hero-copy">
+            <div class="it-kicker">PROFILE@(string.IsNullOrWhiteSpace(Model.College) ? "" : " · " + Model.College)</div>
+            <h1 id="profileName">@Model.DisplayName</h1>
+            @if (!Model.IsPrivate)
             {
-                <nav class="it-chips" aria-label="Following pages">
-                    @if (Model.Page > 1)
-                    {
-                        <a class="it-link" data-nav asp-action="Index" asp-route-page="@(Model.Page - 1)">Previous</a>
-                    }
-                    @if (Model.HasNextPage)
-                    {
-                        <a class="it-link" data-nav asp-action="Index" asp-route-page="@(Model.Page + 1)">Next</a>
-                    }
-                </nav>
+                <dl class="it-stats">
+                    <div><dt>@Plural(Model.PublicPlaylistCount, "playlist", "playlists")</dt><dd>@Model.PublicPlaylistCount.ToString("N0")</dd></div>
+                    <div><dt>following</dt><dd>@Model.FollowingCount.ToString("N0")</dd></div>
+                </dl>
             }
-        }
+            @if (Model.IsOwner)
+            {
+                <div class="it-hero-actions">
+                    <a class="it-pill it-pill-ghost" asp-controller="Settings" asp-action="Index">Edit profile</a>
+                </div>
+            }
+        </div>
     </section>
+
+    @if (Model.IsPrivate)
+    {
+        <div class="it-empty-note" role="status">
+            <strong>This profile is private</strong>
+            Only this listener can see their playlists, who they follow and what they play.
+        </div>
+    }
+    else
+    {
+        <section aria-labelledby="playlistsTitle">
+            <div class="it-section-head">
+                <h2 class="it-h2" id="playlistsTitle">Public playlists</h2>
+            </div>
+            @if (Model.Tiles.Count == 0)
+            {
+                <p class="it-muted">No public playlists yet.</p>
+            }
+            else
+            {
+                <ul class="it-profile-tiles">
+                    @foreach (var tile in Model.Tiles)
+                    {
+                        var href = tile.Kind == "liked"
+                            ? Url.Action("Index", "Collections", new { kind = "liked", user = Model.IsOwner ? null : Model.UserId })
+                            : Url.Action("Index", "Collections", new { kind = "playlist", id = tile.Id });
+                        <li>
+                            <a class="it-profile-tile" data-nav href="@href">
+                                <span class="it-art @Grad(tile.ColorSeed)">
+                                    @if (tile.CoverTrackId is int coverId)
+                                    {
+                                        <img src="@Url.Action("Cover", "Media", new { id = coverId })" alt="" loading="lazy" />
+                                    }
+                                </span>
+                                <span class="it-profile-tile-cap">
+                                    <span class="it-profile-tile-title">@tile.Title</span>
+                                    <span class="it-profile-tile-sub">@tile.TrackCount @Plural(tile.TrackCount, "song", "songs")</span>
+                                </span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section aria-labelledby="followingTitle">
+            <div class="it-section-head">
+                <h2 class="it-h2" id="followingTitle">Following</h2>
+                @if (Model.FollowingCount > 0)
+                {
+                    <span class="it-shelf-count">@Model.FollowingCount.ToString("N0")</span>
+                }
+            </div>
+            @if (Model.FollowingCount == 0)
+            {
+                @if (Model.IsOwner)
+                {
+                    <div class="it-empty-note">
+                        <strong>Not following anyone yet</strong>
+                        Follow an artist from their page and they show up here.
+                        <div class="mt-3"><a class="it-pill" data-nav asp-controller="Catalogues" asp-action="Index">Browse catalogues</a></div>
+                    </div>
+                }
+                else
+                {
+                    <p class="it-muted">Not following anyone yet.</p>
+                }
+            }
+            else
+            {
+                <ul class="it-follow-list it-profile-follow">
+                    @foreach (var artist in Model.Following)
+                    {
+                        var initial = string.IsNullOrWhiteSpace(artist.StageName) ? "?" : char.ToUpperInvariant(artist.StageName.Trim()[0]).ToString();
+                        <li><a data-nav asp-controller="Artists" asp-action="Details" asp-route-id="@artist.UserId"><span class="it-follow-disc" aria-hidden="true">@initial</span>@artist.StageName</a></li>
+                    }
+                </ul>
+                @if (Model.FollowingPage > 1 || Model.HasNextFollowingPage)
+                {
+                    <nav class="it-chips" aria-label="Following pages">
+                        @if (Model.FollowingPage > 1)
+                        {
+                            <a class="it-link" data-nav asp-action="Index" asp-route-id="@(Model.IsOwner ? null : Model.UserId)" asp-route-page="@(Model.FollowingPage - 1)">Previous</a>
+                        }
+                        @if (Model.HasNextFollowingPage)
+                        {
+                            <a class="it-link" data-nav asp-action="Index" asp-route-id="@(Model.IsOwner ? null : Model.UserId)" asp-route-page="@(Model.FollowingPage + 1)">Next</a>
+                        }
+                    </nav>
+                }
+            }
+        </section>
+
+        @if (Model.ShowRecent)
+        {
+            <section aria-labelledby="recentTitle">
+                <div class="it-section-head">
+                    <h2 class="it-h2" id="recentTitle">Recently played</h2>
+                    @if (Model.IsOwner && Model.Recent.Count > 0)
+                    {
+                        <a class="it-link" data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="recent">Open Recents</a>
+                    }
+                </div>
+                @if (Model.Recent.Count == 0)
+                {
+                    <p class="it-muted">No recently played songs yet.</p>
+                }
+                else
+                {
+                    <div class="it-profile-recent">
+                        @for (var i = 0; i < Model.Recent.Count; i++)
+                        {
+                            var t = Model.Recent[i];
+                            <button type="button" class="it-row" data-play="@t.TrackId" data-title="@t.Title"
+                                    data-artist="@t.ArtistName" data-college="@t.College" data-genre="@t.Genre"
+                                    data-duration="@t.DurationSeconds" data-context-ids="@contextIds"
+                                    data-has-cover="@(t.HasCover ? "true" : "false")"
+                                    aria-label="Play @t.Title by @t.ArtistName">
+                                <span class="it-rank">@(i + 1)</span>
+                                <span class="it-art it-art-sm @Grad(t.TrackId)">
+                                    @if (t.HasCover)
+                                    {
+                                        <img src="@Url.Action("Cover", "Media", new { id = t.TrackId })" alt="" loading="lazy" />
+                                    }
+                                </span>
+                                <span class="it-row-text">
+                                    <span class="it-row-title">@t.Title</span>
+                                    <span class="it-row-sub">@t.ArtistName</span>
+                                </span>
+                                @if (!string.IsNullOrWhiteSpace(t.Genre))
+                                {
+                                    <span class="it-row-meta it-profile-genre">@t.Genre</span>
+                                }
+                                <span class="it-row-meta">@TimeHelper.Ago(t.PlayedAt)</span>
+                            </button>
+                        }
+                    </div>
+                }
+            </section>
+        }
+    }
 </div>

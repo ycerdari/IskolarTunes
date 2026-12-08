@@ -3816,3 +3816,128 @@ dialog { border-radius: var(--it-r-md); }
     word-break: normal;
 }
 
+/* ---------- Listener profile (reuses .it-artist-hero) ---------- */
+.it-profile-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 22px 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.it-profile-tile {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--it-r-xs);
+    color: #fff;
+    text-decoration: none;
+    box-shadow: 0 1px 0 var(--it-rule), 6px 6px 0 color-mix(in srgb, var(--it-rule) 18%, transparent);
+    transition: transform .15s ease;
+}
+
+    .it-profile-tile:hover,
+    .it-profile-tile:focus-visible {
+        color: #fff;
+        transform: translate(-2px, -2px);
+    }
+
+    .it-profile-tile > .it-art {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: 0;
+    }
+
+/* Caption sits on a maroon scrim so it stays readable on any cover. */
+.it-profile-tile-cap {
+    position: absolute;
+    inset: auto 0 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 40px 14px 12px;
+    background: linear-gradient(to top, rgba(32, 6, 10, .94) 0%, rgba(32, 6, 10, .62) 55%, transparent 100%);
+}
+
+.it-profile-tile-title {
+    overflow: hidden;
+    font: 700 1.375rem/1 var(--it-font-display);
+    letter-spacing: .02em;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.it-profile-tile-sub {
+    color: rgba(251, 240, 224, .88);
+    font-size: .9375rem;
+}
+
+.it-profile-follow {
+    margin-bottom: 18px;
+}
+
+.it-profile-recent {
+    border-top: 1px solid var(--it-ln);
+}
+
+    .it-profile-recent .it-row {
+        min-height: 64px;
+        padding: 8px 12px;
+        border-top: 0;
+        border-bottom: 1px solid var(--it-ln);
+    }
+
+        /* The song that is playing gets the gold bar. player.js adds .is-current. */
+        .it-profile-recent .it-row.is-current {
+            background: color-mix(in srgb, var(--it-pb) 10%, transparent);
+            box-shadow: inset 4px 0 0 var(--it-gold);
+        }
+
+    .it-profile-recent .it-rank {
+        width: 28px;
+        text-align: center;
+        font: 700 1.125rem/1 var(--it-font-display);
+    }
+
+    .it-profile-recent .it-row-title {
+        font-size: 1.0625rem;
+    }
+
+    .it-profile-recent .it-row-sub,
+    .it-profile-recent .it-row-meta {
+        font-size: .9375rem;
+    }
+
+@media (min-width: 992px) {
+    .it-profile-follow {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 40px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .it-profile-tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px 14px;
+    }
+
+    .it-profile-genre {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .it-profile-tile {
+        transition: none;
+    }
+
+        .it-profile-tile:hover,
+        .it-profile-tile:focus-visible {
+            transform: none;
+        }
+}

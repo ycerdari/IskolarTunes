@@ -204,6 +204,7 @@ builder.Services.AddScoped<NotificationInboxService>();
 builder.Services.AddScoped<CollectionService>();
 builder.Services.AddScoped<CatalogueService>();
 builder.Services.AddScoped<ProfileService>();
+builder.Services.AddScoped<ListenerProfileService>();
 builder.Services.AddScoped<ArtistSettingsService>();
 builder.Services.AddScoped<DedicationService>();
 builder.Services.AddScoped<TrackMetadataService>();
