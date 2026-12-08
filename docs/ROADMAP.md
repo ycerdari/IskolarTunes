@@ -178,6 +178,11 @@ Priority comes from the FSD (Must, Should, Could). Cut Should and Could first if
 | [x] | `feature/ui-polish-1` (scoped) | Should | none |
 | [ ] | `feature/ui-polish` (full) | Should | all features |
 | [ ] | `feature/tests` | Should | all features |
+| [~] | `feature/campus-soundscape` (source patch prepared; migration and runtime review pending) | User priority 1 | artist-studio, persistent-player, catalogues, UI v2 |
+| [~] | `feature/fair-rotation` (Unheard source patch prepared; runtime review pending) | User priority 2 | persistent-player, track-metadata |
+| [~] | `feature/campus-pulse` (source patch prepared; migration and runtime review pending) | User priority 3 | fair-rotation, track-metadata, artist-accounts |
+| [ ] | `feature/music-passport` | User priority 4 | campus-soundscape, play-count integrity |
+| [ ] | `feature/dedication-capsule` | User priority 5 | dedications, notifications |
 | [ ] | `release/final` | Must | everything |
 
 **Recommended next sequence from this snapshot:** the user-directed `feature/admin-page` is in progress after its dependencies (`admin-console`, `artist-accounts`, `track-metadata`, `library`, `collections`, and `dedications`). Afterward, complete `feature/follows` after artist settings so follow requests enforce `allowfollows`. The persistent player, library, search results, and collections are integrated. Then follow the explicit edges: `journey-player` after `persistent-player`; `catalogues` after `collections`; `notifications` after both `follows` and `dedications`; `listener-profile` after `follows`; `listening-activity` after `persistent-player` (and reuse Recents from collections). Do `ui-polish`, `tests`, and `release/final` after feature work.
@@ -556,3 +561,8 @@ Everything the generic polish spec asks for, once the pages it covers exist:
 | 2026-11-30 | `feature/dedications` and `feature/ui-polish-1` implemented and marked done; conventions updated with the AJAX session-expiry pattern; open decision #3 flagged for revisit | Claude |
 | 2026-11-30 | Reconciled with `develop` at `ee15634`: marked merged foundations, documented the TrackGenre integration gap and local pending migration, corrected CSP/dedication status, and added the remaining dependency-aware order | Copilot |
 | 2026-12-01 | Added the user-defined `feature/admin-page` scope for account controls, content management, reversible archives, and ownership/history transfer | Copilot |
+
+
+### User-directed campus feature expansion
+
+See [Campus Soundscape branch specification](CAMPUS-SOUNDSCAPE.md) for the first branch. Complete and review each branch in user-priority order before starting the next.

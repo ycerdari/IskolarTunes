@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205190529_MergeCheck";
+    public override string LastMigrationId => "20261208115027_AddCampusPulse";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -220,6 +220,27 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("ArtistProfiles");
+            });
+
+        modelBuilder.Entity("IskolarTunes.Models.CampusPulseVote", b =>
+            {
+                b.Property<string>("UserId")
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<DateOnly>("ManilaDay")
+                    .HasColumnType("date");
+
+                b.Property<string>("VibeCode")
+                    .IsRequired()
+                    .HasMaxLength(24)
+                    .HasColumnType("nvarchar(24)");
+
+                b.HasKey("UserId");
+
+                b.HasIndex("ManilaDay");
+
+                b.ToTable("CampusPulseVotes");
             });
 
         modelBuilder.Entity("IskolarTunes.Models.Dedication", b =>
@@ -1042,6 +1063,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("IskolarTunes.Models.ApplicationUser", "User")
                     .WithOne("ArtistProfile")
                     .HasForeignKey("IskolarTunes.Models.ArtistProfile", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("IskolarTunes.Models.CampusPulseVote", b =>
+            {
+                b.HasOne("IskolarTunes.Models.ApplicationUser", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 

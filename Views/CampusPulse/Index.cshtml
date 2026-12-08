@@ -1,0 +1,96 @@
+@model IskolarTunes.ViewModels.CampusPulseViewModel
+@{
+    ViewData["Title"] = "Campus Pulse";
+    var contextIds = string.Join(",", Model.Tracks.Select(t => t.Id));
+}
+<div class="it-stack it-pulse">
+    <header class="it-pulse-hero">
+        <div class="it-kicker">PUP MANILA · THE COMMUNITY SOUNDTRACK</div>
+        <h1>Campus Pulse</h1>
+        <p>Different iskolar, one campus rhythm. Choose the music vibe you want to hear and help shape today's mix.</p>
+        <span class="it-pulse-date">@Model.Day.ToString("MMMM d, yyyy") · Manila time</span>
+    </header>
+    @if (TempData["PulseNotice"] is string notice)
+    {
+        <p class="it-card it-pulse-notice" role="status">@notice</p>
+    }
+    <section class="it-card" aria-labelledby="pulseVoteTitle">
+        <h2 id="pulseVoteTitle">What's your listening vibe today?</h2>
+        <p class="it-pulse-muted">Optional. Choose one, change it anytime, or withdraw. Your choice is linked to your account to prevent duplicate votes, but never shown to other listeners individually.</p>
+        <form method="post" asp-controller="CampusPulse" asp-action="Vote">
+            <fieldset class="it-pulse-choices">
+                <legend class="visually-hidden">Listening vibe</legend>
+                @foreach (var vibe in CampusPulse.Vibes)
+                {
+                    <label class="it-pulse-choice">
+                        <input type="radio" name="vibe" value="@vibe.Code" checked="@(Model.MyVibe == vibe.Code)" required />
+                        <span><strong>@vibe.Label</strong><small>@vibe.Description</small></span>
+                    </label>
+                }
+            </fieldset>
+            <button type="submit" class="it-pill">@(Model.MyVibe == null ? "Cast my vibe" : "Update my vibe")</button>
+        </form>
+        <form method="post" asp-controller="CampusPulse" asp-action="Withdraw" class="it-pulse-withdraw">
+            <button type="submit" class="it-pill it-pill-ghost">Clear my saved selection</button>
+        </form>
+    </section>
+    <section class="it-card" aria-labelledby="pulseStatsTitle">
+        <h2 id="pulseStatsTitle">Today's campus rhythm</h2>
+        @if (Model.Shares.Count == 0)
+        {
+            <p>Waiting for enough selections to share the campus rhythm. You can still explore today's general mix.</p>
+        }
+        else
+        {
+            <ul class="it-pulse-stats">
+                @foreach (var share in Model.Shares)
+                {
+                    <li>
+                        <div><strong>@share.Vibe.Label</strong><span>~@(share.ApproximatePercent)%</span></div>
+                        <progress value="@share.ApproximatePercent" max="100" aria-label="@share.Vibe.Label, approximately @(share.ApproximatePercent) percent of published selections"></progress>
+                    </li>
+                }
+            </ul>
+            <p class="it-pulse-muted">Approximate shares of published selections only. Rounded values may not total 100%.</p>
+        }
+        <p class="it-pulse-muted">Results appear after at least @CampusPulse.MinimumParticipants participants, with at least @CampusPulse.MinimumPerVibe selections per displayed vibe. Smaller groups are not included in results or the community mix.</p>
+    </section>
+    <section class="it-card" aria-labelledby="pulseMixTitle">
+        <div class="it-pulse-heading"><div><div class="it-kicker it-kicker-dark">DAILY ROTATION · STUDENT ARTISTS</div>
+            <h2 id="pulseMixTitle">@(Model.IsCommunityMix ? "Today's community mix" : "Today's general discovery mix")</h2></div>
+            @if (Model.Tracks.Count > 0)
+            {
+                var first = Model.Tracks[0];
+                <button class="it-pill" type="button" data-play="@first.Id" data-context-ids="@contextIds" data-title="@first.Title" data-artist="@(first.Uploader?.ArtistProfile?.StageName ?? "Student artist")" data-college="@first.College" data-duration="@first.DurationSeconds" data-genre="@first.Genre" data-has-cover="@(first.CoverImagePath != null ? "true" : "false")">Play mix</button>
+            }
+        </div>
+        <p class="it-pulse-muted">@(Model.IsCommunityMix ? "Genre-based selections from the leading published campus vibe(s), with one song per artist in rotation." : "Not enough published preferences or matching tracks yet. Enjoy a rotating selection of public student music instead.")</p>
+        @if (Model.Tracks.Count == 0)
+        {
+            <p>No eligible songs are available yet.</p>
+        }
+        else
+        {
+            <ol class="it-pulse-tracks">
+                @foreach (var track in Model.Tracks)
+                {
+                    var artist = track.Uploader?.ArtistProfile?.StageName ?? "Student artist";
+                    <li>
+                        @if (track.CoverImagePath != null)
+                        {
+                            <img class="it-pulse-cover" src="@Url.Action("Cover", "Media", new { id = track.Id })" alt="" loading="lazy" />
+                        }
+                        else
+                        {
+                            <span class="it-pulse-cover it-art it-art-sq it-g@(track.Id % 5)" aria-hidden="true"></span>
+                        }
+                        <div class="it-pulse-track-copy"><strong><a data-nav="true" asp-controller="Tracks" asp-action="Details" asp-route-id="@track.Id">@track.Title</a></strong>
+                            <small><a data-nav="true" asp-controller="Artists" asp-action="Details" asp-route-id="@track.UploaderId">@artist</a> · @track.College · @track.Genre</small></div>
+                        <button class="it-pill it-pill-ghost" type="button" data-play="@track.Id" data-context-ids="@contextIds" data-title="@track.Title" data-artist="@artist" data-college="@track.College" data-duration="@track.DurationSeconds" data-genre="@track.Genre" data-has-cover="@(track.CoverImagePath != null ? "true" : "false")" aria-label="Play @track.Title">Play</button>
+                    </li>
+                }
+            </ol>
+        }
+    </section>
+    <p class="it-pulse-muted">A new listening day starts at midnight in Manila. This is a music preference poll, not a measure of student wellbeing. Previous-day selections stop counting and are cleared on subsequent participation.</p>
+</div>
