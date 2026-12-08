@@ -1,0 +1,148 @@
+@using IskolarTunes.ViewModels
+@model CollaborationViewModel
+@{
+    ViewData["Title"] = "Tugtog Together";
+}
+<link rel="stylesheet" href="~/css/collaborations.css" asp-append-version="true" />
+<div class="it-stack it-collab">
+    <header class="it-collab-hero">
+        <div class="it-collab-kicker">ISKOLARTUNES · BIYAHE / STOP 06</div>
+        <h1>Tugtog Together.</h1>
+        <p>Different talents. One original sound.</p>
+        <p>Discover campus music projects and apply for a creative role. Keep participation focused on music; do not share personal contact information.</p>
+    </header>
+    @if (TempData["CollaborationNotice"] is string notice)
+    {
+        <p class="it-collab-notice" role="status">@notice</p>
+    }
+    @if (Model.IsApprovedArtist)
+    {
+        <section class="it-card" aria-labelledby="collab-create">
+            <h2 id="collab-create">Start a project</h2>
+            <p>Choose the role you need. A moderator reviews requests before they appear on the board.</p>
+            <form asp-action="Create" method="post" class="it-collab-form">
+                <label>Looking for<select name="role" class="form-select" required>
+                    <option value="">Choose a role</option>
+                    @foreach (var role in CollaborationRules.Roles) { <option value="@role">@role</option> }
+                </select></label>
+                <label>Genre<select name="genre" class="form-select" required>
+                    <option value="">Choose a genre</option>
+                    @foreach (var genre in CollaborationRules.Genres) { <option value="@genre">@genre</option> }
+                </select></label>
+                <label>Project type<select name="projectType" class="form-select" required>
+                    <option value="">Choose a project</option>
+                    @foreach (var type in CollaborationRules.ProjectTypes) { <option value="@type">@type</option> }
+                </select></label>
+                <button class="it-collab-primary" type="submit">Submit for review</button>
+            </form>
+        </section>
+    }
+    else
+    {
+        <p class="it-collab-notice">You can explore projects. Creating requests and applying require an approved artist account.</p>
+    }
+    <section class="it-card" aria-labelledby="collab-board">
+        <h2 id="collab-board">Open collaboration board</h2>
+        <form asp-action="Index" method="get" class="it-collab-form">
+            <label>Role<select class="form-select" name="role">
+                <option value="">All roles</option>
+                @foreach (var role in CollaborationRules.Roles) { <option value="@role" selected="@(Model.Role == role)">@role</option> }
+            </select></label>
+            <label>Genre<select class="form-select" name="genre">
+                <option value="">All genres</option>
+                @foreach (var genre in CollaborationRules.Genres) { <option value="@genre" selected="@(Model.Genre == genre)">@genre</option> }
+            </select></label>
+            <button type="submit" class="it-collab-secondary">Filter projects</button>
+            <a asp-action="Index" data-nav="true">Clear filters</a>
+        </form>
+        @if (Model.Board.Count == 0) { <p class="it-collab-empty">No approved open projects match these filters yet.</p> }
+        <div class="it-collab-grid">
+            @foreach (var project in Model.Board)
+            {
+                <article class="it-collab-ticket">
+                    <span class="it-collab-kicker">OPEN CALL · #@project.Id</span>
+                    <h3>@project.Role needed</h3>
+                    <p>@project.Genre · @project.ProjectType</p>
+                    <p>By @(project.Owner.ArtistProfile?.StageName ?? "Student artist")</p>
+                    @if (Model.IsApprovedArtist && !Model.Mine.Any(r => r.Id == project.Id) && !Model.AppliedIds.Contains(project.Id))
+                    {
+                        <form asp-action="Apply" method="post"><input type="hidden" name="id" value="@project.Id" /><button type="submit" class="it-collab-primary">Apply for role</button></form>
+                    }
+                    else if (Model.AppliedIds.Contains(project.Id)) { <p class="it-collab-state">Response recorded</p> }
+                    else if (Model.Mine.Any(r => r.Id == project.Id)) { <p class="it-collab-state">Your request</p> }
+                </article>
+            }
+        </div>
+        @if (Model.Board.Count == 100) { <p>Showing the latest 100 matching projects. Narrow the filters to explore more.</p> }
+    </section>
+    <section class="it-card" aria-labelledby="collab-mine">
+        <h2 id="collab-mine">My projects</h2>
+        @if (Model.Mine.Count == 0) { <p>No requests created yet.</p> }
+        @foreach (var project in Model.Mine)
+        {
+            <article class="it-collab-ticket">
+                <div class="it-collab-line"><h3>@project.Role · @project.ProjectType</h3><span class="it-collab-state">@project.Status</span></div>
+                <p>@project.Genre · Request #@project.Id</p>
+                @if (project.Status is CollaborationStatus.Pending or CollaborationStatus.Open)
+                {
+                    <form asp-action="Close" method="post"><input type="hidden" name="id" value="@project.Id" /><button type="submit" class="it-collab-secondary">Close request</button></form>
+                }
+                <h4>Applications</h4>
+                @if (project.Applications.Count == 0) { <p>No eligible applications yet.</p> }
+                @foreach (var application in project.Applications)
+                {
+                    <div class="it-collab-app">
+                        <div><strong>@(application.Applicant.ArtistProfile?.StageName ?? "Student artist")</strong><p>@application.Status</p></div>
+                        @if (Model.IsApprovedArtist && project.Status == CollaborationStatus.Open && application.Status == CollaborationApplicationStatus.Pending)
+                        {
+                            <form asp-action="Decide" method="post" class="it-collab-line">
+                                <input type="hidden" name="id" value="@project.Id" />
+                                <input type="hidden" name="applicantId" value="@application.ApplicantId" />
+                                <button type="submit" name="accept" value="true" class="it-collab-primary">Accept</button>
+                                <button type="submit" name="accept" value="false" class="it-collab-secondary">Decline</button>
+                            </form>
+                        }
+                    </div>
+                }
+            </article>
+        }
+    </section>
+    <section class="it-card" aria-labelledby="collab-applications">
+        <h2 id="collab-applications">My applications</h2>
+        @if (Model.Applications.Count == 0) { <p>No applications submitted yet.</p> }
+        @foreach (var application in Model.Applications)
+        {
+            <article class="it-collab-ticket">
+                <h3>@application.Request.Role · @application.Request.ProjectType</h3>
+                <p>Application: @application.Status · Project: @application.Request.Status</p>
+                @if (application.Status is CollaborationApplicationStatus.Pending or CollaborationApplicationStatus.Accepted)
+                {
+                    <form asp-action="Withdraw" method="post"><input type="hidden" name="id" value="@application.RequestId" /><button type="submit" class="it-collab-secondary">Withdraw</button></form>
+                }
+            </article>
+        }
+    </section>
+    @if (Model.IsAdmin)
+    {
+        <section class="it-card" aria-labelledby="collab-review">
+            <h2 id="collab-review">Administrator review</h2>
+            @if (Model.Review.Count == 0) { <p>No projects to review.</p> }
+            @foreach (var project in Model.Review)
+            {
+                <article class="it-collab-ticket">
+                    <h3>@project.Role · @project.ProjectType</h3>
+                    <p>@(project.Owner.ArtistProfile?.StageName ?? "Student artist") · @project.Genre · @project.Status</p>
+                    <form asp-action="Review" method="post" class="it-collab-line">
+                        <input type="hidden" name="id" value="@project.Id" />
+                        @if (project.Status == CollaborationStatus.Pending)
+                        {
+                            <button name="decision" value="approve" type="submit" class="it-collab-primary">Approve</button>
+                            <button name="decision" value="reject" type="submit" class="it-collab-secondary">Reject</button>
+                        }
+                        else { <button name="decision" value="close" type="submit" class="it-collab-secondary">Close listing</button> }
+                    </form>
+                </article>
+            }
+        </section>
+    }
+</div>

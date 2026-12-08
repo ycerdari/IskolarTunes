@@ -300,6 +300,10 @@ public class SettingsController : Controller
                     .Where(release => release.OwnerId == user.Id)
                     .ExecuteDeleteAsync();
 
+                // Applicant FK uses NO ACTION to avoid SQL Server multiple cascade paths.
+                await _db.CollaborationApplications.Where(a => a.ApplicantId == user.Id).ExecuteDeleteAsync();
+                // Owned requests and their applications are removed by cascade.
+
                 var result = await _userManager.DeleteAsync(user);
                 if (!result.Succeeded)
                 {
