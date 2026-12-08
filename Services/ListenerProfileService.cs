@@ -29,25 +29,45 @@ public sealed class ListenerProfileService(
         if (user == null) return null;
 
         // Others only see the name and college the user made public.
-        var fullName = string.IsNullOrWhiteSpace(user.FullName) ? null : user.FullName.Trim();
-        var displayName = (isOwner || user.PublicFields.HasFlag(ProfileField.FullName)) && fullName != null
-            ? fullName : "Listener";
 
         var prefs = await db.UserSettings.AsNoTracking()
             .Where(s => s.UserId == targetId
-                && (s.Key == "vis" || s.Key == "favpub" || s.Key == "actv" || s.Key == "priv"))
+                && (s.Key == "vis"
+                    || s.Key == "favpub"
+                    || s.Key == "actv"
+                    || s.Key == "priv"))
             .ToDictionaryAsync(s => s.Key, s => s.Value, ct);
-        bool On(string key, bool fallback) => prefs.TryGetValue(key, out var v) ? v == "1" : fallback;
+
+        bool On(string key, bool fallback) =>
+            prefs.TryGetValue(key, out var v) ? v == "1" : fallback;
+
+        var isPrivate = !isOwner && On("vis", false);
+
+        var fullName = string.IsNullOrWhiteSpace(user.FullName)
+            ? null
+            : user.FullName.Trim();
+
+        var displayName = !isPrivate
+            && (isOwner || user.PublicFields.HasFlag(ProfileField.FullName))
+            && fullName != null
+                ? fullName
+                : "Listener";
 
         var vm = new ListenerProfileViewModel
         {
             UserId = targetId,
             DisplayName = displayName,
             Initial = char.ToUpperInvariant(displayName[0]).ToString(),
-            College = isOwner || user.PublicFields.HasFlag(ProfileField.College) ? user.College : null,
+
+            College = !isPrivate
+                && (isOwner || user.PublicFields.HasFlag(ProfileField.College))
+                    ? user.College
+                    : null,
+
             IsOwner = isOwner,
-            IsPrivate = !isOwner && On("vis", false)          // vis: 1 = Only me
+            IsPrivate = isPrivate
         };
+
         if (vm.IsPrivate) return vm;
 
         var allowExplicit = await settings.AllowsExplicitAsync(viewerId, ct);

@@ -37,6 +37,21 @@ public class MediaController : Controller
         return ServeFile(fileName, "audio");
     }
 
+    // Blind listening serves only eligible public tracks and honors the listener preference.
+    [HttpGet("media/unheard/{id:int}")]
+    public async Task<IActionResult> UnheardAudio(int id)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId == null) return Challenge();
+        var allowExplicit = await _settings.AllowsExplicitAsync(userId);
+        var fileName = await _context.Tracks.AsNoTracking().PublicTracks(allowExplicit)
+            .Where(t => t.Id == id && t.UploaderId != userId)
+            .Select(t => t.AudioFilePath).FirstOrDefaultAsync();
+        var result = ServeFile(fileName, "audio");
+        Response.Headers.CacheControl = "private, no-store";
+        return result;
+    }
+
     [HttpGet("media/artist-photo/{userId}")]
     public async Task<IActionResult> ArtistPhoto(string userId)
     {

@@ -66,7 +66,8 @@ namespace IskolarTunes.Controllers
                 .ThenBy(track => track.Id)
                 .FirstOrDefaultAsync() ?? vm.Latest.FirstOrDefault();
 
-            if (prefs["fair"] != "1")
+            vm.FairRotationEnabled = prefs["fair"] == "1";
+            if (!vm.FairRotationEnabled)
             {
                 vm.Trending = await Project(weekly, userId, since)
                     .OrderByDescending(track => track.WeeklyPlays)
@@ -77,26 +78,11 @@ namespace IskolarTunes.Controllers
             }
             else
             {
-                var light = await weekly.Select(track => new
-                {
-                    track.Id,
-                    track.UploaderId,
-                    WeeklyPlays = track.Plays.Count(play => play.PlayedAt >= since),
-                    LikeCount = track.Likes.Count()
-                }).ToListAsync();
-
-                var day = DateTime.UtcNow.ToString("yyyyMMdd");
-                var pickedIds = light
-                    .OrderByDescending(x => x.WeeklyPlays).ThenByDescending(x => x.LikeCount).ThenBy(x => x.Id)
-                    .GroupBy(x => x.UploaderId)
-                    .Select(g => g.First())
-                    .OrderBy(x => StableHash(x.UploaderId + day))
-                    .Take(5)
-                    .Select(x => x.Id)
-                    .ToList();
-
+                var pickedIds = (await FairRotation.PickAsync(all, DateTime.UtcNow))
+                    .Take(FairRotation.HomeLimit).ToArray();
                 var picked = await Project(all.Where(track => pickedIds.Contains(track.Id)), userId, since).ToListAsync();
-                vm.Trending = pickedIds.Select(id => picked.First(track => track.Id == id)).ToList();
+                var byId = picked.ToDictionary(track => track.Id);
+                vm.Trending = pickedIds.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
             }
 
             vm.Genres = await _context.TrackGenres.AsNoTracking()
@@ -110,17 +96,6 @@ namespace IskolarTunes.Controllers
                 .Take(8).ToListAsync();
 
             return View(vm);
-        }
-
-        private static uint StableHash(string s)
-        {
-            uint h = 2166136261;
-            foreach (var c in s)
-            {
-                h ^= c;
-                h *= 16777619;
-            }
-            return h;
         }
 
         private static IQueryable<HomeTrackViewModel> Project(IQueryable<Track> query, string? userId, DateTime since) =>

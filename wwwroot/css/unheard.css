@@ -1,0 +1,23 @@
+/* Unheard — reuse Biyahe Print theme tokens; no external assets. */
+.it-unheard-entry { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; padding:20px 0; border-top:2px solid var(--it-rule); border-bottom:1px solid var(--it-ln); }
+.it-unheard-entry h2,.it-unheard-explain h2 { font:700 1.65rem var(--it-font-display); margin:0; }
+.it-unheard-entry p,.it-unheard-explain p { color:var(--it-mu); margin:6px 0; }
+.it-unheard-hero { background:var(--it-hero-bg); color:var(--it-hero-tx); padding:clamp(24px,5vw,48px); border-left:7px solid var(--it-gold); border-radius:var(--it-r-md); }
+.it-unheard-hero h1 { font:800 clamp(3rem,8vw,5.5rem)/1 var(--it-font-display); margin:8px 0; letter-spacing:.035em; }
+.it-unheard-hero p { color:var(--it-hero-mu); margin:0; }
+.it-unheard-filters { display:flex; align-items:end; flex-wrap:wrap; gap:12px; }
+.it-unheard-filters label { flex:1 1 180px; min-width:0; color:var(--it-tx); }
+.it-unheard-filters select { margin-top:6px; min-height:44px; background-color:var(--it-sf); color:var(--it-tx); border-color:var(--it-ln); }
+.it-unheard-listen { display:flex; flex-direction:column; align-items:center; text-align:center; gap:12px; padding:clamp(20px,5vw,40px); overflow-wrap:anywhere; }
+.it-unheard-ticket { font:700 1rem var(--it-font-display); letter-spacing:.08em; color:var(--it-mu); }
+.it-unheard-listen h2 { font:800 clamp(1.8rem,4vw,2.5rem) var(--it-font-display); margin:0; }
+.it-unheard-listen p { margin:0; color:var(--it-mu); max-width:60ch; }
+.it-unheard-listen h2 a,.it-unheard-listen p a { color:var(--it-tx); }
+.it-unheard-disc,.it-unheard-art { width:160px; max-width:100%; aspect-ratio:1; height:auto; object-fit:cover; }
+.it-unheard-disc { display:grid; place-items:center; border-radius:50%; background:repeating-radial-gradient(circle,#201b1d 0 3px,#342b2e 4px 5px); border:2px solid var(--it-gold); }
+.it-unheard-disc span { display:grid; place-items:center; width:58px; height:58px; border-radius:50%; background:var(--it-gold); color:var(--it-gold-ink); font:800 2rem var(--it-font-display); }
+.it-unheard-listen audio { width:min(100%,420px); min-height:44px; }
+.it-unheard-listen .it-unheard-note { font-size:.875rem; }
+.it-unheard .it-pill,.it-unheard-entry .it-pill { min-height:44px; max-width:100%; }
+.it-unheard-explain { border-top:2px solid var(--it-rule); padding:18px 0; }
+@media(max-width:520px) { .it-unheard-filters label { flex-basis:100%; } .it-unheard-listen .it-pill { width:100%; justify-content:center; } }

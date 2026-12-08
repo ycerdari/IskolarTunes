@@ -44,7 +44,7 @@ public static class SettingsCatalog
         S("xfade", 2, "Crossfade", "Blend the end of a song into the next (0 = off)", 0, 12, " s", 0),
         T("gapless", 2, "Gapless playback", "Start the next song a split second early to remove silence", false),
         T("norm", 2, "Normalize volume", "Even out loud and quiet parts so songs sound equally loud", false),
-        T("fair", 2, "Fair Rotation discovery", "Trending shows each artist once and rotates them daily instead of ranking by plays", false),
+        T("fair", 2, "Fair Rotation discovery", "Discover and Trending rotate artists daily, including songs with no plays; one song per artist", false),
         C("rep", 2, "Default repeat", "What happens when the queue ends", new[] { "Off", "All", "One" }, 0),
 
         // 3 Audio quality

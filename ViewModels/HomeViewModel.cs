@@ -1,4 +1,4 @@
-﻿namespace IskolarTunes.ViewModels;
+namespace IskolarTunes.ViewModels;
 
 public class HomeTrackViewModel
 {
@@ -30,6 +30,8 @@ public class HomeViewModel
 
     public string? College { get; set; }
     public string? Genre { get; set; }
+
+    public bool FairRotationEnabled { get; set; }
 
     public bool Filtered => College != null || Genre != null;
 

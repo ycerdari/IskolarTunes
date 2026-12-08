@@ -179,7 +179,7 @@ Priority comes from the FSD (Must, Should, Could). Cut Should and Could first if
 | [ ] | `feature/ui-polish` (full) | Should | all features |
 | [ ] | `feature/tests` | Should | all features |
 | [~] | `feature/campus-soundscape` (source patch prepared; migration and runtime review pending) | User priority 1 | artist-studio, persistent-player, catalogues, UI v2 |
-| [ ] | `feature/fair-rotation` | User priority 2 | persistent-player, track-metadata |
+| [~] | `feature/fair-rotation` (Unheard source patch prepared; runtime review pending) | User priority 2 | persistent-player, track-metadata |
 | [ ] | `feature/campus-pulse` | User priority 3 | track-metadata, artist-accounts |
 | [ ] | `feature/music-passport` | User priority 4 | campus-soundscape, play-count integrity |
 | [ ] | `feature/dedication-capsule` | User priority 5 | dedications, notifications |

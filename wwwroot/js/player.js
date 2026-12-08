@@ -851,6 +851,18 @@
         host.appendChild(info);
     }
 
+    // Blind listening uses a separate native audio element so no track identity enters the dock.
+    // Prevent overlapping audio (including an in-progress crossfade) in either direction.
+    document.addEventListener('play', function (e) {
+        if (e.target && e.target.id === 'itUnheardAudio') {
+            cancelFade();
+            players.forEach(function (a) { a.pause(); });
+        } else if (players.indexOf(e.target) >= 0) {
+            var blind = document.getElementById('itUnheardAudio');
+            if (blind) blind.pause();
+        }
+    }, true);
+
     // ===== Events =====
     players.forEach(function (a) {
         a.addEventListener('play', function () { if (a !== audio) return; playing = true; failed = false; render(); });

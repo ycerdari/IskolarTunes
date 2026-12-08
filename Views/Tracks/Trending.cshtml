@@ -1,6 +1,7 @@
-﻿@model List<IskolarTunes.ViewModels.TrendingTrackViewModel>
+@model List<IskolarTunes.ViewModels.TrendingTrackViewModel>
 @{
-    ViewData["Title"] = "Trending";
+    var fair = ViewData["FairRotation"] is true;
+    ViewData["Title"] = fair ? "Fair Rotation" : "Trending";
 }
 
 <link rel="stylesheet" href="~/css/likes.css" asp-append-version="true" />
@@ -8,12 +9,13 @@
 
 <div class="tt">
     <div class="tt-card">
-        <h1 class="tt-title">Trending this week</h1>
-        <p class="tt-muted">Most played tracks in the last 7 days</p>
+        <h1 class="tt-title">@(fair ? "Fair Rotation" : "Trending this week")</h1>
+        <p class="tt-muted">@(fair ? "One song per artist, rotating daily. Low-play songs get a turn too." : "Most played tracks in the last 7 days")</p>
+        <p><a data-nav="true" asp-controller="Unheard" asp-action="Index">Try blind listening in Unheard</a></p>
 
         @if (!Model.Any())
         {
-            <p class="tt-muted">Nothing is trending yet. Play some tracks first.</p>
+            <p class="tt-muted">@(fair ? "No eligible public songs yet." : "Nothing is trending yet. Play some tracks first.")</p>
         }
 
         @for (var i = 0; i < Model.Count; i++)
@@ -23,7 +25,7 @@
                 <div class="tt-rank">@(i + 1)</div>
                 <div class="tt-info">
                     <strong>@t.Title</strong>
-                    <span class="tt-muted">@t.ArtistName · @t.WeeklyPlays plays</span>
+                    <span class="tt-muted">@t.ArtistName · @(fair ? "Artist turn" : $"{t.WeeklyPlays} plays")</span>
                 </div>
                 <partial name="_LikeButton" model="@(new IskolarTunes.ViewModels.LikeButtonViewModel { TrackId = t.Id, Liked = t.LikedByMe, Count = t.LikeCount })" />
             </div>

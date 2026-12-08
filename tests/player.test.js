@@ -21,6 +21,7 @@ class FakeClassList {
 class FakeElement {
     constructor(attributes = {}) {
         this.attributes = { ...attributes };
+        this.dataset = {};
         this.children = [];
         this.listeners = {};
         this.classList = new FakeClassList();
@@ -196,6 +197,7 @@ function createPlayer({ queue = [], pageTracks = [], prefs = {}, saved = null } 
         elements: ids, document, favoriteRequests,
         navigate() { sandbox.dispatchEvent({ type: 'it:init-page' }); },
         localStorage,
+        dispatchDocumentPlay(target) { (documentListeners.play || []).forEach(callback => callback({ target })); },
         playRequests: () => playRequests,
         key(target, key) {
             const event = { target, key, preventDefault() { this.defaultPrevented = true; } };
@@ -499,4 +501,23 @@ test('opening a release notification visits its artist and queues the song once 
     assert.equal(queue[1].id, 9);
     assert.equal(queue[1].liked, true);
     assert.equal(queue[1].likes, 3);
+});
+
+
+test('blind audio and persistent player never play together', async () => {
+    const player = createPlayer({ queue: [{ id: 4, title: 'Track', artist: 'Artist' }] });
+    const blind = new FakeAudio();
+    blind.id = 'itUnheardAudio';
+    player.elements.set(blind.id, blind);
+    player.player.togglePlay();
+    assert.equal(player.audio.paused, false);
+    await blind.play();
+    player.dispatchDocumentPlay(blind);
+    assert.equal(player.audio.paused, true);
+    assert.equal(blind.paused, false);
+    assert.equal(player.playRequests(), 0);
+    player.player.togglePlay();
+    player.dispatchDocumentPlay(player.audio);
+    assert.equal(blind.paused, true);
+    assert.equal(player.audio.paused, false);
 });

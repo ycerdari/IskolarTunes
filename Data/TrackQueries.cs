@@ -36,17 +36,31 @@ public static class TrackQueries
     }
 
     // Shared by Recents and the profile.
+
     public static IQueryable<RecentPlayRecord> RecentPlaysForUser(
-        this ApplicationDbContext db, string userId, bool allowExplicit = true)
+        this ApplicationDbContext db,
+        string userId,
+        bool allowExplicit = true)
     {
-        var eligible = db.Tracks.AsNoTracking().PublicTracks(allowExplicit);
+        var eligible = db.Tracks.AsNoTracking()
+            .PublicTracks(allowExplicit);
+
         return db.TrackPlays.AsNoTracking()
-            .Where(play => play.UserId == userId && eligible.Any(track => track.Id == play.TrackId))
+            .Where(play => play.UserId == userId
+                && eligible.Any(track => track.Id == play.TrackId))
             .GroupBy(play => play.TrackId)
-            .Select(group => new RecentPlayRecord(group.Key, group.Max(play => play.PlayedAt)))
+            .Select(group => new
+            {
+                TrackId = group.Key,
+                PlayedAt = group.Max(play => play.PlayedAt)
+            })
             .OrderByDescending(record => record.PlayedAt)
-            .ThenBy(record => record.TrackId);
+            .ThenBy(record => record.TrackId)
+            .Select(record => new RecentPlayRecord(
+                record.TrackId,
+                record.PlayedAt));
     }
+
 }
 
 public sealed record RecentPlayRecord(int TrackId, DateTime PlayedAt);

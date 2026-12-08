@@ -1,4 +1,4 @@
-﻿@{
+@{
     var ctrl = (ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty).ToLowerInvariant();
     var isLibrary = ctrl == "library" || ctrl == "playlists";
     string Active(string name) => ctrl == name || name == "library" && isLibrary ? " active" : string.Empty;
@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/notifications.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/campus.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/unheard.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/dedications.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/upload.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/IskolarTunes.styles.css" asp-append-version="true" />

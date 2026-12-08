@@ -1,0 +1,73 @@
+@model IskolarTunes.ViewModels.UnheardViewModel
+@{
+    ViewData["Title"] = "Unheard";
+}
+<div class="it-stack it-unheard">
+    <header class="it-unheard-hero">
+        <div class="it-kicker">ISKOLARTUNES · FAIR DISCOVERY</div>
+        <h1>UNHEARD</h1>
+        <p>Listen to the music, not the popularity. Every artist deserves a turn.</p>
+    </header>
+    <form class="it-unheard-filters" asp-action="Index" method="get" data-nav="true" aria-label="Filter blind listening">
+        <label>Genre
+            <select name="genre" class="form-select">
+                <option value="">All genres</option>
+                @foreach (var genre in Model.Genres)
+                {
+                    <option value="@genre" selected="@(genre == Model.Genre)">@genre</option>
+                }
+            </select>
+        </label>
+        <label>College
+            <select name="college" class="form-select">
+                <option value="">All colleges</option>
+                @foreach (var college in Colleges.Choices)
+                {
+                    <option value="@college" selected="@(college == Model.College)">@college</option>
+                }
+            </select>
+        </label>
+        <button class="it-pill it-pill-ghost" type="submit">Apply filters</button>
+        <a class="it-pill it-pill-ghost" asp-action="Index" data-nav="true">Reset</a>
+    </form>
+    @if (Model.TrackId is int id)
+    {
+        <section class="it-card it-unheard-listen" aria-labelledby="unheardTrackTitle">
+            <div class="it-unheard-ticket">@(Model.Position > 0 ? $"STOP {Model.Position:00} / {Model.Count:00}" : "DISCOVERY STOP") · @(Model.Revealed == null ? "IDENTITY HIDDEN" : "ARTIST REVEALED")</div>
+            @if (Model.Revealed is { } track)
+            {
+                if (track.HasCover)
+                {
+                    <img class="it-unheard-art" src="@Url.Action("Cover", "Media", new { id })" alt="" width="160" height="160" />
+                }
+                <h2 id="unheardTrackTitle"><a data-nav="true" asp-controller="Tracks" asp-action="Details" asp-route-id="@id">@track.Title</a></h2>
+                <p><a data-nav="true" asp-controller="Artists" asp-action="Details" asp-route-id="@track.ArtistId">@track.ArtistName</a> · @track.College</p>
+                <button class="it-pill" type="button" data-play="@id" data-title="@track.Title" data-artist="@track.ArtistName" data-college="@track.College" data-duration="@track.DurationSeconds" data-genre="@track.Genre" data-has-cover="@(track.HasCover ? "true" : "false")" data-liked="@(track.LikedByMe ? "1" : "0")" data-likes="@track.LikeCount">Play in IskolarTunes</button>
+                <a class="it-link" data-nav="true" asp-controller="Tracks" asp-action="Details" asp-route-id="@id">Open track to like or save</a>
+            }
+            else
+            {
+                <div class="it-unheard-disc" aria-hidden="true"><span>?</span></div>
+                <h2 id="unheardTrackTitle">Mystery track @(Model.Position > 0 ? Model.Position.ToString("00") : "")</h2>
+                <p>No cover. No artist name. No play count. Just listen.</p>
+                <audio id="itUnheardAudio" controls preload="none" aria-label="Listen to the mystery track" src="@Url.Action("UnheardAudio", "Media", new { id })">Your browser does not support audio playback.</audio>
+                <p class="it-unheard-note">Blind listening does not count toward play statistics. Reveal the song to use the regular player.</p>
+                <a class="it-pill" asp-action="Index" data-nav="true" asp-route-genre="@Model.Genre" asp-route-college="@Model.College" asp-route-trackId="@id" asp-route-reveal="true">Reveal artist and song</a>
+            }
+            @if (Model.NextTrackId is int next)
+            {
+                <a class="it-pill it-pill-ghost" asp-action="Index" data-nav="true" asp-route-genre="@Model.Genre" asp-route-college="@Model.College" asp-route-trackId="@next">Next mystery track</a>
+            }
+            else { <p class="it-unheard-note">Only one eligible song in this selection. Try different filters.</p> }
+        </section>
+    }
+    else
+    {
+        <section class="it-card it-unheard-listen"><h2>No mystery tracks yet</h2><p>Try different filters or return when more artists publish public songs.</p><a class="it-pill" asp-action="Index" data-nav="true">Clear filters</a></section>
+    }
+    <section class="it-unheard-explain">
+        <h2>How Fair Rotation works</h2>
+        <p>Up to 20 artists per daily selection (UTC), one song per artist. Lower-play songs come first within each artist’s catalogue; newer uploads break ties. Colleges are interleaved where possible. You can always use Unheard, even if Fair Rotation is off in Settings → Playback.</p>
+        <p>Rotation changes as the catalogue and play counts change. This is an exposure opportunity, not a promise of equal listening time.</p>
+    </section>
+</div>
