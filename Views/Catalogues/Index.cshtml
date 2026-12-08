@@ -5,6 +5,7 @@
     string Songs(int count, string adjective = "") => $"{count} {adjective}{(count == 1 ? "song" : "songs")}";
     var highlights = new (string Name, string Detail, string? Url)[]
     {
+        ("Himig ng Iskolar", "Campus songs and stories", Url.Action("Index", "Campus")),
         ("New releases", Songs(Model.PublicSongCount), Url.Action("Index", "Collections", new { kind = "newest" })),
         ("Charts", Songs(Model.PublicSongCount), Url.Action("Index", "Collections", new { kind = "top" })),
         ("Dedications", Songs(Model.DedicatedSongCount, "dedicated "), Url.Action("Index", "Home") + "#dedicationsWall"),

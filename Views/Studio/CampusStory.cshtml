@@ -1,0 +1,35 @@
+@using IskolarTunes.Data
+@model IskolarTunes.ViewModels.CampusStoryForm
+@{
+    ViewData["Title"] = "Campus story";
+    var trackId = ViewContext.RouteData.Values["id"];
+}
+<header class="it-studio-page-head">
+    <div><h1>Campus story</h1><p>@ViewData["TrackTitle"] · Himig ng Iskolar</p></div>
+    <a class="it-pill it-pill-ghost" asp-action="Tracks">Back to my tracks</a>
+</header>
+<section class="it-studio-card">
+    <p>Connect your original song to a campus landmark. The story appears only while your track is public and your artist account is approved.</p>
+    <form asp-action="CampusStory" asp-route-id="@trackId" method="post">
+        <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+        <div class="mb-3">
+            <label asp-for="LandmarkCode" class="form-label">Campus landmark</label>
+            <select asp-for="LandmarkCode" class="form-select" aria-describedby="campusLandmarkHelp">
+                <option value="">None — remove campus story</option>
+                @foreach (var stop in CampusLandmarks.All)
+                {
+                    <option value="@stop.Code">@stop.Name</option>
+                }
+            </select>
+            <small id="campusLandmarkHelp">Choose the place that inspired your music, or None to remove your association.</small>
+            <span asp-validation-for="LandmarkCode" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Story" class="form-label">The story behind your song</label>
+            <textarea asp-for="Story" class="form-control" rows="6" maxlength="500" aria-describedby="campusStoryHelp"></textarea>
+            <small id="campusStoryHelp">Up to 500 characters. Avoid sharing private information about yourself or others. Selecting None removes the story.</small>
+            <span asp-validation-for="Story" class="text-danger"></span>
+        </div>
+        <button class="it-pill" type="submit">Save campus story</button>
+    </form>
+</section>

@@ -1,0 +1,80 @@
+@model IskolarTunes.ViewModels.CampusSoundscapeViewModel
+@{
+    ViewData["Title"] = "Himig ng Iskolar";
+    var contextIds = string.Join(",", Model.Tracks.Select(track => track.Id));
+}
+<div class="it-stack it-campus">
+    <header class="it-campus-hero">
+        <div class="it-kicker">PUP MANILA · THE CAMPUS SOUNDTRACK</div>
+        <h1>Himig ng Iskolar</h1>
+        <p>Every place has a soundtrack. Discover original songs inspired by familiar campus landmarks, told by the artists who made them.</p>
+    </header>
+    <section class="it-campus-route" aria-labelledby="campusRouteTitle">
+        <div class="it-campus-section-head"><h2 id="campusRouteTitle">Choose your stop</h2><span>Illustrated route · not to scale</span></div>
+        <nav class="it-campus-map" aria-label="Campus music stops">
+            <svg class="it-campus-map-lines" viewBox="0 0 1000 260" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 44H1000M0 215H1000M295 0V260M700 0V260" class="it-campus-map-street" />
+                <path d="M100 130 C170 130 230 70 300 70 S430 190 500 190 S630 70 700 70 S830 130 900 130" class="it-campus-map-path" />
+            </svg>
+            @for (var i = 0; i < Model.Stops.Count; i++)
+            {
+                var stop = Model.Stops[i];
+                var current = stop.Landmark.Code == Model.Selected.Code;
+                <a class="it-campus-stop it-campus-stop-@(i + 1) @(current ? "is-selected" : "")"
+                   asp-action="Index" asp-route-landmark="@stop.Landmark.Code" data-nav="true" aria-current="@(current ? "page" : null)">
+                    <span class="it-campus-pin" aria-hidden="true">@((i + 1).ToString("00"))</span>
+                    <strong>@stop.Landmark.Name</strong>
+                    <span>@stop.TrackCount @(stop.TrackCount == 1 ? "song" : "songs")</span>
+                </a>
+            }
+        </nav>
+    </section>
+    <section aria-labelledby="campusTracksTitle">
+        <div class="it-campus-section-head"><h2 id="campusTracksTitle">Sounds of @Model.Selected.Name</h2><span>@Model.Stops.First(stop => stop.Landmark.Code == Model.Selected.Code).TrackCount songs</span></div>
+        <p class="it-campus-caption">@Model.Selected.Caption</p>
+        @if (Model.Tracks.Count == 0)
+        {
+            <div class="it-campus-empty">
+                <h3>This stop is waiting for its first song.</h3>
+                <p>When a student artist publishes a track with a story about this landmark, it will appear here.</p>
+                @if (User.IsInRole(RoleNames.Artist))
+                {
+                    <a class="it-pill" asp-controller="Studio" asp-action="Tracks">Add a campus story</a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="it-campus-tracks">
+                @foreach (var track in Model.Tracks)
+                {
+                    var artist = track.Uploader?.ArtistProfile?.StageName ?? "Unknown artist";
+                    <article class="it-campus-track">
+                        @if (!string.IsNullOrEmpty(track.CoverImagePath))
+                        {
+                            <img class="it-campus-cover" src="@Url.Action("Cover", "Media", new { id = track.Id })" alt="" loading="lazy" width="76" height="76" />
+                        }
+                        else
+                        {
+                            <span class="it-campus-cover it-art it-art-sq it-g@(track.Id % 5)" aria-hidden="true"></span>
+                        }
+                        <div class="it-campus-track-copy">
+                            <h3><a data-nav="true" asp-controller="Tracks" asp-action="Details" asp-route-id="@track.Id">@track.Title</a></h3>
+                            <p class="it-campus-meta"><a data-nav="true" asp-controller="Artists" asp-action="Details" asp-route-id="@track.UploaderId">@artist</a> · @track.College</p>
+                            <p class="it-campus-story">@track.CampusStory</p>
+                        </div>
+                        <button class="it-pill it-pill-ghost" type="button" data-play="@track.Id" data-context-ids="@contextIds" data-title="@track.Title" data-artist="@artist" data-college="@track.College" data-duration="@track.DurationSeconds" data-genre="@track.Genre" data-has-cover="@(!string.IsNullOrEmpty(track.CoverImagePath) ? "true" : "false")" aria-label="Play @track.Title">Play</button>
+                    </article>
+                }
+            </div>
+            @if (Model.PageCount > 1)
+            {
+                <nav class="it-campus-pagination" aria-label="Campus song pages">
+                    @if (Model.Page > 1) { <a class="it-pill it-pill-ghost" data-nav="true" asp-action="Index" asp-route-landmark="@Model.Selected.Code" asp-route-songPage="@(Model.Page - 1)" asp-fragment="campusTracksTitle">Previous</a> }
+                    <span>Page @Model.Page of @Model.PageCount</span>
+                    @if (Model.Page < Model.PageCount) { <a class="it-pill it-pill-ghost" data-nav="true" asp-action="Index" asp-route-landmark="@Model.Selected.Code" asp-route-songPage="@(Model.Page + 1)" asp-fragment="campusTracksTitle">Next</a> }
+                </nav>
+            }
+        }
+    </section>
+</div>

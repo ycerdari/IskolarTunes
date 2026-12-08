@@ -1,0 +1,74 @@
+/* Himig ng Iskolar — Biyahe Print, using existing theme tokens. */
+.it-campus-entry {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 16px; padding: 20px 0; border-top: 2px solid var(--it-rule); border-bottom: 1px solid var(--it-ln);
+}
+.it-campus-entry h2, .it-campus-section-head h2, .it-campus-empty h3 {
+    font-family: var(--it-font-display); font-weight: 700; margin: 0;
+}
+.it-campus-entry p, .it-campus-caption { margin: 6px 0 0; color: var(--it-mu); }
+.it-campus-hero {
+    background: var(--it-hero-bg); color: var(--it-hero-tx); padding: clamp(22px, 4vw, 42px);
+    border-radius: var(--it-r-md); border-left: 7px solid var(--it-gold);
+}
+.it-campus-hero h1 { font: 800 clamp(2.5rem, 6vw, 4.5rem)/1 var(--it-font-display); margin: 10px 0; }
+.it-campus-hero p { color: var(--it-hero-mu); max-width: 65ch; margin: 0; }
+.it-campus-section-head {
+    border-top: 2px solid var(--it-rule); padding: 12px 0; display: flex;
+    align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+}
+.it-campus-section-head span { color: var(--it-mu); font-size: .875rem; }
+.it-campus-map {
+    position: relative; isolation: isolate; min-height: 300px; display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start;
+    background: var(--it-sf); border: 1px solid var(--it-ln); border-radius: var(--it-r-md);
+    padding: 0 0 20px; overflow: hidden;
+}
+.it-campus-map-lines { position: absolute; inset: 0; width: 100%; height: 260px; z-index: -1; pointer-events: none; }
+.it-campus-map-street { fill: none; stroke: var(--it-hl); stroke-width: 26; }
+.it-campus-map-path { fill: none; stroke: var(--it-ac); stroke-width: 4; stroke-dasharray: 9 8; }
+.it-campus-stop {
+    min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center;
+    gap: 3px; color: var(--it-tx); text-decoration: none; padding: 8px 4px; margin: 99px 5px 0;
+    border: 1px solid transparent; border-radius: var(--it-r-sm); min-height: 44px;
+}
+.it-campus-stop-2, .it-campus-stop-4 { margin-top: 39px; }
+.it-campus-stop-3 { margin-top: 159px; }
+.it-campus-pin {
+    display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+    background: var(--it-pb); color: var(--it-pt); border: 2px solid var(--it-sf);
+    font: 700 1.25rem var(--it-font-display); box-shadow: 0 0 0 1px var(--it-ac);
+}
+.it-campus-stop strong, .it-campus-stop > span:last-child {
+    background: var(--it-sf); border-radius: var(--it-r-xs); padding: 2px 5px; overflow-wrap: anywhere;
+}
+.it-campus-stop > span:last-child { font-size: .875rem; color: var(--it-mu); }
+.it-campus-stop:hover, .it-campus-stop:focus-visible { color: var(--it-ac); border-color: var(--it-ac); }
+.it-campus-stop.is-selected { border-color: var(--it-ac); background: var(--it-hl); }
+.it-campus-stop.is-selected .it-campus-pin { background: var(--it-gold); color: var(--it-gold-ink); }
+.it-campus-empty { padding: 28px 0; color: var(--it-mu); }
+.it-campus-empty h3 { color: var(--it-tx); }
+.it-campus-tracks { margin-top: 14px; }
+.it-campus-track {
+    display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 16px; align-items: start;
+    border-bottom: 1px solid var(--it-ln); padding: 20px 0;
+}
+.it-campus-cover { width: 76px; height: 76px; display: block; object-fit: cover; border-radius: var(--it-r-sm); }
+.it-campus-track-copy { min-width: 0; overflow-wrap: anywhere; }
+.it-campus-track-copy h3 { font: 700 1.4rem var(--it-font-display); margin: 0; }
+.it-campus-track-copy a { color: var(--it-tx); }
+.it-campus-meta { font-size: .875rem; color: var(--it-mu); margin: 4px 0 8px; }
+.it-campus-meta a { color: var(--it-mu); }
+.it-campus-story { white-space: pre-wrap; margin: 0; color: var(--it-tx); }
+.it-campus-track button, .it-campus-entry a, .it-campus-pagination a { min-height: 44px; }
+.it-campus-pagination { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px; padding: 16px 0; }
+@media (max-width: 650px) {
+    .it-campus-map { display: flex; flex-direction: column; align-items: stretch; padding: 8px 12px; min-height: 0; }
+    .it-campus-map-lines { display: none; }
+    .it-campus-stop { flex-direction: row; text-align: left; gap: 10px; margin: 2px 0; padding: 8px; }
+    .it-campus-pin { flex: 0 0 44px; }
+    .it-campus-stop > span:last-child { margin-left: auto; white-space: nowrap; }
+    .it-campus-track { grid-template-columns: 56px minmax(0, 1fr); gap: 10px; }
+    .it-campus-cover { width: 56px; height: 56px; }
+    .it-campus-track button { grid-column: 2; justify-self: start; }
+}
