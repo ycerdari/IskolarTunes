@@ -1,0 +1,37 @@
+@model IskolarTunes.ViewModels.CapsuleComposePage
+@{
+    ViewData["Title"] = "Seal a Musical Time Capsule";
+}
+<link rel="stylesheet" href="~/css/dedication-capsule.css" asp-append-version="true" />
+<a class="tc-back" asp-action="Index" data-nav="true">← Your capsules</a>
+<section class="tc-hero"><p class="tc-kicker">A LETTER TO YOUR FUTURE SELF</p><h1>Seal a capsule.</h1><p>Choose a song, a message and a date to revisit them.</p></section>
+<div class="tc-card tc-form-wrap">
+    <form asp-action="Compose" method="get" class="tc-search" data-nav="true">
+        <label for="tcSearch">Find a song or artist</label>
+        <div class="tc-actions"><input id="tcSearch" name="q" value="@Model.Search" maxlength="100" placeholder="Search eligible music" /><button class="tc-button" type="submit">Find</button></div>
+        <p class="tc-note">Search before writing your letter. Searching reloads the form and clears unsaved text. Up to 100 matching songs are shown.</p>
+    </form>
+    <form asp-action="Compose" method="post" class="tc-form">
+        <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+        <input type="hidden" name="q" value="@Model.Search" />
+        <label asp-for="Input.TrackId">Your song</label>
+        <select asp-for="Input.TrackId" required>
+            <option value="">Choose a song</option>
+            @foreach (var track in Model.Tracks) { <option value="@track.Id">@track.Title — @track.ArtistName</option> }
+        </select>
+        <span asp-validation-for="Input.TrackId" class="text-danger"></span>
+        @if (Model.Tracks.Count == 0) { <p class="tc-note">No eligible songs found. Try a different search.</p> }
+        <label asp-for="Input.Label">Capsule label</label>
+        <input asp-for="Input.Label" maxlength="80" placeholder="For graduation day" required />
+        <span asp-validation-for="Input.Label" class="text-danger"></span>
+        <p class="tc-note">The label and unlock date remain visible before opening. The message and song stay sealed.</p>
+        <label asp-for="Input.Message">Dear future me...</label>
+        <textarea asp-for="Input.Message" rows="6" maxlength="500" required placeholder="Write something you want to remember."></textarea>
+        <span asp-validation-for="Input.Message" class="text-danger"></span>
+        <label asp-for="Input.UnlockOnManila">Unlock date (Philippine time)</label>
+        <input asp-for="Input.UnlockOnManila" asp-format="{0:yyyy-MM-dd}" type="date" min="@Model.Today.AddDays(1).ToString("yyyy-MM-dd")" max="@Model.Today.AddYears(10).ToString("yyyy-MM-dd")" required />
+        <span asp-validation-for="Input.UnlockOnManila" class="text-danger"></span>
+        <p class="tc-note">After sealing, the letter cannot be edited or opened early, but you can delete it at any time. A song may become unavailable if the artist removes it.</p>
+        <button class="tc-button tc-primary" type="submit">Seal my capsule</button>
+    </form>
+</div>

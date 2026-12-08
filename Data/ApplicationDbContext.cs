@@ -24,6 +24,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<TrackPlay> TrackPlays { get; set; }
     public DbSet<UserSetting> UserSettings => Set<UserSetting>();
     public DbSet<UserSocialLink> UserSocialLinks => Set<UserSocialLink>();
+    public DbSet<DedicationCapsule> DedicationCapsules => Set<DedicationCapsule>();
     public DbSet<Dedication> Dedications => Set<Dedication>();
     public DbSet<DedicationReport> DedicationReports => Set<DedicationReport>();
     public DbSet<TakedownReport> TakedownReports => Set<TakedownReport>();
@@ -382,6 +383,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .WithMany()
                 .HasForeignKey(d => d.FromUserId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<DedicationCapsule>(entity =>
+        {
+            entity.HasOne(c => c.Owner).WithMany().HasForeignKey(c => c.OwnerId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(c => new { c.OwnerId, c.UnlockOnManila, c.Id });
         });
 
         builder.Entity<DedicationReport>(e =>

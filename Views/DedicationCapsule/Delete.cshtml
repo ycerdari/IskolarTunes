@@ -1,0 +1,13 @@
+@model IskolarTunes.ViewModels.CapsuleSummary
+@{
+    ViewData["Title"] = "Delete Musical Time Capsule";
+}
+<link rel="stylesheet" href="~/css/dedication-capsule.css" asp-append-version="true" />
+<section class="tc-card tc-form-wrap">
+    <h1>Delete capsule?</h1>
+    <p>Delete “@Model.Label” and its letter permanently? This will not delete the original song.</p>
+    <form asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post" class="tc-actions">
+        <a class="tc-button" asp-action="Index" data-nav="true">Keep capsule</a>
+        <button type="submit" class="tc-button tc-primary">Permanently delete</button>
+    </form>
+</section>
