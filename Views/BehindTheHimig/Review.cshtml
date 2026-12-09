@@ -1,0 +1,29 @@
+@model IReadOnlyList<SongStoryChapter>
+@{ ViewData["Title"] = "Song story review"; var approved = ViewData["Approved"] is true; var page = ViewData["Page"] is int p ? p : 1; }
+<section class="it-story-page">
+    <a class="it-link" data-nav="true" asp-action="Index">← All song stories</a>
+    <header class="it-story-hero"><p class="it-story-kicker">ADMIN · BEHIND THE HIMIG</p><h1>Review song stories</h1><p>Only approve appropriate original commentary. Reject or remove stories containing private information, copied lyrics, or inappropriate content.</p></header>
+    @if (TempData["StoryError"] is string error) { <p class="alert alert-danger" role="alert">@error</p> }
+    <nav class="it-story-actions" aria-label="Review filter">
+        <a class="it-pill it-pill-ghost" data-nav="true" asp-action="Review" asp-route-approved="false" aria-current="@(!approved ? "page" : null)">Pending</a>
+        <a class="it-pill it-pill-ghost" data-nav="true" asp-action="Review" asp-route-approved="true" aria-current="@(approved ? "page" : null)">Approved</a>
+    </nav>
+    @if (Model.Count == 0) { <p class="it-story-panel">No chapters on this page.</p> }
+    @foreach (var chapter in Model)
+    {
+        <article class="it-story-panel">
+            <p class="it-story-time">@chapter.Track.Title · @chapter.Track.Uploader?.ArtistProfile?.StageName · @SongStoryRules.FormatTimestamp(chapter.StartSeconds)</p>
+            <h3>@chapter.Title</h3>
+            <p class="it-story-body">@chapter.Body</p>
+            <form method="post" asp-action="Decide" asp-route-id="@chapter.Id" class="it-story-actions">
+                @if (!approved) { <button class="it-pill" type="submit" name="approve" value="true">Approve</button> }
+                <button class="btn btn-outline-danger" type="submit" name="approve" value="false">@(approved ? "Remove from public stories" : "Reject")</button>
+            </form>
+        </article>
+    }
+    <nav class="it-story-actions" aria-label="Review pages">
+        @if (page > 1) { <a data-nav="true" asp-action="Review" asp-route-approved="@approved" asp-route-pageNumber="@(page - 1)">Previous</a> }
+        <span>Page @(page)</span>
+        @if (ViewData["HasMore"] is true) { <a data-nav="true" asp-action="Review" asp-route-approved="@approved" asp-route-pageNumber="@(page + 1)">Next</a> }
+    </nav>
+</section>

@@ -74,6 +74,10 @@ else
                         }
                     </form>
                     <a class="it-studio-text-link" asp-controller="Studio" asp-action="Edit" asp-route-id="@track.Id">Edit</a>
+                    @if (!pending)
+                    {
+                        <a class="it-studio-text-link" asp-controller="BehindTheHimig" asp-action="Manage" asp-route-id="@track.Id">Manage song stories</a>
+                    }
                     <form asp-controller="Studio" asp-action="Delete" method="post" data-delete-confirm="Delete @track.Title? This cannot be undone.">
                         <input type="hidden" name="id" value="@track.Id" />
                         <button class="it-studio-delete" type="submit" aria-label="Delete @track.Title">Delete</button>

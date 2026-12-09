@@ -544,6 +544,14 @@
     }
 
     // ===== Display =====
+    function playbackPosition() {
+        var track = state.queue[state.index];
+        return {
+            trackId: track && audio._id === track.id && audio.getAttribute('src') ? track.id : null,
+            seconds: hasDuration() ? Math.max(0, Math.min(audio.duration, audio.currentTime || 0)) : 0
+        };
+    }
+
     function updateProgress() {
         var duration = hasDuration() ? audio.duration : 0;
         var currentTime = seeking && seekPreviewTime !== null
@@ -558,6 +566,7 @@
         }
         setText('itTime', fmt(currentTime));
         setText('itDur', fmt(duration));
+        window.dispatchEvent(new CustomEvent('player:progress', { detail: playbackPosition() }));
     }
 
     function seekToValue(value) {
@@ -1103,7 +1112,8 @@
         previous: prev,
         getState: function () { return JSON.parse(JSON.stringify(state)); },
         isPlaying: function () { return playing; },
-        getCurrentTrack: function () { return state.queue[state.index] || null; }
+        getCurrentTrack: function () { return state.queue[state.index] || null; },
+        getPlaybackPosition: playbackPosition
     };
 
     updateProgress();

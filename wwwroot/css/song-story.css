@@ -1,0 +1,23 @@
+.it-story-page { display:grid; gap:1.2rem; max-width:1060px; margin-inline:auto; padding-block:1rem 2rem; color:var(--it-tx); }
+.it-story-hero { padding:clamp(1.2rem,4vw,2.8rem); border:1px solid var(--it-hero-ln); background:var(--it-hero-bg); color:var(--it-hero-tx); border-radius:var(--it-r-sm); }
+.it-story-hero h1 { font:800 clamp(2.3rem,6vw,4rem)/1 var(--it-font-display); margin-block:.5rem .8rem; overflow-wrap:anywhere; }
+.it-story-hero .it-story-kicker { color:var(--it-gold); }
+.it-story-hero .it-pill { background:var(--it-gold); color:var(--it-gold-ink); }
+.it-story-kicker,.it-story-time { color:var(--it-ac); font-size:.85rem; font-weight:700; letter-spacing:.05em; }
+.it-story-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:1rem; }
+.it-story-panel { background:var(--it-sf); border:1px solid var(--it-ln); border-radius:var(--it-r-sm); padding:1.2rem; min-width:0; overflow-wrap:anywhere; }
+.it-story-panel h3 { font-size:1.2rem; }
+.it-story-cover { display:block; width:100%; aspect-ratio:1; max-height:240px; object-fit:cover; border-radius:var(--it-r-xs); margin-bottom:.9rem; }
+.it-story-placeholder { display:grid; place-items:center; background:var(--it-hero-bg); color:var(--it-gold); font-size:3rem; }
+.it-story-muted,.it-story-form small { color:var(--it-mu); }
+.it-story-actions { display:flex; gap:.75rem; flex-wrap:wrap; align-items:center; }
+.it-story-form { display:grid; gap:.6rem; max-width:700px; }
+.it-story-form label { font-weight:600; }
+.it-story-form .it-pill { justify-self:start; }
+.it-story-page :is(button,.it-pill,summary) { min-height:44px; }
+.it-story-page summary { cursor:pointer; padding:.5rem 0; }
+.it-story-timeline { list-style:none; border-inline-start:2px solid var(--it-ln); padding-inline-start:1rem; display:grid; gap:.9rem; margin:0; }
+.it-story-chapter[aria-current="step"] { outline:2px solid var(--it-ac); background:var(--it-hl); }
+.it-story-current { color:var(--it-ac); margin-inline-start:.5rem; }
+.it-story-body { white-space:pre-wrap; overflow-wrap:anywhere; }
+.it-story-now { font-weight:600; color:var(--it-ac); margin:0; }

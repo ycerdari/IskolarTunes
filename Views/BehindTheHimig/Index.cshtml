@@ -1,0 +1,34 @@
+@model IReadOnlyList<Track>
+@{ ViewData["Title"] = "Behind the Himig"; }
+<section class="it-story-page">
+    <header class="it-story-hero">
+        <p class="it-story-kicker">ISKOLARTUNES · BIYAHE / STOP 10</p>
+        <h1>Behind the Himig.</h1>
+        <p>Every song has a story. Hear the music and discover the moments that inspired it.</p>
+        <div class="it-story-actions">
+            @if (User.IsInRole(RoleNames.Artist)) { <a class="it-pill" asp-controller="Studio" asp-action="Tracks">Manage my song stories in Studio</a> }
+            @if (User.IsInRole(RoleNames.Admin)) { <a class="it-pill" data-nav="true" asp-action="Review">Review song stories</a> }
+        </div>
+    </header>
+    <h2>Stories from our artists</h2>
+    @if (Model.Count == 0)
+    {
+        <p class="it-story-panel">No published song stories yet. Check back when artists have shared their stories.</p>
+    }
+    <div class="it-story-grid">
+        @foreach (var track in Model)
+        {
+            <article class="it-story-panel">
+                @if (!string.IsNullOrWhiteSpace(track.CoverImagePath))
+                {
+                    <img class="it-story-cover" src="@Url.Action("Cover", "Media", new { id = track.Id })" alt="" loading="lazy" />
+                }
+                else { <div class="it-story-cover it-story-placeholder" aria-hidden="true">♪</div> }
+                <p class="it-story-kicker">ARTIST STORY · @track.College</p>
+                <h3>@track.Title</h3>
+                <p>@track.Uploader?.ArtistProfile?.StageName</p>
+                <a class="it-pill" data-nav="true" asp-action="Details" asp-route-id="@track.Id">Explore song story</a>
+            </article>
+        }
+    </div>
+</section>

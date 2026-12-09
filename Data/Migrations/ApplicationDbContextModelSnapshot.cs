@@ -13,7 +13,7 @@ namespace IskolarTunes.Data.Migrations;
 [DbContext(typeof(ApplicationDbContext))]
 partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261208132003_AddIskoSessions";
+    public override string LastMigrationId => "20261208133532_AddSongStorytelling";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -820,6 +820,47 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("SessionAuditions");
             });
 
+        modelBuilder.Entity("IskolarTunes.Models.SongStoryChapter", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<int>("StartSeconds")
+                    .HasColumnType("int");
+
+                b.Property<int>("Status")
+                    .HasColumnType("int");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)");
+
+                b.Property<int>("TrackId")
+                    .HasColumnType("int");
+
+                b.Property<byte[]>("Version")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TrackId", "StartSeconds")
+                    .IsUnique();
+
+                b.ToTable("SongStoryChapters");
+            });
+
         modelBuilder.Entity("IskolarTunes.Models.TakedownReport", b =>
             {
                 var id = b.Property<int>("Id")
@@ -1519,6 +1560,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Artist");
 
                 b.Navigation("Session");
+            });
+
+        modelBuilder.Entity("IskolarTunes.Models.SongStoryChapter", b =>
+            {
+                b.HasOne("IskolarTunes.Models.Track", "Track")
+                    .WithMany()
+                    .HasForeignKey("TrackId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Track");
             });
 
         modelBuilder.Entity("IskolarTunes.Models.TakedownReport", b =>
