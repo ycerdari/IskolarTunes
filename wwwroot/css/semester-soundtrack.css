@@ -1,0 +1,43 @@
+/* Biyahe Print: activity-based listening, scoped to the semester feature. */
+.ss-hero { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:clamp(20px,5vw,48px); background:var(--it-hero-bg); color:var(--it-hero-tx); border:1px solid var(--it-rule); border-radius:var(--it-r-sm); }
+.ss-hero h1 { font:800 clamp(2.3rem,6vw,4.7rem)/.95 var(--it-font-display); text-transform:uppercase; margin:12px 0; overflow-wrap:anywhere; }
+.ss-hero>div:first-child { min-width:0; }
+.ss-hero p:not(.ss-kicker) { max-width:48ch; color:var(--it-hero-mu); margin:0 0 20px; }
+.ss-kicker,.ss-ticket { font:700 .75rem/1.4 var(--it-font-body); letter-spacing:.08em; text-transform:uppercase; }
+.ss-hero .ss-kicker { color:var(--it-gold); margin:0; }
+.ss-ticket { display:inline-block; border:1px solid var(--it-hero-ln); padding:8px 10px; }
+.ss-record { flex:0 0 auto; width:clamp(80px,21vw,200px); aspect-ratio:1; display:grid; place-items:center; border-radius:50%; border:2px solid var(--it-gold); background:repeating-radial-gradient(circle,#201316 0 5px,#39272b 6px 7px); }
+.ss-record span { display:grid; place-items:center; width:38%; aspect-ratio:1; border-radius:50%; background:var(--it-gold); color:var(--it-gold-ink); font:800 clamp(1.2rem,3vw,2.6rem)/1 var(--it-font-display); }
+.ss-panel { margin-top:20px; padding:clamp(16px,3vw,24px); background:var(--it-sf); color:var(--it-tx); border:1px solid var(--it-ln); border-radius:var(--it-r-sm); min-width:0; }
+.ss-panel h2 { font:700 clamp(1.6rem,3vw,2.4rem)/1.1 var(--it-font-display); margin:0 0 8px; }
+.ss-panel p { color:var(--it-mu); margin:0 0 14px; }
+.ss-fields { display:grid; grid-template-columns:2fr 1fr 1fr; gap:12px; }
+.ss-fields label { display:grid; gap:6px; min-width:0; font-weight:600; }
+.ss-fields select { width:100%; min-width:0; min-height:44px; padding:8px; border:1px solid var(--it-ln); border-radius:var(--it-r-xs); background:var(--it-bg); color:var(--it-tx); }
+.ss-check { display:flex; align-items:center; gap:10px; min-height:44px; margin:10px 0; color:var(--it-tx); }
+.ss-check input { flex:none; width:20px; height:20px; accent-color:var(--it-ac); }
+.ss-primary { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:9px 16px; border:1px solid var(--it-pb); border-radius:var(--it-r-xs); background:var(--it-pb); color:var(--it-pt); font-weight:700; }
+.ss-primary:hover { filter:brightness(.93); }
+.ss-primary:focus-visible,.ss-fields select:focus-visible,.ss-check input:focus-visible { outline:2px solid var(--it-ac); outline-offset:3px; }
+.ss-error { border-inline-start:3px solid var(--it-ac); padding:8px 12px; margin-top:12px!important; }
+.ss-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; border-top:2px solid var(--it-rule); padding-top:12px; }
+.ss-heading .ss-kicker { margin:0; color:var(--it-ac); }
+.ss-result-ticket { border-color:var(--it-ln); color:var(--it-tx); }
+.ss-budget { margin:18px 0; }
+.ss-budget>div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; }
+.ss-budget strong { color:var(--it-ac); font-size:1.25rem; }
+.ss-budget span { color:var(--it-mu); }
+.ss-budget progress { width:100%; height:12px; display:block; margin:8px 0; accent-color:var(--it-pb); }
+.ss-start { margin-bottom:12px; }
+.ss-tracks { list-style:none; padding:0; margin:0; }
+.ss-tracks li { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--it-ln); }
+.ss-tracks li:last-child { border-bottom:0; }
+.ss-tracks img,.ss-cover { flex:0 0 54px; width:54px; height:54px; object-fit:cover; border-radius:var(--it-r-xs); }
+.ss-cover { display:grid; place-items:center; background:var(--it-hero-bg); color:var(--it-gold); font-size:1.7rem; }
+.ss-track-name { flex:1; min-width:0; overflow-wrap:anywhere; }
+.ss-track-name small { display:block; color:var(--it-mu); font-size:.875rem; }
+.ss-play { flex:0 0 44px; width:44px; padding:0; }
+.ss-play.is-current,.ss-start.is-current { outline:2px solid var(--it-ac); outline-offset:2px; }
+.ss-note { color:var(--it-mu); font-size:.875rem; margin:16px 0; }
+@media(max-width:720px) { .ss-fields { grid-template-columns:1fr; } .ss-form .ss-primary { width:100%; } }
+@media(max-width:390px) { .ss-hero { gap:12px; } .ss-record { width:64px; } }
