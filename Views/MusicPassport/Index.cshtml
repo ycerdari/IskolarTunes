@@ -1,6 +1,13 @@
 @model IskolarTunes.ViewModels.MusicPassportViewModel
 @{
     ViewData["Title"] = "Isko Music Passport";
+    var stopCards = Model.Stops.Select(stop => new
+    {
+        Stop = stop,
+        CardClass = stop.Stamp.Earned ? "mp-card mp-earned" : "mp-card",
+        StampStatus = stop.Stamp.Earned ? "EXPLORED" : "NEXT STOP",
+        ProgressStatus = stop.Stamp.Earned ? "Stamp earned" : "Not yet explored"
+    }).ToList();
 }
 <link rel="stylesheet" href="~/css/music-passport.css" asp-append-version="true" />
 <section class="mp-hero" aria-labelledby="passportTitle">
@@ -25,31 +32,33 @@
 }
 <div class="mp-section-heading"><h2>Campus stops</h2><a data-nav="true" asp-controller="Home" asp-action="Index">Explore Discover</a></div>
 <div class="mp-grid">
-@foreach (var stop in Model.Stops)
+@foreach (var card in stopCards)
 {
-    var stamp = stop.Stamp;
-    <article class="mp-card @(stamp.Earned ? "mp-earned" : "")">
+    <article class="@card.CardClass">
         <div class="mp-card-top">
-            <div class="mp-stamp" aria-hidden="true"><span>PUP</span><strong>@stamp.College</strong><span>@(stamp.Earned ? "EXPLORED" : "NEXT STOP")</span></div>
-            <div><h3>@stamp.College</h3><p class="mp-state">@(stamp.Earned ? "Stamp earned" : "Not yet explored")</p><p>@stamp.TrackCount distinct tracks · @stamp.ArtistCount artists</p></div>
+            <div class="mp-stamp" aria-hidden="true"><span>PUP</span><strong>@card.Stop.Stamp.College</strong><span>@card.StampStatus</span></div>
+            <div><h3>@card.Stop.Stamp.College</h3><p class="mp-state">@card.ProgressStatus</p><p>@card.Stop.Stamp.TrackCount distinct tracks · @card.Stop.Stamp.ArtistCount artists</p></div>
         </div>
-        @if (stop.Suggestion is { } track)
+        @if (card.Stop.Suggestion != null)
         {
             <div class="mp-track">
-                @if (track.HasCover)
+                @if (card.Stop.Suggestion.HasCover)
                 {
-                    <img src="@Url.Action("Cover", "Media", new { id = track.Id })" alt="" width="52" height="52" loading="lazy" />
+                    <img src="@Url.Action("Cover", "Media", new { id = card.Stop.Suggestion.Id })" alt="" width="52" height="52" loading="lazy" />
                 }
-                else { <span class="mp-cover" aria-hidden="true">♪</span> }
-                <div class="mp-track-name"><strong>@track.Title</strong><span>@track.ArtistName</span></div>
-                <button type="button" class="mp-play" data-play="@track.Id" data-title="@track.Title" data-artist="@track.ArtistName" data-college="@track.College" data-duration="@track.DurationSeconds" data-genre="@track.Genre" data-has-cover="@(track.HasCover ? "true" : "false")" aria-label="Play @track.Title">▶</button>
+                else
+                {
+                    <span class="mp-cover" aria-hidden="true">♪</span>
+                }
+                <div class="mp-track-name"><strong>@card.Stop.Suggestion.Title</strong><span>@card.Stop.Suggestion.ArtistName</span></div>
+                <button type="button" class="mp-play" data-play="@card.Stop.Suggestion.Id" data-title="@card.Stop.Suggestion.Title" data-artist="@card.Stop.Suggestion.ArtistName" data-college="@card.Stop.Suggestion.College" data-duration="@card.Stop.Suggestion.DurationSeconds" data-genre="@card.Stop.Suggestion.Genre" data-has-cover="@(card.Stop.Suggestion.HasCover ? "true" : "false")" aria-label="Play @card.Stop.Suggestion.Title">▶</button>
             </div>
         }
         else
         {
             <p class="mp-empty">No eligible songs by other artists at this stop yet.</p>
         }
-        <a class="mp-link" data-nav="true" asp-controller="Home" asp-action="Index" asp-route-college="@stamp.College">Discover @stamp.College music <span aria-hidden="true">→</span></a>
+        <a class="mp-link" data-nav="true" asp-controller="Home" asp-action="Index" asp-route-college="@card.Stop.Stamp.College">Discover @card.Stop.Stamp.College music <span aria-hidden="true">→</span></a>
     </article>
 }
 </div>

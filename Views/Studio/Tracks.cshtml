@@ -3,6 +3,10 @@
 @{
     ViewData["Title"] = "My tracks";
     var pending = ViewData["DraftOnly"] is true;
+    var durationTexts = Model.ToDictionary(
+        track => track.Id,
+        track => ((int)TimeSpan.FromSeconds(track.DurationSeconds).TotalMinutes).ToString()
+            + ":" + TimeSpan.FromSeconds(track.DurationSeconds).Seconds.ToString("00"));
 }
 <header class="it-studio-page-head">
     <div>
@@ -37,8 +41,6 @@ else
     <div class="it-studio-track-list">
         @foreach (var track in Model)
         {
-            var duration = TimeSpan.FromSeconds(track.DurationSeconds);
-            var durationText = $"{(int)duration.TotalMinutes}:{duration.Seconds:00}";
             <article class="it-studio-card it-studio-track-row">
                 @if (!string.IsNullOrEmpty(track.CoverImagePath))
                 {
@@ -51,7 +53,7 @@ else
                 <div class="it-studio-track-info">
                     <h2>@track.Title</h2>
                     <p>@(track.Genre ?? "Genre not set") | @track.UploadedAt.ToString("MMM d, yyyy")</p>
-                    <p class="it-studio-audio-details">@(track.OriginalFileName ?? "Audio file") | @track.FileFormat | @durationText</p>
+                    <p class="it-studio-audio-details">@(track.OriginalFileName ?? "Audio file") | @track.FileFormat | @durationTexts[track.Id]</p>
                     <audio class="it-studio-saved-audio" controls preload="none" src="@Url.Action("Audio", "Media", new { id = track.Id })" aria-label="Play uploaded audio for @track.Title"></audio>
                     <span class="it-studio-visibility">@track.Visibility</span>
                     <div>

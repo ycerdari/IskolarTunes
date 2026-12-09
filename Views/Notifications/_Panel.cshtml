@@ -33,7 +33,10 @@
             {
                 <li class="it-notification-item" data-notification-id="@item.Id">
                     <button type="button" class="it-notification-open" data-notification-action="open">
-                        @if (!string.IsNullOrWhiteSpace(item.ActorName)) { <strong>@item.ActorName</strong> }
+                        @if (!string.IsNullOrWhiteSpace(item.ActorName))
+                        {
+                            <strong>@item.ActorName</strong>
+                        }
                         <span>@item.Text</span>
                     </button>
                     <time datetime="@(DateTime.SpecifyKind(item.CreatedAt, DateTimeKind.Utc).ToString("O"))"
@@ -60,9 +63,15 @@
     @if (Model.Page > 1 || Model.HasNextPage)
     {
         <nav class="it-notification-pages" aria-label="Notification pages">
-            @if (Model.Page > 1) { <a data-notification-list href="@PageUrl(Model.Tab, Model.Page - 1)">Previous</a> }
+            @if (Model.Page > 1)
+            {
+                <a data-notification-list href="@PageUrl(Model.Tab, Model.Page - 1)">Previous</a>
+            }
             <span>Page @Model.Page</span>
-            @if (Model.HasNextPage) { <a data-notification-list href="@PageUrl(Model.Tab, Model.Page + 1)">Next</a> }
+            @if (Model.HasNextPage)
+            {
+                <a data-notification-list href="@PageUrl(Model.Tab, Model.Page + 1)">Next</a>
+            }
         </nav>
     }
     <footer><a asp-controller="Settings" asp-action="Index" asp-fragment="notifications">Notification settings</a></footer>

@@ -22,8 +22,16 @@ else
     {
         <article class="tc-card">
             <div class="tc-stamp @(capsule.IsUnlocked ? "tc-ready" : "")">
-                @if (capsule.IsUnlocked) { <span aria-hidden="true">&#10003;</span><span>READY TO OPEN</span> }
-                else { <span aria-hidden="true">&#9671;</span><span>SEALED</span> }
+                @if (capsule.IsUnlocked)
+                {
+                    <span aria-hidden="true">&#10003;</span>
+                    <span>READY TO OPEN</span>
+                }
+                else
+                {
+                    <span aria-hidden="true">&#9671;</span>
+                    <span>SEALED</span>
+                }
             </div>
             <h3>@capsule.Label</h3>
             <p>Unlock date: <time datetime="@capsule.UnlockOnManila.ToString("yyyy-MM-dd")">@capsule.UnlockOnManila.ToString("MMMM d, yyyy")</time></p>
@@ -32,7 +40,10 @@ else
                 {
                     <a class="tc-button tc-primary" asp-action="Open" asp-route-id="@capsule.Id" data-nav="true">Open letter</a>
                 }
-                else { <span class="tc-note">Available in the future</span> }
+                else
+                {
+                    <span class="tc-note">Available in the future</span>
+                }
                 <a class="tc-button" asp-action="Delete" asp-route-id="@capsule.Id" data-nav="true">Delete</a>
             </div>
         </article>

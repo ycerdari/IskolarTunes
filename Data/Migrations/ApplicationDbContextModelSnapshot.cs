@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208124441_AddDedicationCapsule";
+    public override string LastMigrationId => "20261208125415_AddArtistCollaborations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -241,6 +241,83 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ManilaDay");
 
                 b.ToTable("CampusPulseVotes");
+            });
+
+        modelBuilder.Entity("IskolarTunes.Models.CollaborationApplication", b =>
+            {
+                b.Property<int>("RequestId")
+                    .HasColumnType("int");
+
+                b.Property<string>("ApplicantId")
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("Status")
+                    .HasColumnType("int");
+
+                b.Property<byte[]>("Version")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.HasKey("RequestId", "ApplicantId");
+
+                b.HasIndex("ApplicantId");
+
+                b.ToTable("CollaborationApplications");
+            });
+
+        modelBuilder.Entity("IskolarTunes.Models.CollaborationRequest", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Genre")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)");
+
+                b.Property<string>("OwnerId")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("ProjectType")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)");
+
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)");
+
+                b.Property<int>("Status")
+                    .HasColumnType("int");
+
+                b.Property<byte[]>("Version")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OwnerId");
+
+                b.HasIndex("Status", "CreatedAt");
+
+                b.ToTable("CollaborationRequests");
             });
 
         modelBuilder.Entity("IskolarTunes.Models.Dedication", b =>
@@ -1127,6 +1204,36 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("User");
             });
 
+        modelBuilder.Entity("IskolarTunes.Models.CollaborationApplication", b =>
+            {
+                b.HasOne("IskolarTunes.Models.ApplicationUser", "Applicant")
+                    .WithMany()
+                    .HasForeignKey("ApplicantId")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired();
+
+                b.HasOne("IskolarTunes.Models.CollaborationRequest", "Request")
+                    .WithMany("Applications")
+                    .HasForeignKey("RequestId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Applicant");
+
+                b.Navigation("Request");
+            });
+
+        modelBuilder.Entity("IskolarTunes.Models.CollaborationRequest", b =>
+            {
+                b.HasOne("IskolarTunes.Models.ApplicationUser", "Owner")
+                    .WithMany()
+                    .HasForeignKey("OwnerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Owner");
+            });
+
         modelBuilder.Entity("IskolarTunes.Models.Dedication", b =>
             {
                 b.HasOne("IskolarTunes.Models.ApplicationUser", "FromUser")
@@ -1495,6 +1602,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("ArtistProfile");
 
                 b.Navigation("SocialLinks");
+            });
+
+        modelBuilder.Entity("IskolarTunes.Models.CollaborationRequest", b =>
+            {
+                b.Navigation("Applications");
             });
 
         modelBuilder.Entity("IskolarTunes.Models.Folder", b =>

@@ -17,10 +17,16 @@
         <label asp-for="Input.TrackId">Your song</label>
         <select asp-for="Input.TrackId" required>
             <option value="">Choose a song</option>
-            @foreach (var track in Model.Tracks) { <option value="@track.Id">@track.Title — @track.ArtistName</option> }
+            @foreach (var track in Model.Tracks)
+            {
+                <option value="@track.Id">@track.Title — @track.ArtistName</option>
+            }
         </select>
         <span asp-validation-for="Input.TrackId" class="text-danger"></span>
-        @if (Model.Tracks.Count == 0) { <p class="tc-note">No eligible songs found. Try a different search.</p> }
+        @if (Model.Tracks.Count == 0)
+        {
+            <p class="tc-note">No eligible songs found. Try a different search.</p>
+        }
         <label asp-for="Input.Label">Capsule label</label>
         <input asp-for="Input.Label" maxlength="80" placeholder="For graduation day" required />
         <span asp-validation-for="Input.Label" class="text-danger"></span>

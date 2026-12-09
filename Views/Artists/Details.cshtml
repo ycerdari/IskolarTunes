@@ -43,8 +43,9 @@
                 <div><dt>Monthly listeners</dt><dd>@Model.MonthlyListeners.ToString("N0")</dd></div>
             </dl>
             <div class="it-hero-actions">
-                @if (Model.Popular.FirstOrDefault() is { } first)
+                @if (Model.Popular.Count > 0)
                 {
+                    var first = Model.Popular[0];
                     <button class="it-pill" type="button" data-play="@first.Id" data-title="@first.Title"
                             data-artist="@Model.Name" data-genre="@first.Genre" data-college="@first.College"
                             data-duration="@first.DurationSeconds" data-has-cover="@first.HasCover.ToString().ToLowerInvariant()" data-context-ids="@contextIds">Play</button>
@@ -158,7 +159,10 @@
                     data-has-cover="@track.HasCover.ToString().ToLowerInvariant()" data-context-ids="@contextIds">
                 <span class="it-rank">@(p2 + 1)</span>
                 <span class="it-row-text"><span class="it-row-title">@track.Title</span></span>
-                @if (showPlays) { <span class="it-row-meta">@track.PlayCount @Plural(track.PlayCount, "play", "plays")</span> }
+                @if (showPlays)
+                {
+                    <span class="it-row-meta">@track.PlayCount @Plural(track.PlayCount, "play", "plays")</span>
+                }
             </button>
         }
         </div>
@@ -234,5 +238,5 @@
 </div>
 
 @section Scripts {
-    <script src="~/js/follows.js" asp-append-version="true"></script>
+    <script src="~/js/follows.js" asp-append-version="@true"></script>
 }

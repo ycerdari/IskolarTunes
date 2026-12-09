@@ -205,7 +205,11 @@
                     var searchText = (definition.Label + " " + definition.Description).ToLowerInvariant();
                     var isOn = value == "1";
                     <div class="st-row@(isComingSoon ? " soon" : "")" data-search="@searchText">
-                        <div class="st-row-text"><div class="st-row-title">@definition.Label@if (isComingSoon) { <span class="st-badge">Coming soon</span> }</div><div class="st-row-desc">@definition.Description</div></div>
+                        <div class="st-row-text"><div class="st-row-title">@definition.Label @if (isComingSoon)
+                        {
+                            <span class="st-badge">Coming soon</span>
+                        }
+                        </div><div class="st-row-desc">@definition.Description</div></div>
                         <div class="st-ctl">
                             @if (definition.Kind == SettingKind.Toggle)
                             {

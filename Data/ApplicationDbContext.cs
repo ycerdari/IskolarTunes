@@ -36,9 +36,27 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<AdminAccountTransfer> AdminAccountTransfers => Set<AdminAccountTransfer>();
 
+    public DbSet<CollaborationRequest> CollaborationRequests => Set<CollaborationRequest>();
+    public DbSet<CollaborationApplication> CollaborationApplications => Set<CollaborationApplication>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<CollaborationRequest>(entity =>
+        {
+            entity.HasOne(request => request.Owner).WithMany().HasForeignKey(request => request.OwnerId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(request => new { request.Status, request.CreatedAt });
+        });
+        builder.Entity<CollaborationApplication>(entity =>
+        {
+            entity.HasKey(application => new { application.RequestId, application.ApplicantId });
+            entity.HasOne(application => application.Request).WithMany(request => request.Applications)
+                .HasForeignKey(application => application.RequestId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(application => application.Applicant).WithMany().HasForeignKey(application => application.ApplicantId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
 
         builder.Entity<IdentityUserLogin<string>>(entity =>
         {

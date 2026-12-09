@@ -308,6 +308,13 @@ public class ProfileService
             .Select(profile => new { profile.StageName, profile.Status, profile.IsVerified })
             .SingleOrDefaultAsync();
 
+        var collaborationRequests = await _db.CollaborationRequests.AsNoTracking()
+            .Where(r => r.OwnerId == userId)
+            .Select(r => new { r.Id, r.Role, r.Genre, r.ProjectType, r.Status, r.CreatedAt }).ToListAsync();
+        var collaborationApplications = await _db.CollaborationApplications.AsNoTracking()
+            .Where(a => a.ApplicantId == userId)
+            .Select(a => new { a.RequestId, a.Status, a.CreatedAt }).ToListAsync();
+
         return new
         {
             exportedAt = DateTime.UtcNow,
@@ -328,7 +335,9 @@ public class ProfileService
             socialLinks = u.SocialLinks.OrderBy(l => l.Id)
                 .Select(l => new { platform = l.Platform.ToString(), l.Label, l.Value, l.IsPublic }),
             settings,
-            tracks
+            tracks,
+            collaborationRequests,
+            collaborationApplications
         };
     }
 }

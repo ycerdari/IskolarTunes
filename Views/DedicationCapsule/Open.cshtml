@@ -11,11 +11,20 @@
     <div class="tc-song">
         @if (Model.Track is { } track)
         {
-            @if (track.HasCover) { <img src="@Url.Action("Cover", "Media", new { id = track.Id })" alt="" width="64" height="64" /> }
-            else { <span class="tc-cover" aria-hidden="true">♪</span> }
+            @if (track.HasCover)
+            {
+                <img src="@Url.Action("Cover", "Media", new { id = track.Id })" alt="" width="64" height="64" />
+            }
+            else
+            {
+                <span class="tc-cover" aria-hidden="true">♪</span>
+            }
             <div><strong>@track.Title</strong><p>@track.ArtistName</p></div>
             <button type="button" class="tc-button tc-primary" data-play="@track.Id" data-title="@track.Title" data-artist="@track.ArtistName" data-college="@track.College" data-duration="@track.DurationSeconds" data-genre="@track.Genre" data-has-cover="@(track.HasCover ? "true" : "false")" aria-label="Play @track.Title">▶ Play</button>
         }
-        else { <p>The original song is no longer available, but your letter is still here.</p> }
+        else
+        {
+            <p>The original song is no longer available, but your letter is still here.</p>
+        }
     </div>
 </article>

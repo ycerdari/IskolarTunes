@@ -37,15 +37,15 @@
         <div class="st-row-desc">
             @if (!Model.TwoFactorEnabled)
             {
-                <text>Add a second step when you log in, using an authenticator app.</text>
+                <span>Add a second step when you log in, using an authenticator app.</span>
             }
             else if (Model.RecoveryCodesLeft <= 3)
             {
-                <text>You have @Model.RecoveryCodesLeft recovery codes left. Generate new ones soon.</text>
+                <span>You have @Model.RecoveryCodesLeft recovery codes left. Generate new ones soon.</span>
             }
             else
             {
-                <text>You have @Model.RecoveryCodesLeft recovery codes left.</text>
+                <span>You have @Model.RecoveryCodesLeft recovery codes left.</span>
             }
         </div>
     </div>

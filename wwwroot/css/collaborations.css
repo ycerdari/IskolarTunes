@@ -1,0 +1,21 @@
+.it-collab { min-width: 0; }
+.it-collab-hero { background: var(--it-hero-bg); color: var(--it-hero-tx); padding: clamp(1.25rem, 4vw, 3rem); border-bottom: 5px solid var(--it-gold); border-radius: var(--it-r-sm); }
+.it-collab-hero h1 { font-family: var(--it-font-display); font-size: clamp(2.5rem, 6vw, 4.5rem); text-transform: uppercase; color: var(--it-hero-tx); margin: .25rem 0; }
+.it-collab .it-collab-hero p { color: var(--it-hero-mu); max-width: 65ch; margin-bottom: .5rem; }
+.it-collab-kicker { font-size: .75rem; font-weight: 700; letter-spacing: .11em; color: var(--it-ac); }
+.it-collab-hero .it-collab-kicker { color: var(--it-gold); }
+.it-collab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 1rem; }
+.it-collab-ticket { background: var(--it-sf); border: 1px solid var(--it-ln); border-top: 3px solid var(--it-ac); padding: 1rem; margin-block: .75rem; min-width: 0; overflow-wrap: anywhere; }
+.it-collab-ticket h3 { font-family: var(--it-font-display); font-size: 1.55rem; margin: .25rem 0; }
+.it-collab-ticket h4 { font-size: 1rem; margin-top: 1rem; }
+.it-collab-ticket p { color: var(--it-mu); margin-bottom: .65rem; }
+.it-collab-form, .it-collab-line { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+.it-collab-form label { flex: 1 1 180px; font-size: .875rem; font-weight: 600; }
+.it-collab-form select { margin-top: .3rem; min-height: 44px; background-color: var(--it-sf); color: var(--it-tx); border-color: var(--it-ln); }
+.it-collab-primary, .it-collab-secondary { min-height: 44px; padding: .5rem .9rem; border-radius: var(--it-r-xs); font-weight: 600; }
+.it-collab-primary { background: var(--it-pb); color: var(--it-pt); border: 1px solid var(--it-pb); }
+.it-collab-secondary { background: var(--it-sf); color: var(--it-tx); border: 1px solid var(--it-ln); }
+.it-collab button:focus-visible, .it-collab a:focus-visible { outline: 2px solid var(--it-ac); outline-offset: 3px; }
+.it-collab-state { border: 1px solid var(--it-ln); background: var(--it-hl); color: var(--it-tx); padding: .25rem .5rem; font-size: .8rem; display: inline-block; width: fit-content; }
+.it-collab-app { border-top: 1px solid var(--it-ln); padding: .75rem 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.it-collab-notice, .it-collab-empty { padding: 1rem; background: var(--it-hl); color: var(--it-tx); border-left: 3px solid var(--it-ac); }
