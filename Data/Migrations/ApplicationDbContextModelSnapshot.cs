@@ -13,10 +13,7 @@ namespace IskolarTunes.Data.Migrations;
 [DbContext(typeof(ApplicationDbContext))]
 partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 {
-    // If you encounter a merge conflict in the line below, it means you need to
-    // discard one of the migration branches and recreate its migrations on top of
-    // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208125415_AddArtistCollaborations";
+    public override string LastMigrationId => "20261208132003_AddIskoSessions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -563,6 +560,49 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Genres");
             });
 
+        modelBuilder.Entity("IskolarTunes.Models.IskoSession", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateOnly>("ApplyUntil")
+                    .HasColumnType("date");
+
+                b.Property<bool>("Closed")
+                    .HasColumnType("bit");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateOnly>("EventDay")
+                    .HasColumnType("date");
+
+                b.Property<string>("EventType")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<byte[]>("Version")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Closed", "ApplyUntil");
+
+                b.ToTable("IskoSessions");
+            });
+
         modelBuilder.Entity("IskolarTunes.Models.LibrarySavedArtist", b =>
             {
                 b.Property<string>("UserId")
@@ -748,6 +788,36 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("OwnerId");
 
                 b.ToTable("Releases");
+            });
+
+        modelBuilder.Entity("IskolarTunes.Models.SessionAudition", b =>
+            {
+                b.Property<int>("SessionId")
+                    .HasColumnType("int");
+
+                b.Property<string>("ArtistId")
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("Status")
+                    .HasColumnType("int");
+
+                b.Property<int>("TrackId")
+                    .HasColumnType("int");
+
+                b.Property<byte[]>("Version")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.HasKey("SessionId", "ArtistId");
+
+                b.HasIndex("ArtistId");
+
+                b.ToTable("SessionAuditions");
             });
 
         modelBuilder.Entity("IskolarTunes.Models.TakedownReport", b =>
@@ -1430,6 +1500,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Owner");
+            });
+
+        modelBuilder.Entity("IskolarTunes.Models.SessionAudition", b =>
+            {
+                b.HasOne("IskolarTunes.Models.ApplicationUser", "Artist")
+                    .WithMany()
+                    .HasForeignKey("ArtistId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("IskolarTunes.Models.IskoSession", "Session")
+                    .WithMany()
+                    .HasForeignKey("SessionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Artist");
+
+                b.Navigation("Session");
             });
 
         modelBuilder.Entity("IskolarTunes.Models.TakedownReport", b =>

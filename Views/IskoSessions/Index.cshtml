@@ -1,0 +1,154 @@
+@model IskolarTunes.ViewModels.IskoSessionsViewModel
+@{
+    ViewData["Title"] = "Isko Sessions";
+    var applied = Model.Mine.Select(a => a.SessionId).ToHashSet();
+    var minDay = Model.Today.ToString("yyyy-MM-dd");
+    var maxDay = Model.Today.AddDays(366).ToString("yyyy-MM-dd");
+}
+<link rel="stylesheet" href="~/css/isko-sessions.css" asp-append-version="true" />
+<div class="it-sessions">
+    <header class="it-sessions-hero">
+        <div><p>ISKOLARTUNES · BIYAHE / STOP 09</p><h1>Isko Sessions.</h1><p>From campus recordings to the university stage.</p></div>
+        <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="2"/><rect x="42" y="20" width="16" height="40" rx="8" fill="currentColor"/><path d="M34 48v4a16 16 0 0 0 32 0v-4M50 68v13M38 81h24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+    </header>
+    @if (TempData["SessionNotice"] is string notice)
+    {
+        <p class="it-sessions-notice" role="status">@notice</p>
+    }
+    <section aria-labelledby="sessions-board">
+        <h2 id="sessions-board">Campus performance opportunities</h2>
+        <p class="it-sessions-muted">Administrator-published campus calls. Applications are reviewed using your existing original music. All dates use Philippine time.</p>
+        <form method="get" asp-action="Index" data-nav="true" class="it-sessions-form it-sessions-filter">
+            <label for="sessionFilter">Event category</label>
+            <select id="sessionFilter" name="eventType">
+                <option value="">All categories</option>
+                @foreach (var type in IskoSessionRules.EventTypes)
+                {
+                    <option value="@type" selected="@(Model.EventType == type)">@type</option>
+                }
+            </select>
+            <button type="submit">Filter</button>
+        </form>
+        @if (Model.Events.Count == 0)
+        {
+            <p class="it-sessions-card">No open campus opportunities match your selection yet.</p>
+        }
+        <div class="it-sessions-grid">
+        @foreach (var item in Model.Events)
+        {
+            <article class="it-sessions-card">
+                <p class="it-sessions-kicker">OPEN CALL · @item.EventType</p>
+                <h3>@item.Title</h3>
+                <dl><dt>Event day</dt><dd>@item.EventDay.ToString("MMM d, yyyy")</dd><dt>Apply through</dt><dd>@item.ApplyUntil.ToString("MMM d, yyyy")</dd></dl>
+                @if (applied.Contains(item.Id))
+                {
+                    <p>You've already responded. See My auditions below.</p>
+                }
+                else if (Model.IsArtist && Model.MyTracks.Count > 0)
+                {
+                    <form method="post" asp-action="Apply" class="it-sessions-form">
+                        <input type="hidden" name="id" value="@item.Id" />
+                        <label for="session-track-@item.Id">Your audition track</label>
+                        <select id="session-track-@item.Id" name="trackId" required>
+                            <option value="">Choose one of your public tracks</option>
+                            @foreach (var track in Model.MyTracks)
+                            {
+                                <option value="@track.Id">@track.Title</option>
+                            }
+                        </select>
+                        <button type="submit">Submit audition</button>
+                    </form>
+                }
+                else if (Model.IsArtist)
+                {
+                    <p>Publish an eligible original track in Artist Studio to apply.</p>
+                }
+                else
+                {
+                    <p>Approved artist accounts can audition.</p>
+                }
+            </article>
+        }
+        </div>
+    </section>
+    @if (Model.IsArtist || Model.Mine.Count > 0)
+    {
+        <section aria-labelledby="sessions-mine">
+            <h2 id="sessions-mine">My auditions</h2>
+            @if (Model.Mine.Count == 0) { <p class="it-sessions-muted">Your submitted auditions will appear here.</p> }
+            @foreach (var a in Model.Mine)
+            {
+                <article class="it-sessions-card it-sessions-row">
+                    <div><h3>@a.Session.Title</h3><p>@a.Status · @a.Session.EventDay.ToString("MMM d, yyyy")</p>
+                        @if (a.Session.Closed) { <p class="it-sessions-muted">Opportunity closed by administrator.</p> }
+                        @if (Model.AuditionTracks.TryGetValue(a.TrackId, out var track) && track.UploaderId == a.ArtistId)
+                        { <a data-nav="true" asp-controller="Tracks" asp-action="Details" asp-route-id="@track.Id">@track.Title</a> }
+                        else { <p class="it-sessions-muted">Audition track no longer available.</p> }
+                    </div>
+                    @if (IskoSessionRules.CanWithdraw(a) && Model.Today <= a.Session.EventDay)
+                    {
+                        <form method="post" asp-action="Withdraw"><input type="hidden" name="id" value="@a.SessionId"/><button class="it-sessions-secondary" type="submit">Withdraw</button></form>
+                    }
+                </article>
+            }
+        </section>
+    }
+    @if (Model.IsAdmin)
+    {
+        <section aria-labelledby="sessions-admin">
+            <h2 id="sessions-admin">Manage campus opportunities</h2>
+            <form method="post" asp-action="Create" class="it-sessions-card it-sessions-form">
+                <label for="sessionTitle">Official event title</label>
+                <input id="sessionTitle" name="title" maxlength="100" required />
+                <label for="sessionType">Event category</label>
+                <select id="sessionType" name="eventType" required>
+                    @foreach (var type in IskoSessionRules.EventTypes) { <option value="@type">@type</option> }
+                </select>
+                <label for="sessionDeadline">Last application date (inclusive)</label>
+                <input id="sessionDeadline" type="date" name="applyUntil" min="@minDay" max="@maxDay" required />
+                <label for="sessionDay">Event date</label>
+                <input id="sessionDay" type="date" name="eventDay" min="@(Model.Today.AddDays(1).ToString("yyyy-MM-dd"))" max="@maxDay" required />
+                <p class="it-sessions-muted">Publish only verified university opportunities. Do not include personal contact details or meeting instructions.</p>
+                <button type="submit">Publish opportunity</button>
+            </form>
+            @foreach (var item in Model.ManagedEvents)
+            {
+                <article class="it-sessions-card it-sessions-row">
+                    <div><h3>@item.Title</h3><p>@(item.Closed ? "Closed" : IskoSessionRules.CanApply(item, Model.Today) ? "Accepting auditions" : "Applications ended") · @item.EventDay.ToString("MMM d, yyyy")</p></div>
+                    @if (!item.Closed)
+                    {
+                        <form method="post" asp-action="Close"><input type="hidden" name="id" value="@item.Id"/><button class="it-sessions-secondary" type="submit">Close opportunity</button></form>
+                    }
+                </article>
+            }
+        </section>
+        <section aria-labelledby="sessions-review">
+            <h2 id="sessions-review">Review auditions</h2>
+            @if (Model.Review.Count == 0) { <p class="it-sessions-muted">No auditions to review.</p> }
+            @foreach (var a in Model.Review)
+            {
+                var available = Model.AuditionTracks.TryGetValue(a.TrackId, out var track) && track.UploaderId == a.ArtistId;
+                <article class="it-sessions-card">
+                    <p class="it-sessions-kicker">@a.Session.Title · @a.Status</p>
+                    <h3>@(a.Artist.ArtistProfile?.StageName ?? "Student artist")</h3>
+                    @if (available && track != null)
+                    {
+                        <div class="it-sessions-row">
+                            <a asp-controller="Tracks" asp-action="Details" asp-route-id="@track.Id" data-nav="true">@track.Title</a>
+                            <button type="button" data-play="@track.Id" data-title="@track.Title" data-artist="@(a.Artist.ArtistProfile?.StageName ?? "Student artist")" data-college="@track.College" data-duration="@track.DurationSeconds" data-genre="@track.Genre" data-has-cover="@(!string.IsNullOrEmpty(track.CoverImagePath) ? "true" : "false")">Play audition</button>
+                        </div>
+                    }
+                    else { <p class="it-sessions-muted">Audition track is unavailable.</p> }
+                    @if (IskoSessionRules.CanReview(a.Session, a, Model.Today))
+                    {
+                        <form method="post" asp-action="Decide" class="it-sessions-row">
+                            <input type="hidden" name="id" value="@a.SessionId"/><input type="hidden" name="artistId" value="@a.ArtistId"/>
+                            @if (available) { <button type="submit" name="accept" value="true">Accept</button> }
+                            <button type="submit" name="accept" value="false" class="it-sessions-secondary">Decline</button>
+                        </form>
+                    }
+                </article>
+            }
+        </section>
+    }
+</div>

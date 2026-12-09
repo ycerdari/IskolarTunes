@@ -314,6 +314,9 @@ public class ProfileService
         var collaborationApplications = await _db.CollaborationApplications.AsNoTracking()
             .Where(a => a.ApplicantId == userId)
             .Select(a => new { a.RequestId, a.Status, a.CreatedAt }).ToListAsync();
+        var sessionAuditions = await _db.SessionAuditions.AsNoTracking()
+            .Where(a => a.ArtistId == userId)
+            .Select(a => new { a.SessionId, a.TrackId, a.Status, a.CreatedAt }).ToListAsync();
 
         return new
         {
@@ -337,7 +340,8 @@ public class ProfileService
             settings,
             tracks,
             collaborationRequests,
-            collaborationApplications
+            collaborationApplications,
+            sessionAuditions
         };
     }
 }
