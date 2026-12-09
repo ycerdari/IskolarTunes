@@ -34,6 +34,12 @@ public sealed class AdminController : Controller
         _notifications = notifications;
     }
 
+    [HttpGet("")]
+    public async Task<IActionResult> Index([FromServices] AdminDashboardService dashboard, CancellationToken cancellationToken)
+    {
+        return View(await dashboard.GetAsync(cancellationToken));
+    }
+
     [HttpGet("users")]
     public async Task<IActionResult> Users(string? search, CancellationToken cancellationToken)
     {

@@ -1,0 +1,19 @@
+@{
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var sections = new[]
+    {
+        (Action: "Index", Label: "Admin Page"),
+        (Action: "Users", Label: "Manage accounts"),
+        (Action: "Artists", Label: "Artist applications"),
+        (Action: "Reports", Label: "Content reports"),
+        (Action: "Content", Label: "Manage content")
+    };
+}
+<nav class="it-admin-nav" aria-label="Admin sections">
+    @foreach (var item in sections)
+    {
+        var active = string.Equals(currentAction, item.Action, StringComparison.OrdinalIgnoreCase);
+        <a class="it-admin-nav-link @(active ? "is-active" : "")" asp-area="" asp-controller="Admin"
+           asp-action="@item.Action" aria-current="@(active ? "page" : null)">@item.Label</a>
+    }
+</nav>

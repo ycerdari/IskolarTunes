@@ -1,14 +1,26 @@
 @inject SignInManager<ApplicationUser> SignInManager
 @{
     var hasExternalLogins = (await SignInManager.GetExternalAuthenticationSchemesAsync()).Any();
+    string? Current(string? navClass) => navClass == "active" ? "page" : null;
 }
-<ul class="nav nav-pills flex-column">
-    <li class="nav-item"><a class="nav-link @ManageNavPages.IndexNavClass(ViewContext)" id="profile" asp-page="./Index">Profile</a></li>
-    <li class="nav-item"><a class="nav-link @ManageNavPages.EmailNavClass(ViewContext)" id="email" asp-page="./Email">Email</a></li>
-    <li class="nav-item"><a class="nav-link @ManageNavPages.ChangePasswordNavClass(ViewContext)" id="change-password" asp-page="./ChangePassword">Password</a></li>
-    @if (hasExternalLogins)
-    {
-        <li id="external-logins" class="nav-item"><a id="external-login" class="nav-link @ManageNavPages.ExternalLoginsNavClass(ViewContext)" asp-page="./ExternalLogins">External logins</a></li>
-    }
-    <li class="nav-item"><a class="nav-link @ManageNavPages.TwoFactorAuthenticationNavClass(ViewContext)" id="two-factor" asp-page="./TwoFactorAuthentication">Two-factor authentication</a></li>
-</ul>
+<nav class="it-account-nav" aria-label="Account settings">
+    <p class="it-account-nav-heading">Personal details</p>
+    <ul>
+        <li>
+            <a class="it-account-nav-link" id="profile" asp-area="" asp-controller="Settings" asp-action="Index" asp-fragment="account">
+                Profile
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 18 18 6M6 6h12v12" /></svg>
+            </a>
+        </li>
+        <li><a class="it-account-nav-link @ManageNavPages.EmailNavClass(ViewContext)" aria-current="@Current(ManageNavPages.EmailNavClass(ViewContext))" id="email" asp-page="./Email">Email</a></li>
+    </ul>
+    <p class="it-account-nav-heading">Sign-in &amp; security</p>
+    <ul>
+        <li><a class="it-account-nav-link @ManageNavPages.ChangePasswordNavClass(ViewContext)" aria-current="@Current(ManageNavPages.ChangePasswordNavClass(ViewContext))" id="change-password" asp-page="./ChangePassword">Password</a></li>
+        @if (hasExternalLogins)
+        {
+            <li id="external-logins"><a id="external-login" class="it-account-nav-link @ManageNavPages.ExternalLoginsNavClass(ViewContext)" aria-current="@Current(ManageNavPages.ExternalLoginsNavClass(ViewContext))" asp-page="./ExternalLogins">Linked accounts</a></li>
+        }
+        <li><a class="it-account-nav-link @ManageNavPages.TwoFactorAuthenticationNavClass(ViewContext)" aria-current="@Current(ManageNavPages.TwoFactorAuthenticationNavClass(ViewContext))" id="two-factor" asp-page="./TwoFactorAuthentication">Two-factor authentication</a></li>
+    </ul>
+</nav>

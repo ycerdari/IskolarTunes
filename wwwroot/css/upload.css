@@ -80,6 +80,11 @@
 }
 
 .it-upload-dropzone-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    text-align: center;
     padding: 7px 14px;
     border-radius: 999px;
     background: var(--it-hl);

@@ -2,6 +2,7 @@
 @using IskolarTunes.Models
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IskolarTunes.Services.ArtistAccountService ArtistAccounts
+@inject IskolarTunes.Services.ListenerPhotoService ListenerPhotos
 @using System.Security.Claims
 
 @if (SignInManager.IsSignedIn(User))
@@ -13,18 +14,27 @@
     }
     var trimmed = display.Trim();
     var initial = trimmed.Length > 0 ? char.ToUpperInvariant(trimmed[0]).ToString() : "U";
+    var profileUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var hasPhoto = profileUserId is not null && ListenerPhotos.HasPhoto(profileUserId);
 
     <div class="dropdown">
-        <button class="it-avatar" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Profile menu">@initial</button>
+        <button class="it-avatar@(hasPhoto ? " it-avatar-photo" : "")" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Profile menu">
+            @if (hasPhoto)
+            {
+                <img src="@Url.Action("Photo", "Profile", new { area = "", id = profileUserId })" alt="" width="44" height="44" />
+            }
+            else
+            {
+                @initial
+            }
+        </button>
         <ul class="dropdown-menu dropdown-menu-end it-menu">
             <li class="it-menu-head">@display</li>
             <li><a class="dropdown-item" data-nav asp-area="" asp-controller="Profile" asp-action="Index">Your profile</a></li>
             <li><a class="dropdown-item" asp-area="" asp-controller="Settings" asp-action="Index">Settings</a></li>
             @if (User.IsInRole(RoleNames.Admin))
             {
-                <li><a class="dropdown-item" asp-controller="Admin" asp-action="Users">Manage accounts</a></li>
-                <li><a class="dropdown-item" asp-controller="Admin" asp-action="Artists">Artist applications</a></li>
-                <li><a class="dropdown-item" asp-controller="Admin" asp-action="Reports">Content reports</a></li>
+                <li><a class="dropdown-item" asp-area="" asp-controller="Admin" asp-action="Index">Admin Page</a></li>
             }
             @if (User.IsInRole(RoleNames.Artist))
             {

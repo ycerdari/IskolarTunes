@@ -1,6 +1,8 @@
 ﻿@using IskolarTunes.Models
 @using IskolarTunes.Services
 @using IskolarTunes.ViewModels
+@using System.Security.Claims
+@inject ListenerPhotoService ListenerPhotos
 @model ProfileEditViewModel
 @{
     bool IsPublic(ProfileField f) => Model.PublicFields.HasFlag(f);
@@ -80,6 +82,38 @@
 }
 
 <h3 class="st-h3">Profile</h3>
+
+@{
+    var photoUserId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+    var hasPhoto = ListenerPhotos.HasPhoto(photoUserId);
+    var photoUrl = hasPhoto ? Url.Action("Photo", "Profile", new { area = "", id = photoUserId }) : null;
+    var photoInitial = string.IsNullOrWhiteSpace(Model.FullName) ? "L" : char.ToUpperInvariant(Model.FullName.Trim()[0]).ToString();
+    var photoError = TempData["ListenerPhotoError"] as string;
+    var photoSuccess = TempData["ListenerPhotoSuccess"] as string;
+}
+<div class="st-row it-profile-photo-row" data-search="profile picture photo avatar square" data-profile-photo
+     data-photo-url="@photoUrl" data-max-bytes="@ListenerPhotoService.MaxBytes" data-max-dimension="@ListenerPhotoService.MaxDimension">
+    <div class="it-profile-photo-preview" aria-label="Profile picture preview">
+        <img data-photo-preview src="@photoUrl" alt="Your profile picture" width="112" height="112" hidden="@(!hasPhoto)" />
+        <span data-photo-initial hidden="@hasPhoto" aria-hidden="true">@photoInitial</span>
+    </div>
+    <div class="it-profile-photo-controls">
+        <h4 class="st-row-title">Profile picture</h4>
+        <p class="st-row-desc" id="listenerPhotoHelp">Choose a square picture (1:1) in JPG, PNG or WebP. Any size up to 4096 × 4096 pixels and 5 MB.</p>
+        <p class="st-row-desc">Your picture follows your profile visibility setting.</p>
+        <form asp-controller="Profile" asp-action="SavePhoto" asp-area="" method="post" enctype="multipart/form-data" data-photo-upload>
+            <label class="it-profile-photo-label" for="listenerPhoto">Choose a picture</label>
+            <input type="file" id="listenerPhoto" name="photo" accept="image/jpeg,image/png,image/webp"
+                   aria-describedby="listenerPhotoHelp listenerPhotoStatus" required />
+            <button type="submit" class="it-pill it-pill-ghost">Save picture</button>
+        </form>
+        <form asp-controller="Profile" asp-action="RemovePhoto" asp-area="" method="post" data-photo-remove hidden="@(!hasPhoto)">
+            <button type="submit" class="it-profile-photo-remove">Remove picture</button>
+        </form>
+        <p class="it-profile-photo-status@(photoError is not null ? " is-error" : "")" id="listenerPhotoStatus"
+           role="status" aria-live="polite">@(photoError ?? photoSuccess)</p>
+    </div>
+</div>
 
 @{
     await TextRow("FullName", "Full name", "Shown on your public playlists, so it is always public.", "text", Model.FullName, 100, ProfileField.None, "name");

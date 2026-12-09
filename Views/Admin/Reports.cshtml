@@ -4,13 +4,13 @@
     ViewData["Title"] = "Content reports";
 }
 
-<div class="container py-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+<div class="it-admin-page py-4">
+    <div class="it-admin-page-header">
         <div>
             <p class="text-uppercase text-secondary small mb-1">Admin console</p>
             <h1 class="h2 mb-0">Content reports</h1>
         </div>
-        <a class="it-pill it-pill-ghost" asp-controller="Admin" asp-action="Artists">Artist applications</a>
+        <partial name="_AdminNavigation" />
     </div>
 
     @if (TempData["Success"] is string success)

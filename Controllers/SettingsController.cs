@@ -326,6 +326,7 @@ public class SettingsController : Controller
             DeletePrivateUpload(track.CoverImagePath, "covers");
         }
         DeletePrivateUpload(artistPhotoPath, "profile-photos");
+        DeletePrivateUpload(ListenerPhotoService.FileName(user.Id), ListenerPhotoService.Folder);
 
         await _signInManager.SignOutAsync();
         return Ok(new { ok = true, redirect = Url.Action("Index", "Home") });

@@ -1,25 +1,21 @@
 @page
 @model Disable2faModel
 @{
-    ViewData["Title"] = "Disable two-factor authentication (2FA)";
+    ViewData["Title"] = "Disable two-factor authentication";
     ViewData["ActivePage"] = ManageNavPages.TwoFactorAuthentication;
 }
 
+<div class="it-account-page-heading">
+    <a class="it-account-back" asp-page="./TwoFactorAuthentication">← Two-factor authentication</a>
+    <h2 id="account-page-title">@ViewData["Title"]</h2>
+    <p>You will no longer need an authenticator code when you sign in.</p>
+</div>
 <partial name="_StatusMessage" for="StatusMessage" />
-<h3>@ViewData["Title"]</h3>
-
 <div class="alert alert-warning" role="alert">
-    <p>
-        <strong>This action only disables 2FA.</strong>
-    </p>
-    <p>
-        Disabling 2FA does not change the keys used in authenticator apps. If you wish to change the key
-        used in an authenticator app you should <a asp-page="./ResetAuthenticator">reset your authenticator keys.</a>
-    </p>
+    <strong>This action only disables 2FA.</strong>
+    <p>Disabling 2FA does not change your authenticator key. To change the key, <a asp-page="./ResetAuthenticator">reset your authenticator app</a>.</p>
 </div>
-
-<div>
-    <form method="post">
-        <button class="btn btn-danger" type="submit">Disable 2FA</button>
-    </form>
-</div>
+<form method="post" class="it-account-actions">
+    <button class="it-pill" type="submit">Disable 2FA</button>
+    <a asp-page="./TwoFactorAuthentication" class="it-pill it-pill-ghost">Keep 2FA enabled</a>
+</form>

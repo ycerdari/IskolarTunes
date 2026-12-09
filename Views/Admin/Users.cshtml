@@ -3,17 +3,13 @@
     ViewData["Title"] = "Manage accounts";
 }
 
-<div class="container py-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+<div class="it-admin-page py-4">
+    <div class="it-admin-page-header">
         <div>
             <p class="text-uppercase text-secondary small mb-1">Admin console</p>
             <h1 class="h2 mb-0">Manage accounts</h1>
         </div>
-        <nav class="d-flex flex-wrap gap-2" aria-label="Admin sections">
-            <a class="it-pill it-pill-ghost" asp-action="Content" asp-route-type="tracks">Manage content</a>
-            <a class="it-pill it-pill-ghost" asp-action="Artists">Artist applications</a>
-            <a class="it-pill it-pill-ghost" asp-action="Reports">Content reports</a>
-        </nav>
+        <partial name="_AdminNavigation" />
     </div>
 
     @if (TempData["Success"] is string success)

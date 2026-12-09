@@ -176,6 +176,7 @@ Priority comes from the FSD (Must, Should, Could). Cut Should and Could first if
 | [ ] | `feature/explicit-content` | Should | track-metadata, upload-form-v2 |
 | [ ] | `feature/listening-activity` | Could | persistent-player |
 | [x] | `feature/ui-polish-1` (scoped) | Should | none |
+| [x] | `feature/profile-account-admin-polish` ([user-directed improvements](PROFILE-ACCOUNT-ADMIN.md)) | User priority | listener-profile, admin-page, artist-studio |
 | [ ] | `feature/ui-polish` (full) | Should | all features |
 | [ ] | `feature/tests` | Should | all features |
 | [~] | `feature/campus-soundscape` (source patch prepared; migration and runtime review pending) | User priority 1 | artist-studio, persistent-player, catalogues, UI v2 |

@@ -1,29 +1,29 @@
 @{
-    if (ViewData.TryGetValue("ParentLayout", out var parentLayout) && parentLayout !=  null)
-    {
-        Layout = parentLayout.ToString();
-    }
-    else
-    {
-        Layout = "/Areas/Identity/Pages/_Layout.cshtml";
-    }
+    Layout = ViewData.TryGetValue("ParentLayout", out var parentLayout) && parentLayout != null
+        ? parentLayout.ToString()
+        : "/Views/Shared/_Layout.cshtml";
 }
 
-<h1>Manage your account</h1>
+<div class="it-account">
+    <header class="it-account-header">
+        <div>
+            <p class="it-account-eyebrow">YOUR ISKOLARTUNES ACCOUNT</p>
+            <h1>Manage your account</h1>
+            <p>Personal details, sign-in options, and security. All in one place.</p>
+        </div>
+        <a class="it-pill it-pill-ghost" asp-area="" asp-controller="Settings" asp-action="Index">Back to settings</a>
+    </header>
 
-<div>
-    <h2>Change your account settings</h2>
-    <hr />
-    <div class="row">
-        <div class="col-md-3">
+    <div class="it-account-grid">
+        <aside class="it-account-sidebar">
             <partial name="_ManageNav" />
-        </div>
-        <div class="col-md-9">
+        </aside>
+        <section class="it-account-panel" aria-labelledby="account-page-title">
             @RenderBody()
-        </div>
+        </section>
     </div>
 </div>
 
 @section Scripts {
-    @RenderSection("Scripts", required: false)
+    @await RenderSectionAsync("Scripts", required: false)
 }

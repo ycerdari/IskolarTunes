@@ -5,47 +5,57 @@
     ViewData["ActivePage"] = ManageNavPages.TwoFactorAuthentication;
 }
 
-<partial name="_StatusMessage" for="StatusMessage" />
-<h3>@ViewData["Title"]</h3>
-<div>
-    <p>To use an authenticator app go through the following steps:</p>
-    <ol class="list">
-        <li>
-            <p>
-                Download a two-factor authenticator app like Microsoft Authenticator for
-                <a href="https://go.microsoft.com/fwlink/?Linkid=825072">Android</a> and
-                <a href="https://go.microsoft.com/fwlink/?Linkid=825073">iOS</a> or
-                Google Authenticator for
-                <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2&amp;hl=en">Android</a> and
-                <a href="https://itunes.apple.com/us/app/google-authenticator/id388497605?mt=8">iOS</a>.
-            </p>
-        </li>
-        <li>
-            <p>Scan the QR Code or enter this key <kbd>@Model.SharedKey</kbd> into your two factor authenticator app. Spaces and casing do not matter.</p>
-            <div id="qrCode"></div>
-            <div id="qrCodeData" data-url="@Model.AuthenticatorUri"></div>
-        </li>
-        <li>
-            <p>
-                Once you have scanned the QR code or input the key above, your two factor authentication app will provide you
-                with a unique code. Enter the code in the confirmation box below.
-            </p>
-            <div class="row">
-                <div class="col-md-6">
-                    <form id="send-code" method="post">
-                        <div class="form-floating mb-3">
-                            <input asp-for="Input.Code" class="form-control" autocomplete="off" placeholder="Please enter the code."/>
-                            <label asp-for="Input.Code" class="control-label form-label">Verification Code</label>
-                            <span asp-validation-for="Input.Code" class="text-danger"></span>
-                        </div>
-                        <button type="submit" class="w-100 btn btn-lg btn-primary">Verify</button>
-                        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
-                    </form>
-                </div>
-            </div>
-        </li>
-    </ol>
+<div class="it-account-page-heading">
+    <a class="it-account-back" asp-page="./TwoFactorAuthentication">← Two-factor authentication</a>
+    <h2 id="account-page-title">@ViewData["Title"]</h2>
+    <p>Connect your authenticator app in three steps.</p>
 </div>
+<partial name="_StatusMessage" for="StatusMessage" />
+
+<ol class="it-account-steps">
+    <li>
+        <h3>Get an authenticator app</h3>
+        <p>
+            Download Microsoft Authenticator for
+            <a href="https://go.microsoft.com/fwlink/?Linkid=825072">Android</a> or
+            <a href="https://go.microsoft.com/fwlink/?Linkid=825073">iOS</a>, or
+            Google Authenticator for
+            <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2&amp;hl=en">Android</a> or
+            <a href="https://itunes.apple.com/us/app/google-authenticator/id388497605?mt=8">iOS</a>.
+        </p>
+    </li>
+    <li>
+        <h3>Add your IskolarTunes account</h3>
+        <p>Scan this QR code in your authenticator app, or enter the setup key manually.</p>
+        <div class="it-account-qr-setup">
+            <div class="it-account-qr-frame">
+                <div id="qrCode" role="img" aria-label="Authenticator setup QR code"></div>
+            </div>
+            <div class="it-account-manual-key">
+                <span class="it-account-field-label">Manual setup key</span>
+                <kbd>@Model.SharedKey</kbd>
+                <p>Spaces and casing do not matter.</p>
+            </div>
+        </div>
+        <div id="qrCodeData" data-url="@Model.AuthenticatorUri" hidden></div>
+    </li>
+    <li>
+        <h3>Verify the connection</h3>
+        <p>Enter the code shown in your authenticator app.</p>
+        <form id="send-code" method="post" class="it-account-form">
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+            <div class="it-account-field">
+                <label asp-for="Input.Code" class="form-label">Verification code</label>
+                <input asp-for="Input.Code" class="form-control it-account-code-input" autocomplete="one-time-code" inputmode="numeric" aria-required="true" />
+                <span asp-validation-for="Input.Code" class="text-danger"></span>
+            </div>
+            <div class="it-account-actions">
+                <button type="submit" class="it-pill">Verify authenticator</button>
+                <a asp-page="./TwoFactorAuthentication" class="it-account-text-link">Cancel</a>
+            </div>
+        </form>
+    </li>
+</ol>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

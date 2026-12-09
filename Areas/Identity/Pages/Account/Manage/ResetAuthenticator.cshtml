@@ -5,19 +5,17 @@
     ViewData["ActivePage"] = ManageNavPages.TwoFactorAuthentication;
 }
 
+<div class="it-account-page-heading">
+    <a class="it-account-back" asp-page="./TwoFactorAuthentication">← Two-factor authentication</a>
+    <h2 id="account-page-title">@ViewData["Title"]</h2>
+    <p>Replace your current key and connect your authenticator app again.</p>
+</div>
 <partial name="_StatusMessage" for="StatusMessage" />
-<h3>@ViewData["Title"]</h3>
 <div class="alert alert-warning" role="alert">
-    <p>
-        <strong>If you reset your authenticator key your authenticator app will not work until you reconfigure it.</strong>
-    </p>
-    <p>
-        This process disables 2FA until you verify your authenticator app.
-        If you do not complete your authenticator app configuration you may lose access to your account.
-    </p>
+    <strong>Your current authenticator key will stop working.</strong>
+    <p>Resetting the key disables two-factor authentication until you set up and verify your authenticator app again. Complete the setup on the next page.</p>
 </div>
-<div>
-    <form id="reset-authenticator-form" method="post">
-        <button id="reset-authenticator-button" class="btn btn-danger" type="submit">Reset authenticator key</button>
-    </form>
-</div>
+<form id="reset-authenticator-form" method="post" class="it-account-actions">
+    <button id="reset-authenticator-button" class="it-pill" type="submit">Reset authenticator key</button>
+    <a asp-page="./TwoFactorAuthentication" class="it-pill it-pill-ghost">Cancel</a>
+</form>

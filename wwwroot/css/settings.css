@@ -600,3 +600,175 @@ a.pf-link:hover {
     margin-top: auto;
     padding-top: 8px;
 }
+
+/* Keep the account editor usable when the sidebar and field controls no longer fit. */
+.st-content,
+.st-row-text,
+.st-ctl,
+.st-search {
+    min-width: 0;
+}
+
+.st-row-text {
+    overflow-wrap: anywhere;
+}
+
+.st-ctl {
+    max-width: 100%;
+}
+
+.st-section {
+    scroll-margin-top: 96px;
+}
+
+.st-toast {
+    max-width: calc(100vw - 32px);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+    .st-row.st-field {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .st-field .st-ctl-wide {
+        width: 100%;
+        align-items: flex-start;
+        justify-content: flex-start;
+    }
+
+    .st-field .st-in {
+        flex: 1 1 240px;
+        width: auto;
+        min-width: 0;
+    }
+}
+
+@media (max-width: 1000px) {
+    .st-main {
+        padding: 24px 24px 48px;
+    }
+
+    .st-shell {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+    }
+
+    .st-nav {
+        position: static;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+    }
+
+    .st-nav-item {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .st-section {
+        padding-inline: 24px;
+    }
+}
+
+@media (max-width: 700px) {
+    .st-header {
+        flex-wrap: wrap;
+        gap: 12px;
+        height: auto;
+        padding: 14px 16px;
+    }
+
+    .st-title {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .st-search {
+        order: 1;
+        flex: 1 1 100%;
+        max-width: none;
+        height: 44px;
+        margin: 0;
+    }
+
+    .st-header .st-back {
+        padding-inline: 14px;
+        font-size: .875rem;
+    }
+
+    .st-section {
+        scroll-margin-top: 148px;
+    }
+}
+
+@media (max-width: 600px) {
+    .st-main {
+        padding: 20px 16px 40px;
+    }
+
+    .st-nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .st-nav-item {
+        padding-inline: 10px;
+    }
+
+    .st-section {
+        padding-inline: 18px;
+        border-radius: var(--it-r-md);
+    }
+
+    .st-row:not(.it-profile-photo-row) {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .st-ctl {
+        width: 100%;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+    }
+
+    .st-field .st-in {
+        flex-basis: 100%;
+        width: 100%;
+    }
+
+    .st-chips {
+        justify-content: flex-start;
+    }
+
+    .st-range {
+        flex: 1;
+        width: auto;
+        max-width: calc(100% - 68px);
+    }
+
+    .st-link .st-plat,
+    .st-link .st-label,
+    .st-link .st-value {
+        flex: 1 1 100%;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .st-actions {
+        flex-wrap: wrap;
+    }
+
+    .st-main .it-pill {
+        height: auto;
+        min-height: 46px;
+        padding: 12px 18px;
+        white-space: normal;
+        text-align: center;
+        line-height: 1.4;
+    }
+}

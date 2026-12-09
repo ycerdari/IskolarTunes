@@ -1,0 +1,129 @@
+@model IskolarTunes.ViewModels.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Page";
+    var contentTypes = new[]
+    {
+        (Type: "tracks", Label: "Tracks", Count: Model.Tracks),
+        (Type: "releases", Label: "Releases", Count: Model.Releases),
+        (Type: "playlists", Label: "Playlists", Count: Model.Playlists),
+        (Type: "folders", Label: "Folders", Count: Model.Folders),
+        (Type: "dedications", Label: "Dedications", Count: Model.Dedications)
+    };
+}
+
+<div class="it-admin-home">
+    <header class="it-admin-banner">
+        <div class="it-admin-banner-copy">
+            <p class="it-admin-kicker"><span aria-hidden="true"></span> IskolarTunes / Administration</p>
+            <h1>Admin Page</h1>
+            <p class="it-admin-banner-tagline">Keep the campus in tune.</p>
+            <p class="it-admin-banner-description">A home for managing your community, supporting new artists, and caring for the music they share.</p>
+        </div>
+        <div class="it-admin-record" aria-hidden="true">
+            <div class="it-admin-record-label"><span>ISKOLAR</span><strong>IT</strong><span>TUNES</span></div>
+            <span class="it-admin-record-caption">Behind every campus voice.</span>
+        </div>
+    </header>
+
+    <section class="it-admin-overview" aria-label="Community overview">
+        <dl class="it-admin-metrics">
+            <div>
+                <dt>Accounts</dt>
+                <dd>@Model.Accounts.ToString("N0")</dd>
+                <dd class="it-admin-metric-note">@Model.ActiveAccounts.ToString("N0") active</dd>
+            </div>
+            <div>
+                <dt>Artist applications</dt>
+                <dd>@Model.PendingArtists.ToString("N0")</dd>
+                <dd class="it-admin-metric-note">Awaiting review</dd>
+            </div>
+            <div>
+                <dt>Open reports</dt>
+                <dd>@Model.OpenReports.ToString("N0")</dd>
+                <dd class="it-admin-metric-note">Tracks &amp; dedications</dd>
+            </div>
+            <div>
+                <dt>Content items</dt>
+                <dd>@Model.ContentItems.ToString("N0")</dd>
+                <dd class="it-admin-metric-note">Including archived items</dd>
+            </div>
+        </dl>
+    </section>
+
+    <section class="it-admin-workspace" aria-labelledby="admin-workspace-heading">
+        <div class="it-admin-section-head">
+            <div>
+                <p class="it-admin-eyebrow">Your workspace</p>
+                <h2 id="admin-workspace-heading">Everything in one place</h2>
+            </div>
+            <span class="it-admin-section-note">Choose an area to get started.</span>
+        </div>
+
+        <div class="it-admin-tools">
+            <a class="it-admin-tool" asp-action="Users">
+                <div class="it-admin-tool-top">
+                    <span class="it-admin-tool-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3" /><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v2" /></svg>
+                    </span>
+                    <span class="it-admin-tool-number" aria-hidden="true">01</span>
+                </div>
+                <h3>Manage accounts</h3>
+                <p>Look after listeners and artists. Review roles, manage account access, and restore archived accounts.</p>
+                <span class="it-admin-tool-footer"><span>Open accounts</span><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 18 12-12M6 6h12v12" /></svg></span></span>
+            </a>
+
+            <a class="it-admin-tool" asp-action="Artists">
+                <div class="it-admin-tool-top">
+                    <span class="it-admin-tool-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8" /></svg>
+                    </span>
+                    <span class="it-admin-queue @(Model.PendingArtists > 0 ? "it-admin-queue-pending" : "")">@(Model.PendingArtists > 0 ? $"{Model.PendingArtists:N0} pending" : "All reviewed")</span>
+                </div>
+                <h3>Artist applications</h3>
+                <p>Meet the next campus voices. Review applications and help new artists begin their journey.</p>
+                <span class="it-admin-tool-footer"><span>Review applications</span><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 18 12-12M6 6h12v12" /></svg></span></span>
+            </a>
+
+            <a class="it-admin-tool" asp-action="Reports">
+                <div class="it-admin-tool-top">
+                    <span class="it-admin-tool-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z" /><path d="M12 8v5M12 16h.01" /></svg>
+                    </span>
+                    <span class="it-admin-queue @(Model.OpenReports > 0 ? "it-admin-queue-pending" : "")">@(Model.OpenReports > 0 ? $"{Model.OpenReports:N0} open" : "All clear")</span>
+                </div>
+                <h3>Content reports</h3>
+                <p>Keep the community welcoming. Review reported tracks and dedications, then take the right action.</p>
+                <span class="it-admin-tool-footer"><span>Review reports</span><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 18 12-12M6 6h12v12" /></svg></span></span>
+            </a>
+
+            <a class="it-admin-tool" asp-action="Content" asp-route-type="tracks" asp-route-includeDeleted="true">
+                <div class="it-admin-tool-top">
+                    <span class="it-admin-tool-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v18M9 3v18M13 3l6-1 3 19-6 1-3-19Z" /><path d="m14 7 6-1M16 17l5-1" /></svg>
+                    </span>
+                    <span class="it-admin-tool-number" aria-hidden="true">04</span>
+                </div>
+                <h3>Manage content</h3>
+                <p>Care for the campus catalogue. Edit details, archive content, and bring back items when needed.</p>
+                <span class="it-admin-tool-footer"><span>Explore content</span><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 18 12-12M6 6h12v12" /></svg></span></span>
+            </a>
+        </div>
+    </section>
+
+    <section class="it-admin-catalogue" aria-labelledby="admin-catalogue-heading">
+        <div class="it-admin-section-head">
+            <h2 id="admin-catalogue-heading">Jump into the catalogue</h2>
+            <span class="it-admin-section-note">Totals include archived items.</span>
+        </div>
+        <nav class="it-admin-content-links" aria-label="Manage content by category">
+            @foreach (var category in contentTypes)
+            {
+                <a asp-action="Content" asp-route-type="@category.Type" asp-route-includeDeleted="true">
+                    <span>@category.Label</span>
+                    <strong>@category.Count.ToString("N0")</strong>
+                    <span class="it-admin-content-arrow" aria-hidden="true">→</span>
+                </a>
+            }
+        </nav>
+    </section>
+</div>
