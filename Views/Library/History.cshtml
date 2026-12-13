@@ -3,10 +3,12 @@
     ViewData["Title"] = "Listening history";
 }
 <link rel="stylesheet" href="~/css/likes.css" asp-append-version="true" />
-<section class="it-search-page" aria-labelledby="historyTitle">
-    <a class="it-pill" asp-controller="Library" asp-action="Index" data-nav>Back to Library</a>
+<section class="it-search-page ac-listens" aria-labelledby="historyTitle">
+    <header class="ac-history-head">
+    <a class="it-pill it-pill-ghost" asp-controller="Library" asp-action="Index" data-nav>Back to Library</a>
     <h1 id="historyTitle">Listening history</h1>
     <p>Recorded plays in Manila time. Private sessions and short listens are excluded.</p>
+    </header>
     @if (TempData["HistoryNotice"] is string message)
     {
         <p role="status">@message</p>

@@ -8,9 +8,12 @@
 @Html.AntiForgeryToken()
 
 <div class="tt">
-    <div class="tt-card" data-track-list="@ViewData["Title"]">
+    <div class="tt-card ac-charts" data-track-list="@ViewData["Title"]">
+        <header class="ac-chart-head">
+        <p class="ac-eyebrow">@(fair ? "Campus spotlight" : "Campus charts")</p>
         <h1 class="tt-title">@(fair ? "Fair Rotation" : "Trending this week")</h1>
         <p class="tt-muted">@(fair ? "One song per artist, rotating daily. Low-play songs get a turn too." : "Most played tracks in the last 7 days")</p>
+        </header>
         <p><a data-nav="true" asp-controller="Unheard" asp-action="Index">Try blind listening in Unheard</a></p>
 
         @if (!Model.Any())
@@ -30,9 +33,9 @@
         {
             var t = Model[i];
             <div class="tt-row">
-                <div class="tt-rank">@(i + 1)</div>
+                <div class="tt-rank">@((i + 1).ToString("D2"))</div>
                 <div class="tt-info">
-                    <strong>@t.Title</strong>
+                    <strong><a asp-action="Details" asp-route-id="@t.Id" data-nav="true">@t.Title</a></strong>
                     <span class="tt-muted">@t.ArtistName · @(fair ? "Artist turn" : $"{t.WeeklyPlays} plays")</span>
                 </div>
                 <button class="it-pill" type="button" data-play="@t.Id" data-title="@t.Title" data-artist="@t.ArtistName"

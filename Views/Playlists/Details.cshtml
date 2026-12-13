@@ -16,6 +16,8 @@
     <div class="alert alert-success">@TempData["Success"]</div>
 }
 
+<header class="ac-playlist-cover">
+<p class="ac-eyebrow">Playlist</p>
 <h1 class="h3">@Model.Name</h1>
 @{
     var ownerProfile = Model.Owner?.ArtistProfile;
@@ -27,6 +29,7 @@
     by @ownerName &middot; @(Model.IsPublic ? "Public" : "Private")
 </p>
 <p>@Model.Description</p>
+</header>
 
 @if (isOwner)
 {

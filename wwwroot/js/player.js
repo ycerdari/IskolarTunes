@@ -781,6 +781,16 @@
             setText('itRemaining', '−' + fmt(Math.max(0, duration - currentTime)));
         }
         setText('itTime', fmt(currentTime));
+        setText('acRouteClock', fmt(currentTime) + ' / ' + fmt(duration));
+        // The line and its passenger advance together, using the same clock as the dock.
+        if (route && route.host === $('itStops')) {
+            var traveled = (route.departure + percentage / 100) / route.legs;
+            // Interpolate ordinary time updates, but never animate across a seek.
+            var jump = Math.abs(currentTime - route.seconds) > 0.65;
+            route.fill.classList.toggle('ac-glide', playing && !seeking && !jump);
+            route.seconds = currentTime;
+            route.fill.style.width = (100 * Math.min(1, traveled)) + '%';
+        }
         setText('itDur', fmt(duration));
         window.dispatchEvent(new CustomEvent('player:progress', { detail: playbackPosition() }));
     }
@@ -804,7 +814,9 @@
     function render() {
         var t = state.queue[state.index];
         var status = failed ? 'UNAVAILABLE' : (playing ? 'NOW PLAYING' : 'PAUSED');
-        setText('itTicker', status + ' ► ' + (t ? t.title : ''));
+        setText('acRouteStatus', status);
+        setText('itTicker', ($('acRouteStatus') ? '' : status + ' ► ') + (t ? t.title : ''));
+        setText('acRouteNumber', 'Stop ' + (state.index + 1) + ' of ' + state.queue.length);
         setText('itDockTitle', t ? t.title : '');
         setText('itDockArtist', t ? t.artist : '');
 
@@ -859,7 +871,9 @@
         window.dispatchEvent(new CustomEvent('player:changed', { detail: { track: t || null, index: state.index, playing: playing } }));
     }
 
+    var route;
     function renderStops() {
+        route = null;
         var host = document.getElementById('itStops');
         if (!host) return;
         var n = Math.min(5, state.queue.length);
@@ -872,15 +886,19 @@
         var currentStop;
         host.textContent = '';
         var inner = make('div', 'it-stops-inner');
-        inner.style.setProperty('--n', n);
-
+        // Reserve a final destination so the last track, even a solo track, has a full leg.
+        var terminal = firstQueueIndex + n === state.queue.length;
+        var columns = n + (terminal ? 1 : 0);
+        inner.style.setProperty('--n', columns);
         var line = make('div', 'it-stops-line');
         var fill = make('div', 'it-stops-fill');
-        fill.style.width = (n > 1 ? ((state.index - firstQueueIndex) / (n - 1)) * 100 : 0) + '%';
+        var jeep = make('span', 'it-jeep');
+        jeep.setAttribute('aria-hidden', 'true');
+        fill.appendChild(jeep);
         line.appendChild(fill);
-        if (n > 1) inner.appendChild(line);
-
-        var row = make('div', 'it-stops-row' + (n === 1 ? ' single' : ''));
+        inner.appendChild(line);
+        route = { host: host, fill: fill, departure: state.index - firstQueueIndex, legs: columns - 1, seconds: 0 };
+        var row = make('div', 'it-stops-row');
         for (var offset = 0; offset < n; offset++) {
             (function (queueIndex) {
                 var track = state.queue[queueIndex];
@@ -893,19 +911,7 @@
                 if (isCurrent) currentStop = b;
                 if (focusedIndex === String(queueIndex)) focusedStop = b;
 
-                var top = make('span', 'it-stop-top');
-                if (isCurrent) {
-                    var jeep = make('span', 'it-jeep');
-                    jeep.innerHTML = '<svg width="44" height="30" viewBox="0 0 40 26" aria-hidden="true">' +
-                        '<rect x="1" y="3" width="38" height="16" rx="5" class="it-jeep-body"></rect>' +
-                        '<rect x="5" y="6" width="8" height="6" rx="1" class="it-jeep-win"></rect>' +
-                        '<rect x="15" y="6" width="8" height="6" rx="1" class="it-jeep-win"></rect>' +
-                        '<rect x="25" y="6" width="9" height="6" rx="1" class="it-jeep-win"></rect>' +
-                        '<circle cx="11" cy="21" r="4" fill="#222"></circle>' +
-                        '<circle cx="30" cy="21" r="4" fill="#222"></circle></svg>';
-                    top.appendChild(jeep);
-                }
-                b.appendChild(top);
+                b.setAttribute('title', track.title);
                 b.appendChild(make('span', 'it-stop-dot'));
 
                 var name = make('span', 'it-stop-name');
@@ -922,6 +928,17 @@
                 });
                 row.appendChild(b);
             })(firstQueueIndex + offset);
+        }
+        if (terminal) {
+            var end = make('span', 'it-stop ac-terminal');
+            end.appendChild(make('span', 'it-stop-dot'));
+            var label = make('span', 'it-stop-name');
+            label.textContent = state.repeat === '1' ? 'Return' : state.repeat === '2' ? 'Replay' : 'Destination';
+            end.appendChild(label);
+            var flag = make('span', 'it-stop-k');
+            flag.textContent = state.repeat === '0' ? 'End' : 'Loop';
+            end.appendChild(flag);
+            row.appendChild(end);
         }
         inner.appendChild(row);
         host.appendChild(inner);

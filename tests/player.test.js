@@ -354,13 +354,14 @@ test('journey windows keep absolute stop numbers, progress and keyboard focus', 
         for (const index of [0, Math.floor(length / 2), length - 1]) {
             player.playTrack(index + 1);
             const inner = elements.get('itStops').children[0];
-            const stops = inner.children.at(-1).children;
+            const stops = inner.children.at(-1).children.filter(b => b.getAttribute('data-queue-index') !== null);
             const start = Math.max(0, Math.min(index - 2, length - 5));
             const expected = Array.from({ length: Math.min(5, length) }, (_, i) => start + i);
             assert.deepEqual(stops.map(b => Number(b.getAttribute('data-queue-index'))), expected);
             assert.equal(stops[index - start].getAttribute('aria-current'), 'true');
             assert.match(stops[index - start].getAttribute('aria-label'), new RegExp('Stop ' + (index + 1) + '$'));
-            if (length > 1) assert.equal(inner.children[0].children[0].style.width, (index - start) / (stops.length - 1) * 100 + '%');
+            const legs = stops.length - (start + stops.length === length ? 0 : 1);
+            assert.equal(inner.children[0].children[0].style.width, (index - start) / legs * 100 + '%');
             const first = stops[0];
             first.focus();
             first.dispatch('click');
@@ -747,4 +748,38 @@ test('repeat preserves the After Class icon in every mode', () => {
         assert.equal(repeat.getAttribute('data-repeat-mode'), mode);
         assert.equal(repeat.children[0], icon);
     }
+});
+
+test('the jeep and the rail follow playback, paused seeks and the last leg', () => {
+    const { player, elements, audio } = createPlayer({ queue: tracks.slice(0, 5) });
+    const fill = () => elements.get('itStops').children[0].children[0].children[0];
+    player.playTrack(4);
+    audio.currentTime = 90;
+    audio.dispatch('timeupdate');
+    assert.equal(fill().style.width, '70%');
+    assert.equal(fill().children[0].className, 'it-jeep');
+    player.pause();
+    assert.equal(fill().style.width, '70%');
+    player.seekTo(45);
+    assert.equal(fill().style.width, '65%');
+    player.playTrack(5);
+    player.seekTo(135);
+    assert.equal(fill().style.width, '95%');
+    player.seekTo(180);
+    assert.equal(fill().style.width, '100%');
+});
+
+test('a solo track gets a destination and survives a partial page refresh', () => {
+    const app = createPlayer({ queue: [{ id: 22, title: 'Solo' }] });
+    app.player.togglePlay();
+    app.player.seekTo(90);
+    const host = new FakeElement();
+    app.elements.set('itStops', host);
+    app.navigate();
+    const inner = host.children[0];
+    assert.equal(inner.children[0].children[0].style.width, '50%');
+    assert.equal(inner.children[1].children[1].className, 'it-stop ac-terminal');
+    app.audio.duration = NaN;
+    app.audio.dispatch('durationchange');
+    assert.equal(inner.children[0].children[0].style.width, '0%');
 });

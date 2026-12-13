@@ -10,6 +10,12 @@
     var spotMeta = spot == null ? "" : spot.ArtistName + (string.IsNullOrEmpty(spotSub) ? "" : " · " + spotSub);
     if (spot is { DurationSeconds: > 0 }) spotMeta += $" · {spot.DurationSeconds / 60}:{spot.DurationSeconds % 60:00}";
     string Grad(int id) => "it-g" + (id % 5);
+    int GenreArt(string name, int i) => name.Trim().ToLowerInvariant() switch
+    {
+        "acoustic" => 0, "alternative" or "rock" => 1, "ambient" => 2, "chillout" => 3,
+        "electronic" => 4, "folk" => 5, "indie" => 6, "instrumental" or "classical" => 7,
+        _ => i % 8
+    };
     string Plural(int n, string one, string many) => n == 1 ? one : many;
 }
 
@@ -131,8 +137,15 @@
     {
         <section class="it-card it-journey" aria-label="Now playing">
             <div class="it-led">
-                <div class="it-led-main" id="itTicker">PAUSED ► @spot.Title</div>
-                <div class="it-led-sub" id="itTickerSub">@spotMeta</div>
+                <div class="ac-route-info">
+                    <p class="ac-route-badge">Isko Express <span id="acRouteStatus">Paused</span></p>
+                    <h2 class="it-led-main" id="itTicker">@spot.Title</h2>
+                    <div class="it-led-sub" id="itTickerSub">@spotMeta</div>
+                </div>
+                <div class="ac-route-ticket">
+                    <span id="acRouteNumber">Stop 01</span>
+                    <span id="acRouteClock">0:00</span>
+                </div>
             </div>
 
             <div class="it-stops" id="itStops" role="group" aria-label="Journey stops"></div>
@@ -185,9 +198,13 @@
                     @for (var i = 0; i < Model.Genres.Count; i++)
                     {
                         var g = Model.Genres[i];
-                        <a class="it-genre @Grad(i + 3)@(Model.Genre == g.Name ? " on" : "")" data-nav="true" asp-controller="Home" asp-action="Index"
+                        <a class="it-genre@(Model.Genre == g.Name ? " on" : "")" data-art-index="@GenreArt(g.Name, i)"
+                           aria-current="@(Model.Genre == g.Name ? "true" : null)" data-nav="true" asp-controller="Home" asp-action="Index"
                            asp-route-college="@Model.College" asp-route-genre="@(Model.Genre == g.Name ? null : g.Name)"
-                           asp-fragment="shelf">@g.Name</a>
+                           asp-fragment="shelf">
+                            <span>@g.Name</span>
+                            <svg class="ac-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg>
+                        </a>
                     }
                 </div>
             </section>

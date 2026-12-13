@@ -12,6 +12,10 @@
 
 <div class="it-collection" data-track-list="@Model.Title" data-paged="@(Model.HasMore || Model.Page > 1 ? "true" : "false")">
     <header class="it-collection-hero @coverClass">
+        @if (firstTrack?.HasCover == true)
+        {
+            <img class="ac-release-image" src="@Url.Action("Cover", "Media", new { id = firstTrack.Id })" alt="" />
+        }
         <p class="it-collection-label">@Model.Label</p>
         <h1>@Model.Title</h1>
         @if (!string.IsNullOrWhiteSpace(Model.Creator))
