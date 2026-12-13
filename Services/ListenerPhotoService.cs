@@ -22,7 +22,7 @@ public sealed class ListenerPhotoService(
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(userId))) + ".png";
 
     private string PhotoPath(string userId) =>
-        Path.Combine(environment.ContentRootPath, "PrivateUploads", Folder, FileName(userId));
+        Path.Combine(PrivateMediaStorage.Root(environment), Folder, FileName(userId));
 
     public bool HasPhoto(string userId) => File.Exists(PhotoPath(userId));
 

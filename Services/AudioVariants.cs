@@ -8,8 +8,8 @@ public sealed class AudioVariants(IWebHostEnvironment env, IConfiguration config
 {
     public static string Name(string original) => Path.GetFileName(original) + ".96.mp3";
     public static bool Available(IWebHostEnvironment env, string original) =>
-        File.Exists(Path.Combine(env.ContentRootPath, "PrivateUploads", "variants", Name(original))) &&
-        File.Exists(Path.Combine(env.ContentRootPath, "PrivateUploads", "audio", Path.GetFileName(original)));
+        File.Exists(Path.Combine(PrivateMediaStorage.Root(env), "variants", Name(original))) &&
+        File.Exists(Path.Combine(PrivateMediaStorage.Root(env), "audio", Path.GetFileName(original)));
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
@@ -20,8 +20,8 @@ public sealed class AudioVariants(IWebHostEnvironment env, IConfiguration config
             log.LogWarning("Playback encoder was not found. Using original audio.");
             return;
         }
-        var source = Path.Combine(env.ContentRootPath, "PrivateUploads", "audio");
-        var target = Path.Combine(env.ContentRootPath, "PrivateUploads", "variants");
+        var source = Path.Combine(PrivateMediaStorage.Root(env), "audio");
+        var target = Path.Combine(PrivateMediaStorage.Root(env), "variants");
         while (!ct.IsCancellationRequested)
         {
             try

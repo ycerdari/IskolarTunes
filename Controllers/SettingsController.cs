@@ -341,8 +341,7 @@ public class SettingsController : Controller
         if (string.IsNullOrWhiteSpace(safeName)) return;
 
         var fullPath = Path.Combine(
-            _environment.ContentRootPath,
-            "PrivateUploads",
+            PrivateMediaStorage.Root(_environment),
             folder,
             safeName);
 
