@@ -7,7 +7,8 @@
         }
 
         if (!redirectPending) {
-            redirectPending = true;
+            window.itOffline?.lock();
+        redirectPending = true;
             if (typeof window.itAnnounceStatus === 'function') {
                 window.itAnnounceStatus('Your session has expired. Please sign in again.');
             }

@@ -22,6 +22,10 @@
         <input type="file" accept=".txt,.lrc" id="itLyricFile" class="form-control mb-2" />
         <label for="itWords">Lyrics · leave blank to remove</label>
         <textarea class="form-control mb-3" id="itWords" name="lyrics" rows="12" maxlength="32000">@Model.Text</textarea>
+        <label class="d-block mb-3">
+            <input type="checkbox" name="allowOffline" value="true" checked="@(Model.AllowOffline && (ViewBag.Preview != null || Model.AudioVersion == track.AudioFilePath))" />
+            I authorize 24-hour offline saves for this recording where enabled. Revocation takes effect on reconnect or expiry.
+        </label>
         <button class="it-pill it-pill-ghost" name="preview" value="true">Preview</button>
         <button class="it-pill" name="preview" value="false">Save lyrics</button>
     </form>

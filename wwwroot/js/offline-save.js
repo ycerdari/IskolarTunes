@@ -1,0 +1,35 @@
+(() => {
+    const button = document.getElementById('itOfflineSave');
+    const player = window.itPlayer;
+    const offline = window.itOffline;
+    if (!button || !player || !offline?.enabled) return;
+    const panel = document.getElementById('itExpanded');
+    let current;
+    async function check() {
+        const id = player.getCurrentTrack()?.id;
+        if (!panel.open || id === current) return;
+        current = id;
+        button.hidden = true;
+        if (!id || player.isPrivate()) return;
+        try {
+            const grant = await offline.permission(id);
+            if (current === id) button.hidden = !grant;
+        } catch { /* Streaming stays available. */ }
+    }
+    panel.addEventListener('toggle', () => { current = null; check(); });
+    window.addEventListener('player:changed', check);
+    button.onclick = async () => {
+        if (player.isPrivate()) return;
+        button.disabled = true;
+        const id = current;
+        try {
+            await offline.save(id, size => button.textContent = 'Saving ' + size);
+            player.notice('Saved for up to 24 hours. Open On this device in Library.');
+        } catch (e) {
+            player.notice(e.name === 'QuotaExceededError' ? 'Storage full. Remove an offline song and retry.' : 'Unable to save. Check your connection and retry.');
+        } finally {
+            button.disabled = false;
+            button.textContent = 'Save offline';
+        }
+    };
+})();

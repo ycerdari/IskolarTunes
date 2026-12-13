@@ -41,6 +41,10 @@
                 <button type="button" data-skip="10">+10 s</button>
                 <button type="button" data-action="like" aria-pressed="false">♥</button>
                 <button type="button" id="itFullSave">+ Playlist</button>
+                @if (Context.RequestServices.GetRequiredService<IConfiguration>().GetValue<bool>("Playback:AllowOffline"))
+                {
+                    <button type="button" id="itOfflineSave" hidden>Save offline</button>
+                }
                 <button type="button" id="itFullMore">More</button>
             </div>
             <div class="it-sound">

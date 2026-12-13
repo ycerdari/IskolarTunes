@@ -23,6 +23,22 @@ public sealed class LyricsController(ApplicationDbContext db, UserSettingsServic
         return Json(new { ok = true, message = "", data = new { lines } });
     }
 
+    [HttpGet("/playback/offline/{id:int}")]
+    public async Task<IActionResult> Offline(int id, [FromServices] IConfiguration config, CancellationToken ct)
+    {
+        if (!config.GetValue<bool>("Playback:AllowOffline")) return NotFound();
+        var preferences = await settings.GetAllAsync(Listener);
+        if (preferences["priv"] == "1") return NotFound();
+        var grant = await (from track in db.Tracks.AsNoTracking().PublicTracks(preferences["expl"] == "1")
+                           join sheet in db.Lyrics on track.Id equals sheet.TrackId
+                           where track.Id == id && sheet.AudioVersion == track.AudioFilePath && sheet.AllowOffline
+                           select new { track.Title, sheet.Revision }).SingleOrDefaultAsync(ct);
+        if (grant == null) return NotFound();
+        return Json(new { ok = true, message = "", data = new {
+            grant.Title, grant.Revision, owner = Listener, audio = Url.Action("Audio", "Media", new { id })
+        } });
+    }
+
     [Authorize(Policy = "ApprovedArtist"), HttpGet("/studio/lyrics/{id:int}")]
     public async Task<IActionResult> Edit(int id, CancellationToken ct)
     {
@@ -34,7 +50,7 @@ public sealed class LyricsController(ApplicationDbContext db, UserSettingsServic
     }
 
     [Authorize(Policy = "ApprovedArtist"), HttpPost("/studio/lyrics/{id:int}")]
-    public async Task<IActionResult> Edit(int id, Guid revision, string? lyrics, bool preview, CancellationToken ct)
+    public async Task<IActionResult> Edit(int id, Guid revision, string? lyrics, bool preview, bool allowOffline, CancellationToken ct)
     {
         var track = await db.Tracks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id && t.UploaderId == Listener, ct);
         if (track == null) return NotFound();
@@ -46,6 +62,7 @@ public sealed class LyricsController(ApplicationDbContext db, UserSettingsServic
             sheet = new TrackLyrics { TrackId = id };
             db.Lyrics.Add(sheet);
         }
+        sheet.AllowOffline = allowOffline;
         sheet.Text = lyrics?.Trim() ?? "";
         ViewBag.Track = track;
         try { ViewBag.Preview = LyricSheet.Parse(sheet.Text, track.DurationSeconds); }

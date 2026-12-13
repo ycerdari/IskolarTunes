@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>On this device · IskolarTunes</title>
+<link rel="stylesheet" href="device.css">
+<script src="storage.js" defer></script>
+<script src="device.js" defer></script>
+</head>
+<body>
+<main>
+    <a href="../Library">← Back to IskolarTunes</a>
+    <h1>On this device</h1>
+    <p>Choose songs to play locally. Files stay on this device and disappear from this list when you leave.</p>
+    <label>Choose audio <input id="files" type="file" accept="audio/*" multiple></label>
+    <section>
+        <h2 id="title">Ready to listen</h2>
+        <audio controls preload="metadata"></audio>
+        <div><button id="previous">Previous</button> <button id="next">Next</button> <button id="clear">Clear queue</button></div>
+        <p id="message" role="status"></p>
+    </section>
+    <ol id="queue"></ol>
+    <h2>Offline saves</h2>
+    <p>Artist-approved songs are available in this tab for up to 24 hours. Reconnect to check permissions. Close the tab or sign out to lock these copies.</p>
+    <ul id="saved"></ul>
+    <button id="refresh">Check again</button> <button id="remove">Remove all saves</button>
+    <p id="storage"></p>
+    <p id="ready" role="status"></p>
+</main>
+</body>
+</html>
