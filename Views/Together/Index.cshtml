@@ -3,9 +3,33 @@
     ViewData["Title"] = "Listen together";
 }
 <section class="it-player-page" id="itTogether" data-base="@Url.Content("~/Together/")">
-    <p class="it-flight-label">Your library</p>
-    <h1>Listen together</h1>
-    <p>Only public songs you can access are included. Private sessions and local files stay off the shared player.</p>
+    <header class="ac-feature ac-room-hero">
+        <p class="it-flight-label">Your library</p>
+        <h1>Listen together</h1>
+        <p>Only public songs you can access are included. Private sessions and local files stay off the shared player.</p>
+    </header>
+    <section class="it-card mb-3">
+        <h2>Listening room</h2>
+        <p>Host your current queue for up to two hours. Anyone with the code and an account can join. The host controls playback. Stay on this page to stay connected.</p>
+        <div class="ac-room-options">
+            <div>
+                <h3>Start a room</h3>
+                <button type="button" data-sync="host">Host current queue</button>
+            </div>
+            <div>
+                <h3><label for="acRoomCode">Join a room</label></h3>
+                <div class="it-tool-row">
+                    <input id="acRoomCode" data-code maxlength="32" placeholder="Room code" aria-label="Room code" autocomplete="off" class="form-control" />
+                    <button type="button" data-sync="join">Join</button>
+                </div>
+            </div>
+        </div>
+        <div class="ac-room-status it-tool-row">
+            <p data-room role="status">No active room.</p>
+            <strong data-room-code></strong>
+            <button type="button" data-sync="leave" disabled>Leave</button>
+        </div>
+    </section>
     <section class="it-card mb-3">
         <h2>Continue on another device</h2>
         <p>Save the current position and up to 60 songs to your account. Open this page on your other device to continue.</p>
@@ -16,18 +40,6 @@
             <button data-sync="refresh">Refresh</button>
             <button data-sync="clear" disabled>Forget saved queue</button>
         </div>
-    </section>
-    <section class="it-card mb-3">
-        <h2>Listening room</h2>
-        <p>Host your current queue for up to two hours. Anyone with the code and an account can join. The host controls playback. Stay on this page to stay connected.</p>
-        <div class="it-tool-row">
-            <button data-sync="host">Host current queue</button>
-            <label>Room code <input data-code maxlength="32" autocomplete="off" class="form-control" /></label>
-            <button data-sync="join">Join</button>
-            <button data-sync="leave" disabled>Leave</button>
-        </div>
-        <p data-room role="status">No active room.</p>
-        <strong data-room-code></strong>
     </section>
     <section class="it-card">
         <h2>Shared playlists</h2>

@@ -8,7 +8,10 @@
      data-list-url="@listUrl" data-unread="@Model.UnreadCount">
     @Html.AntiForgeryToken()
     <header class="it-notification-heading">
-        <h1 tabindex="-1">Notifications</h1>
+        <div>
+            <h1 tabindex="-1">Notifications</h1>
+            <p class="ac-unread">@Model.UnreadCount unread</p>
+        </div>
         <button type="button" class="it-notification-link" data-notification-action="readall" disabled="@(Model.UnreadCount == 0)">Mark all as read</button>
     </header>
     <nav class="it-notification-tabs" aria-label="Notification filters">

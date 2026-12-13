@@ -4,7 +4,7 @@
     var contextIds = string.Join(",", Model.Tracks.Select(t => t.Id));
 }
 <div class="it-stack it-pulse">
-    <header class="it-pulse-hero">
+    <header class="it-pulse-hero ac-feature">
         <div class="it-kicker">PUP MANILA · THE COMMUNITY SOUNDTRACK</div>
         <h1>Campus Pulse</h1>
         <p>Different iskolar, one campus rhythm. Choose the music vibe you want to hear and help shape today's mix.</p>
@@ -22,7 +22,7 @@
                 <legend class="visually-hidden">Listening vibe</legend>
                 @foreach (var vibe in CampusPulse.Vibes)
                 {
-                    <label class="it-pulse-choice">
+                    <label class="it-pulse-choice" data-mood="@vibe.Code">
                         <input type="radio" name="vibe" value="@vibe.Code" checked="@(Model.MyVibe == vibe.Code)" required />
                         <span><strong>@vibe.Label</strong><small>@vibe.Description</small></span>
                     </label>
