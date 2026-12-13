@@ -33,8 +33,8 @@
         <div class="dropdown">
             <button type="button" class="it-library-create" data-bs-toggle="dropdown" aria-expanded="false">+ Create</button>
             <ul class="dropdown-menu dropdown-menu-end">
-                <li><button type="button" class="dropdown-item" data-library-dialog="newPlaylistDialog">Playlist</button></li>
-                <li><button type="button" class="dropdown-item" data-library-dialog="newFolderDialog">Folder</button></li>
+                <li><button type="button" class="dropdown-item" data-library-dialog="newPlaylistDialog"><svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h10M3 10h7m-7 5h5m10 2V6l4-1M18 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0" /></svg>Playlist</button></li>
+                <li><button type="button" class="dropdown-item" data-library-dialog="newFolderDialog"><svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7l2 3h9v11H3z" /></svg>Folder</button></li>
             </ul>
         </div>
     </header>
@@ -214,8 +214,17 @@
     @if (noContent)
     {
         <section class="it-library-empty" aria-labelledby="libraryEmptyTitle">
-            <h2 id="libraryEmptyTitle">Nothing here yet</h2>
-            <p>Try a different filter or search, or create a playlist or folder.</p>
+            @if (Model.Query.Length > 0 || Model.Filter != "all")
+            {
+                <h2 id="libraryEmptyTitle">No matches in your library</h2>
+                <p>Try another search or <a asp-action="Index" data-nav>clear the filters</a>.</p>
+            }
+            else
+            {
+                <h2 id="libraryEmptyTitle">Start your collection</h2>
+                <p>Tap the heart on a song to save it here.</p>
+                <a class="it-pill" asp-controller="Tracks" asp-action="Index" data-nav>Explore tracks</a>
+            }
         </section>
     }
 

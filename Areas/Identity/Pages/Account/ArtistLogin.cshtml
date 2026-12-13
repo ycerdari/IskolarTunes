@@ -9,36 +9,38 @@
 }
 
 <div class="it-auth-card">
-    <a class="it-auth-brand" asp-area="" asp-controller="Home" asp-action="Index">
-        <span class="it-auth-logo" aria-hidden="true">I</span>
-        <span>IskolarTunes Studio</span>
-    </a>
-    <p class="it-auth-sub">FOR ARTISTS</p>
+    <div class="ac-entry-role">Artist account</div>
+    <h1 class="it-auth-title">Studio sign in</h1>
 
     <nav class="it-auth-tabs" aria-label="Artist account">
-        <a class="it-auth-tab active" aria-current="page" asp-page="/Account/ArtistLogin">SIGN IN</a>
-        <a class="it-auth-tab" asp-page="/Account/ArtistRegister">NEW ARTIST</a>
+        <a class="it-auth-tab active" aria-current="page" asp-page="/Account/ArtistLogin">Sign in</a>
+        <a class="it-auth-tab" asp-page="/Account/ArtistRegister">New artist</a>
     </nav>
 
     <form method="post" class="it-auth-form">
         <div asp-validation-summary="ModelOnly" class="it-auth-alert" role="alert"></div>
         <div class="it-auth-field">
-            <input asp-for="Input.Email" type="email" class="it-auth-in" autocomplete="username" aria-label="Email" placeholder="Email" />
+            <label asp-for="Input.Email">Email</label>
+            <input asp-for="Input.Email" type="email" class="it-auth-in" autocomplete="username" />
             <span asp-validation-for="Input.Email" class="it-auth-err"></span>
         </div>
         <div class="it-auth-field">
-            <input asp-for="Input.Password" type="password" class="it-auth-in" autocomplete="current-password" aria-label="Password" placeholder="Password" />
+            <label asp-for="Input.Password">Password</label>
+            <input asp-for="Input.Password" type="password" class="it-auth-in" autocomplete="current-password" />
             <span asp-validation-for="Input.Password" class="it-auth-err"></span>
         </div>
-        <label asp-for="Input.RememberMe" class="it-auth-chk">
-            <input asp-for="Input.RememberMe" /> Stay signed in
-        </label>
+        <div class="ac-entry-options">
+            <label asp-for="Input.RememberMe" class="it-auth-chk">
+                <input asp-for="Input.RememberMe" /> Stay signed in
+            </label>
+            <a asp-area="Identity" asp-page="/Account/ForgotPassword">Forgot password?</a>
+        </div>
         <button type="submit" class="it-auth-go">Sign in</button>
     </form>
 
     <partial name="_ExternalLoginButtons" model="Model.ExternalLogins" />
 
-    <a class="it-auth-link" asp-area="Identity" asp-page="/Account/Login">Not an artist? Listener log-in</a>
+    <a class="it-auth-link" asp-area="Identity" asp-page="/Account/Login">Sign in as a listener</a>
 </div>
 
 @section Scripts {

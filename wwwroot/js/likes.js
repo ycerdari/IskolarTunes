@@ -13,7 +13,9 @@ async function ttPost(url) {
 }
 
 function reportRequestFailure(message) {
-    if (typeof window.itAnnounceStatus === 'function') {
+    if (window.itFeedback) {
+        window.itFeedback.notify(message, 'error');
+    } else if (typeof window.itAnnounceStatus === 'function') {
         window.itAnnounceStatus(message);
     } else {
         console.error(message);

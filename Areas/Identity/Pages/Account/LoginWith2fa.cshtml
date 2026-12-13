@@ -6,11 +6,6 @@
 }
 
 <div class="it-auth-card">
-    <a class="it-auth-brand" asp-area="" asp-controller="Home" asp-action="Index">
-        <span class="it-auth-logo" aria-hidden="true">I</span>
-        <span>IskolarTunes</span>
-    </a>
-
     <h1 class="it-auth-title">Two-factor authentication</h1>
     <p class="it-auth-sub">Enter the 6-digit code from your authenticator app.</p>
 
@@ -19,8 +14,9 @@
         <div asp-validation-summary="ModelOnly" class="it-auth-alert" role="alert"></div>
 
         <div class="it-auth-field">
+            <label asp-for="Input.TwoFactorCode">Authenticator code</label>
             <input asp-for="Input.TwoFactorCode" class="it-auth-in it-auth-code" inputmode="numeric" maxlength="6"
-                   autocomplete="off" aria-label="Authenticator code" placeholder="000000" />
+                   autocomplete="off" placeholder="000000" />
             <span asp-validation-for="Input.TwoFactorCode" class="it-auth-err"></span>
         </div>
 

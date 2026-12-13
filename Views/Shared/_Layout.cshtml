@@ -44,6 +44,7 @@
     <link rel="stylesheet" href="~/css/after-class-controls.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/after-class-discovery.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/after-class-community.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/after-class-finish.css" asp-append-version="true" />
 </head>
 <body>
     <a class="it-skip-link" href="#mainContent">Skip to main content</a>
@@ -95,6 +96,11 @@
     <partial name="_FeatureNavigation" />
 
     <main role="main" class="it-main" id="mainContent" tabindex="-1">
+        <div id="acLoading" role="status" hidden>
+            <span class="visually-hidden">Loading page…</span>
+            <div class="ac-loading-sleeve" aria-hidden="true"></div>
+            <div class="ac-loading-lines" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
         <div id="content">@RenderBody()</div>
     </main>
 
@@ -227,8 +233,10 @@
         <partial name="_NowPlaying" />
         <div id="dedicationDialogs" data-compose-url="@Url.Action("Compose", "Dedications")"></div>
     }
+    <partial name="_ActionFeedback" />
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/after-class-feedback.js" asp-append-version="true"></script>
     <script src="~/js/session.js" asp-append-version="true"></script>
     <script src="~/js/likes.js" asp-append-version="true"></script>
     <script src="~/js/player.js" asp-append-version="true"></script>

@@ -68,8 +68,11 @@
         resume.onclick = player.play;
     }
     document.addEventListener('submit', e => {
-        if (e.target.matches('[data-remove-play]') && !window.confirm('Remove this play from history, charts and listening summaries?'))
-            e.preventDefault();
+        if (!e.target.matches('[data-remove-play]')) return;
+        const title = 'Remove this play from history?';
+        const text = 'It will also be removed from charts and listening summaries.';
+        if (window.itFeedback) window.itFeedback.confirmSubmit(e, title, text, 'Remove play');
+        else if (!window.confirm(title + ' ' + text)) e.preventDefault();
     });
     window.addEventListener('it:init-page', () => { pins(); updateResume(); });
     window.addEventListener('player:changed', updateResume);

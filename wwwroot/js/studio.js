@@ -6,9 +6,9 @@
     }, true);
     document.querySelectorAll('[data-delete-confirm]').forEach(form => {
         form.addEventListener('submit', event => {
-            if (!window.confirm(form.dataset.deleteConfirm || 'Delete this track?')) {
-                event.preventDefault();
-            }
+            const text = form.dataset.deleteConfirm || 'This cannot be undone.';
+            if (window.itFeedback) window.itFeedback.confirmSubmit(event, 'Delete track?', text, 'Delete track');
+            else if (!window.confirm(text)) event.preventDefault();
         });
     });
 })();

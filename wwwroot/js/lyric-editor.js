@@ -7,7 +7,10 @@ fileInput.addEventListener('change', async () => {
         if (file.size > 128000) throw new Error();
         const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
         if (text.length > words.maxLength) throw new Error();
-        if (!words.value || confirm('Replace the lyrics in this form?')) words.value = text;
+        const title = 'Replace the lyrics in this form?';
+        if (!words.value || (window.itFeedback
+            ? await window.itFeedback.ask(title, 'The imported lyrics will replace your current text.', 'Replace lyrics')
+            : window.confirm(title))) words.value = text;
     } catch { alert('Choose a UTF-8 file of up to 32,000 characters.'); }
     fileInput.value = '';
 });

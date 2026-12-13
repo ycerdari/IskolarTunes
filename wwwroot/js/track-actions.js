@@ -59,7 +59,9 @@
                 if (data.length < 60) break;
                 offset += data.length;
             }
-        } catch (err) { feedback.textContent = err.message; }
+        } catch (err) {
+            if (version === dialogVersion) feedback.textContent = err.message;
+        }
     }
     window.itTrackOptions = track => open([track], true);
     window.itSavePlaylist = tracks => open(tracks, false);
@@ -71,16 +73,24 @@
         const submit = form.querySelector('[type=submit]');
         if (submit.disabled) return;
         submit.disabled = true;
+        feedback.textContent = '';
+        form.setAttribute('aria-busy', 'true');
         try {
             const result = await request(form.dataset.save, {
                 playlistId: Number(choice.value), name: name.value.trim(), trackIds: selection.map(t => t.id)
             });
             if (version === dialogVersion) {
                 dialog.close();
-                player.notice(result.message);
+                if (window.itFeedback) window.itFeedback.notify(result.message, 'playlist');
+                else player.notice(result.message);
             }
-        } catch (err) { feedback.textContent = err.message; }
-        finally { submit.disabled = false; }
+        } catch (err) {
+            if (version === dialogVersion) feedback.textContent = err.message;
+        }
+        finally {
+            form.removeAttribute('aria-busy');
+            submit.disabled = false;
+        }
     });
 
     async function share(url, title) {
@@ -90,7 +100,7 @@
         } catch (err) { if (err.name !== 'AbortError') window.prompt('Copy link', url); }
     }
     dialog.addEventListener('click', e => {
-        const op = e.target.dataset.songOption;
+        const op = e.target.closest('[data-song-option]')?.dataset.songOption;
         if (!op) return;
         dialog.close();
         if (op === 'share') share(details.href, selection[0].title);
@@ -189,8 +199,10 @@
             move.focus();
         });
         editor.addEventListener('submit', e => {
-            if (e.target.matches('[data-remove-song]') && !window.confirm('Remove this song from the playlist?'))
-                e.preventDefault();
+            if (!e.target.matches('[data-remove-song]')) return;
+            const title = 'Remove this song from the playlist?';
+            if (window.itFeedback) window.itFeedback.confirmSubmit(e, title, 'Other playlists will stay the same.', 'Remove song');
+            else if (!window.confirm(title)) e.preventDefault();
         });
         save?.addEventListener('click', async () => {
             saving = true;
@@ -199,7 +211,8 @@
             try {
                 const result = await request(form.dataset.save, { playlistId: +editor.dataset.editor, original, trackIds: order });
                 original = order;
-                player.notice(result.message);
+                if (window.itFeedback) window.itFeedback.notify(result.message, 'playlist');
+                else player.notice(result.message);
             } catch (err) { player.notice(err.message); }
             finally { saving = false; update(); }
         });

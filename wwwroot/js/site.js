@@ -83,6 +83,8 @@ window.itAnnounceStatus = function (message) {
         }, options || {});
         requestOptions.headers = Object.assign({}, requestOptions.headers, { 'X-Partial': '1', 'Accept': 'text/html' });
 
+        // A redirect chain shares its first loading indicator.
+        var finishLoading = redirectCount ? null : window.itFeedback?.startLoading();
         try {
             var response = await fetch(target.href, requestOptions);
             if (window.itCheckSessionExpired && window.itCheckSessionExpired(response)) {
@@ -135,8 +137,11 @@ window.itAnnounceStatus = function (message) {
             else window.scrollTo(0, 0);
         } catch (error) {
             console.error(error);
-            window.itAnnounceStatus('Could not load this page. Please try again.');
+            var message = 'Could not load this page. Please try again.';
+            if (window.itFeedback) window.itFeedback.notify(message, 'error');
+            else window.itAnnounceStatus(message);
         } finally {
+            finishLoading?.();
             navigating = false;
         }
     }

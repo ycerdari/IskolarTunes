@@ -177,8 +177,12 @@
         var count = document.getElementById('itSearchHistoryCount');
         if (!list || !empty) return;
         var clear = document.getElementById('itClearSearches');
-        if (clear) clear.onclick = function () {
-            if (!window.confirm('Clear your search history on this device?')) return;
+        if (clear) clear.onclick = async function () {
+            const title = 'Clear your search history on this device?';
+            const confirmed = window.itFeedback
+                ? await window.itFeedback.ask(title, 'This will erase your recent searches on this device.', 'Clear history')
+                : window.confirm(title);
+            if (!confirmed) return;
             localStorage.removeItem(historyKey);
             renderFullHistory();
         };

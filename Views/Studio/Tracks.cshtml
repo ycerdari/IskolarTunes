@@ -32,7 +32,8 @@
 @if (Model.Count == 0)
 {
     <section class="it-studio-card it-studio-empty-state">
-        <p>You haven't uploaded anything yet.</p>
+        <h2>Your first track</h2>
+        <p>Upload a recording to start your catalog. You can save it as a draft.</p>
         <a class="it-pill" asp-controller="Studio" asp-action="Create">Upload a track</a>
     </section>
 }
@@ -86,7 +87,7 @@ else
                     {
                         <a class="it-studio-text-link" asp-controller="BehindTheHimig" asp-action="Manage" asp-route-id="@track.Id">Manage song stories</a>
                     }
-                    <form asp-controller="Studio" asp-action="Delete" method="post" data-delete-confirm="Delete @track.Title? This cannot be undone.">
+                    <form asp-controller="Studio" asp-action="Delete" method="post" data-delete-confirm="Deleting “@track.Title” cannot be undone.">
                         <input type="hidden" name="id" value="@track.Id" />
                         <button class="it-studio-delete" type="submit" aria-label="Delete @track.Title">Delete</button>
                     </form>

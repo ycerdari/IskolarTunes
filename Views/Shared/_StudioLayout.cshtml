@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="~/css/after-class.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/after-class-controls.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/after-class-studio.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/after-class-finish.css" asp-append-version="true" />
 </head>
 <body class="it-studio-body">
     <a class="it-skip-link" href="#studioMain">Skip to main content</a>
@@ -59,9 +60,11 @@
             @RenderBody()
         </main>
     </div>
+    <partial name="_ActionFeedback" />
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/device/storage.js" asp-append-version="true"></script>
+    <script src="~/js/after-class-feedback.js" asp-append-version="true"></script>
     <script src="~/js/session.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/studio.js" asp-append-version="true"></script>
