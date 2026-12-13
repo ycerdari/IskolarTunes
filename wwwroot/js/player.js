@@ -33,7 +33,8 @@
     var resumeAt = 0, lastSave = 0, sequence = 0;
     var normalOrder = [], unavailable = new Set();
     var retryTimer, attempts = 0, waitingOnline = false, noticeTimer;
-    var stopAfter = false, sleepTimer, speed = 1, loopStart = null, loopEnd = null;
+    var stopAfter = false, sleepTimer, sleepEnd = 0, speed = 1, loopStart = null, loopEnd = null;
+    var analyzer = null;
     var sourceName = '';
     var audioUrl = playerRoot.getAttribute('data-audio-url');
     var coverUrl = playerRoot.getAttribute('data-cover-url');
@@ -394,6 +395,7 @@
         clearTimeout(noticeTimer);
         var host = $('itPlaybackNotice');
         if (!host) return;
+        setText('itFullStatus', message || '');
         host.hidden = !message;
         setText('itPlaybackMessage', message || '');
         var button = host.querySelector('[data-action="retry"]');
@@ -405,6 +407,7 @@
         sequence++;
         resumeAt = 0;
         loopStart = loopEnd = null;
+        setText('itLoop', 'Set loop start');
         attempts = 0;
         waitingOnline = false;
         clearTimeout(retryTimer);
@@ -487,11 +490,13 @@
     }
 
     function advance() {
+        unavailable.clear();
         if (loopEnd !== null) { audio.currentTime = loopStart; tryPlay(); return; }
         var nx = peekNext();
         if (nx >= 0) { goTo(nx, true); return; }
         playing = false;
         var allowNext = !stopAfter && pref('autoplay') === '1';
+        if (stopAfter && $('itSleep')) $('itSleep').value = '0';
         stopAfter = false;
         render();
         saveState();
@@ -533,6 +538,7 @@
         if (i >= 0) trackFromElement(id, source, state.queue[i]);
         else if (source) i = state.queue.push(trackFromElement(id, source)) - 1;
         if (i < 0) return;
+        sourceName = '';
         if (i === state.index && audio.getAttribute('src')) toggle(); else goTo(i, true);
     }
 
@@ -606,6 +612,7 @@
     }
 
     function updateSound() {
+        if ($('itFullVolume')) $('itFullVolume').value = String(userVolume);
         if ($('itVolume')) $('itVolume').value = String(userVolume);
         setText('itMute', muted ? 'Unmute' : 'Mute');
         setText('itLevel', muted ? 'Muted' : Math.round(userVolume * 100) + '%');
@@ -672,6 +679,7 @@
         if (lastCurrentTime !== null && !audio.paused) {
             var delta = audio.currentTime - lastCurrentTime;
             if (delta > 0 && delta < 2) listenedSeconds += delta;
+            if (listenedSeconds >= 5) { attempts = 0; unavailable.clear(); }
             if (listenedSeconds >= 30) recordPlay();
         }
         lastCurrentTime = audio.currentTime;
@@ -717,6 +725,13 @@
             if (!seeking) seek.value = String(percentage);
             seek.style.setProperty('--p', percentage + '%');
             seek.setAttribute('aria-valuetext', fmt(currentTime) + ' of ' + fmt(duration));
+        }
+        var expandedSeek = $('itFullSeek');
+        if (expandedSeek) {
+            expandedSeek.value = String(percentage);
+            expandedSeek.setAttribute('aria-valuetext', fmt(currentTime) + ' of ' + fmt(duration));
+            setText('itFullTime', fmt(currentTime));
+            setText('itRemaining', '−' + fmt(Math.max(0, duration - currentTime)));
         }
         setText('itTime', fmt(currentTime));
         setText('itDur', fmt(duration));
@@ -786,6 +801,7 @@
         });
         var volumeControl = document.getElementById('itVolume');
         if (volumeControl) volumeControl.value = String(userVolume);
+        updateSound();
 
         // Update current row in lists
         {
@@ -1163,11 +1179,9 @@
         a.addEventListener('play', function () { if (a !== audio) return; playing = true; failed = false; render(); });
         a.addEventListener('playing', function () {
             if (a !== audio) return;
-            unavailable.clear();
-            attempts = 0;
             waitingOnline = false;
             clearTimeout(retryTimer);
-            if (!failed) notice('');
+            if ($('itPlaybackMessage')?.textContent === 'Buffering…') notice('');
             lastCurrentTime = audio.currentTime;
             var track = state.queue[state.index];
             if (track && !playbackStarted) {
@@ -1407,9 +1421,68 @@
         saveState();
     }
 
+    // Expanded controls use the same active audio element through crossfades.
+    $('itFullSeek')?.addEventListener('input', function () { seekToValue(this.value); finishSeeking(); });
+    $('itFullVolume')?.addEventListener('input', function () { setVolume(Number(this.value)); });
+    $('itSpeed')?.addEventListener('change', function () {
+        speed = Number(this.value);
+        players.forEach(a => { a.playbackRate = speed; });
+        saveState();
+    });
+    $('itLoop')?.addEventListener('click', function () {
+        if (!hasDuration()) { notice('Start a song first.'); return; }
+        if (loopEnd !== null) {
+            loopStart = loopEnd = null;
+            this.textContent = 'Set loop start';
+        } else if (loopStart === null) {
+            loopStart = audio.currentTime;
+            this.textContent = 'Set end from ' + fmt(loopStart);
+        } else if (audio.currentTime > loopStart + 0.3) {
+            loopEnd = audio.currentTime;
+            audio.currentTime = loopStart;
+            this.textContent = 'Clear loop';
+        } else notice('Move past the start of the loop first.');
+    });
+    $('itSleep')?.addEventListener('change', function () {
+        clearInterval(sleepTimer);
+        audio.volume = userVolume;
+        stopAfter = this.value === '-1';
+        if (stopAfter) {
+            loopStart = loopEnd = null;
+            setText('itLoop', 'Set loop start');
+        }
+        if (Number(this.value) <= 0) return;
+        sleepEnd = Date.now() + Number(this.value) * 60000;
+        sleepTimer = setInterval(() => {
+            var left = sleepEnd - Date.now();
+            if (left > 5000) return;
+            if (crossing) cancelFade();
+            audio.volume = userVolume * Math.max(0, left / 5000);
+            if (left <= 0) {
+                clearInterval(sleepTimer);
+                this.value = '0';
+                audio.pause();
+                audio.volume = userVolume;
+            }
+        }, 200);
+    });
+
+    function spectrum() {
+        buildGraph();
+        if (!fx) return null;
+        applyFx();
+        if (!analyzer) {
+            analyzer = ctx.createAnalyser();
+            analyzer.fftSize = 256;
+            fx.master.connect(analyzer);
+        }
+        return analyzer;
+    }
+
     // ===== Initialization =====
     window.addEventListener('pagehide', saveState);
     loadState();
+    if ($('itSpeed')) $('itSpeed').value = String(speed);
     refreshTracks(state.queue.slice());
     loadQueueFromPage();
     render();
@@ -1428,6 +1501,10 @@
         trackFromElement: trackFromElement,
         playList: playList,
         notice: notice,
+        spectrum: spectrum,
+        seekBy: seekBy,
+        source: () => sourceName,
+        details: () => refreshTracks(state.queue.slice(state.index, state.index + 1)),
         updateFromPage: loadQueueFromPage,
         togglePlay: toggle,
         next: function () { goTo(manualNext(), true); },

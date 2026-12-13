@@ -37,6 +37,29 @@ public class MediaController : Controller
         return ServeFile(fileName, "audio");
     }
 
+    [HttpGet("media/info")]
+    public async Task<IActionResult> Info(int id, CancellationToken ct)
+    {
+        var user = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (user == null) return Challenge();
+        var eligible = _context.Tracks.AsNoTracking().ViewableTracks(await _settings.AllowsExplicitAsync(user, ct), user);
+        var file = await eligible.Where(t => t.Id == id).Select(t => t.AudioFilePath).FirstOrDefaultAsync(ct);
+        if (string.IsNullOrWhiteSpace(file)) return NotFound();
+        var path = Path.Combine(_env.ContentRootPath, "PrivateUploads", "audio", Path.GetFileName(file));
+        try
+        {
+            using var tags = TagLib.File.Create(path);
+            return Json(new { ok = true, message = "", data = new
+            {
+                bitrate = tags.Properties.AudioBitrate, sampleRate = tags.Properties.AudioSampleRate
+            } });
+        }
+        catch (Exception ex) when (ex is IOException or TagLib.CorruptFileException or TagLib.UnsupportedFormatException)
+        {
+            return NotFound();
+        }
+    }
+
     // Blind listening serves only eligible public tracks and honors the listener preference.
     [HttpGet("media/unheard/{id:int}")]
     public async Task<IActionResult> UnheardAudio(int id)

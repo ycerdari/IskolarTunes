@@ -37,7 +37,7 @@ class FakeElement {
     removeAttribute(name) { delete this.attributes[name]; }
     appendChild(child) { this.children.push(child); return child; }
     addEventListener(name, callback) { (this.listeners[name] ||= []).push(callback); }
-    dispatch(name, event = {}) { (this.listeners[name] || []).forEach(callback => callback(event)); }
+    dispatch(name, event = {}) { (this.listeners[name] || []).forEach(callback => callback.call(this, event)); }
     querySelector(selector) {
         const match = /^\[data-queue-track="(\d+)"\]$/.exec(selector);
         if (!match) return null;
@@ -108,6 +108,7 @@ function createPlayer({ queue = [], pageTracks = [], prefs = {}, saved = null } 
     }));
     const ids = new Map([
         ['itPersistentPlayer', root], ['audio', audio], ['itPlayer', home],
+        ['itLoop', new FakeElement()], ['itSleep', new FakeElement()], ['itSpeed', new FakeElement()],
         ['itSeek', new FakeElement()], ['itTime', new FakeElement()], ['itDur', new FakeElement()],
         ['itTicker', new FakeElement()], ['itTickerSub', new FakeElement()],
         ['itJourneyHeart', new FakeElement({ 'data-action': 'like' })], ['itVolume', new FakeElement()], ['itRepeat', new FakeElement({ 'data-action': 'repeat' })],
@@ -599,4 +600,30 @@ test('Play next, edits, multi-remove and undo leave the active audio alone', () 
     assert.equal(player.getCurrentTrack(), null);
     player.undoQueue();
     assert.equal(player.getCurrentTrack().id, 1);
+});
+
+test('expanded controls remember speed and end-of-song sleep overrides looping and repeat', () => {
+    const { player, elements, audio, localStorage } = createPlayer({ queue: [{id: 1}, {id: 2}], prefs: {rep: '2'} });
+    player.togglePlay();
+    const speed = elements.get('itSpeed');
+    speed.value = '1.5';
+    speed.dispatch('change');
+    assert.equal(audio.playbackRate, 1.5);
+    assert.equal(JSON.parse(localStorage.getItem('it-player')).speed, 1.5);
+
+    audio.currentTime = 10;
+    const loop = elements.get('itLoop');
+    loop.dispatch('click');
+    player.seekBy(15);
+    loop.dispatch('click');
+    assert.equal(audio.currentTime, 10);
+    assert.equal(loop.textContent, 'Clear loop');
+    const sleep = elements.get('itSleep');
+    sleep.value = '-1';
+    sleep.dispatch('change');
+    assert.equal(loop.textContent, 'Set loop start');
+    audio.dispatch('ended');
+    assert.equal(player.isPlaying(), false);
+    assert.equal(audio.playCalls, 1);
+    assert.equal(sleep.value, '0');
 });

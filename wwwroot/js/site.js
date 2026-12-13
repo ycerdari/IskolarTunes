@@ -151,7 +151,8 @@ window.itAnnounceStatus = function (message) {
         navigate(url.href, { method: 'GET' }, true, 0);
     });
 
-    document.addEventListener('submit', function (event) {
+    // Feature-level validation runs on the document before this window handler.
+    window.addEventListener('submit', function (event) {
         var form = event.target;
         if (event.defaultPrevented || !(form instanceof HTMLFormElement)) return;
         var playingSearch = form.id === 'itSearchForm' && window.itPlayer?.isPlaying();
@@ -168,11 +169,7 @@ window.itAnnounceStatus = function (message) {
         }
         var historyMode = form.dataset.navReplace === 'true' ? 'replace' : true;
         delete form.dataset.navReplace;
-        // Wait for feature-specific validation and confirmation listeners.
-        queueMicrotask(function () {
-            if (form.dataset.cancelNav === '1') { delete form.dataset.cancelNav; return; }
-            navigate(url.href, options, historyMode, 0);
-        });
+        navigate(url.href, options, historyMode, 0);
     });
 
     window.itNavigate = function (url, options, historyMode) {

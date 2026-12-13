@@ -71,7 +71,7 @@
                 <div class="it-actions">
                     @if (User.Identity?.IsAuthenticated == true)
                     {
-                        <a class="it-icon-btn" asp-area="" asp-controller="Settings" asp-action="Index" aria-label="Account settings" title="Settings">
+                        <a class="it-icon-btn" asp-area="" asp-controller="Settings" asp-action="Index" target="_blank" rel="noopener" aria-label="Account settings (new tab)" title="Settings">
                             <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                         </a>
                     }
@@ -145,10 +145,10 @@
         <audio id="audio" preload="none" hidden></audio>
         <div class="it-player-bar" role="region" aria-label="Player">
             <div class="it-vinyl it-vinyl-sm" aria-hidden="true"></div>
-            <div class="it-dock-text">
-                <div class="it-dock-title" id="itDockTitle"></div>
-                <div class="it-dock-artist" id="itDockArtist"></div>
-            </div>
+            <button type="button" class="it-dock-text" data-expand-player aria-label="Expand Now Playing" aria-haspopup="dialog">
+                <span class="it-dock-title" id="itDockTitle"></span>
+                <span class="it-dock-artist" id="itDockArtist"></span>
+            </button>
             <button type="button" class="it-icon-btn it-dock-extra" data-action="shuffle" aria-pressed="false" aria-label="Shuffle">
                 <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg>
             </button>
@@ -196,6 +196,7 @@
             <div class="it-player-panel-content">
                 <section class="it-player-panel-body active" id="itPanelNow" role="tabpanel" aria-labelledby="itTabNow" tabindex="0">
                     <div id="itNowPlaying" class="d-flex align-items-center gap-3"></div>
+                    <button type="button" class="it-pill mt-3" data-expand-player>Expand player</button>
                 </section>
                 <section class="it-player-panel-body" id="itPanelQueue" role="tabpanel" aria-labelledby="itTabQueue" tabindex="0" hidden>
                     <div class="it-queue-tools">
@@ -217,6 +218,7 @@
     @if (User.Identity?.IsAuthenticated == true)
     {
         <partial name="_TrackActions" />
+        <partial name="_NowPlaying" />
         <div id="dedicationDialogs" data-compose-url="@Url.Action("Compose", "Dedications")"></div>
     }
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
@@ -225,6 +227,7 @@
     <script src="~/js/likes.js" asp-append-version="true"></script>
     <script src="~/js/player.js" asp-append-version="true"></script>
     <script src="~/js/track-actions.js" asp-append-version="true"></script>
+    <script src="~/js/now-playing.js" asp-append-version="true"></script>
     <script src="~/js/song-story.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/feature-navigation.js" asp-append-version="true"></script>
