@@ -1,3 +1,4 @@
+using IskolarTunes.Services;
 using IskolarTunes.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -365,7 +366,7 @@ public sealed class DatabaseSeeder
 
     private async Task EnsureDemoAudioAsync(string fileName, int frequency, CancellationToken cancellationToken)
     {
-        var folder = Path.Combine(_environment.ContentRootPath, "PrivateUploads", "audio");
+        var folder = Path.Combine(PrivateMediaStorage.Root(_environment), "audio");
         Directory.CreateDirectory(folder);
         var path = Path.Combine(folder, fileName);
         if (IsValidDemoWave(path))

@@ -629,7 +629,7 @@ public class StudioController : Controller
 
     private async Task<string> SaveFileAsync(IFormFile file, string folder)
     {
-        var folderPath = Path.Combine(_env.ContentRootPath, "PrivateUploads", folder);
+        var folderPath = Path.Combine(PrivateMediaStorage.Root(_env), folder);
         Directory.CreateDirectory(folderPath);
         var fileName = $"{Guid.NewGuid():N}{Path.GetExtension(file.FileName).ToLowerInvariant()}";
         var fullPath = Path.Combine(folderPath, fileName);
@@ -676,12 +676,12 @@ public class StudioController : Controller
         if (string.IsNullOrWhiteSpace(fileName)) return;
         var safeName = Path.GetFileName(fileName);
         if (string.IsNullOrWhiteSpace(safeName)) return;
-        var fullPath = Path.Combine(_env.ContentRootPath, "PrivateUploads", folder, safeName);
+        var fullPath = Path.Combine(PrivateMediaStorage.Root(_env), folder, safeName);
         try
         {
             System.IO.File.Delete(fullPath);
             if (folder == "audio")
-                System.IO.File.Delete(Path.Combine(_env.ContentRootPath, "PrivateUploads", "variants", AudioVariants.Name(safeName)));
+                System.IO.File.Delete(Path.Combine(PrivateMediaStorage.Root(_env), "variants", AudioVariants.Name(safeName)));
         }
         catch (IOException exception)
         {

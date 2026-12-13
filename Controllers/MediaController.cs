@@ -47,7 +47,7 @@ public class MediaController : Controller
         var eligible = _context.Tracks.AsNoTracking().ViewableTracks(await _settings.AllowsExplicitAsync(user, ct), user);
         var file = await eligible.Where(t => t.Id == id).Select(t => t.AudioFilePath).FirstOrDefaultAsync(ct);
         if (string.IsNullOrWhiteSpace(file)) return NotFound();
-        var path = Path.Combine(_env.ContentRootPath, "PrivateUploads", "audio", Path.GetFileName(file));
+        var path = Path.Combine(PrivateMediaStorage.Root(_env), "audio", Path.GetFileName(file));
         try
         {
             using var tags = TagLib.File.Create(path);
@@ -112,7 +112,7 @@ public class MediaController : Controller
         if (string.IsNullOrEmpty(fileName)) return NotFound();
 
         var safeName = Path.GetFileName(fileName);
-        var fullPath = Path.Combine(_env.ContentRootPath, "PrivateUploads", folder, safeName);
+        var fullPath = Path.Combine(PrivateMediaStorage.Root(_env), folder, safeName);
         if (!System.IO.File.Exists(fullPath)) return NotFound();
 
         var contentType = Path.GetExtension(safeName).ToLowerInvariant() switch
