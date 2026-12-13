@@ -1,0 +1,77 @@
+<dialog id="itExpanded" aria-labelledby="itFullTitle" data-artist="@Url.Action("Details", "Artists")"
+        data-album="@Url.Action("Index", "Collections", new { kind = "release" })"
+        data-info="@Url.Action("Info", "Media")">
+    <div class="it-listening">
+        <header>
+            <button type="button" data-collapse-player aria-label="Minimize player">⌄ Minimize</button>
+            <div><span class="it-flight-label">Now playing</span><strong id="itSource"></strong></div>
+            <button type="button" id="itFullQueue">Queue</button>
+        </header>
+        <div class="it-sleeve-block">
+            <div id="itArtwork" aria-hidden="true">
+                <div id="itFullCover"><img alt="" hidden /><span>♫</span></div>
+                <canvas id="itSpectrum" width="600" height="600" hidden></canvas>
+            </div>
+            <div class="it-tool-row" aria-label="Artwork style">
+                <button type="button" data-art="cover" aria-pressed="true">Cover</button>
+                <button type="button" data-art="vinyl" aria-pressed="false">Vinyl</button>
+                <button type="button" data-art="spectrum" aria-pressed="false">Visualizer</button>
+            </div>
+        </div>
+        <section class="it-listen-controls">
+            <h2 id="itFullTitle"></h2>
+            <div class="it-track-credit">
+                <a id="itFullArtist" data-nav></a>
+                <span id="itFeatured"></span>
+                <a id="itFullAlbum" data-nav hidden></a>
+            </div>
+            <small id="itTechnical"></small>
+            <p id="itFullStatus" role="status"></p>
+            <input type="range" id="itFullSeek" min="0" max="100" step=".1" value="0" aria-label="Seek in song" />
+            <div class="it-time-pair"><span id="itFullTime"></span><span id="itRemaining"></span></div>
+            <div class="it-transport">
+                <button type="button" data-action="shuffle" aria-label="Shuffle" aria-pressed="false">Shuffle</button>
+                <button type="button" data-action="prev" aria-label="Previous track">|◀</button>
+                <button type="button" data-action="toggle" aria-label="Play"><span data-label="toggle">Play</span></button>
+                <button type="button" data-action="next" aria-label="Next track">▶|</button>
+                <button type="button" data-action="repeat" aria-label="Repeat off">↻</button>
+            </div>
+            <div class="it-tool-row">
+                <button type="button" data-skip="-10">−10 s</button>
+                <button type="button" data-skip="10">+10 s</button>
+                <button type="button" data-action="like" aria-pressed="false">♥</button>
+                <button type="button" id="itFullSave">+ Playlist</button>
+                <button type="button" id="itFullMore">More</button>
+            </div>
+            <div class="it-sound">
+                <button type="button" id="itMute" data-action="mute">Mute</button>
+                <input type="range" id="itFullVolume" aria-label="Player volume" min="0" max="1" step=".01" value="1" />
+                <span id="itLevel"></span>
+            </div>
+            <details>
+                <summary>Speed, loop and sleep timer</summary>
+                <div class="it-tool-row">
+                    <label>Speed
+                        <select id="itSpeed">
+                            @foreach (var speed in new[] { "0.5", "0.75", "1", "1.25", "1.5", "1.75", "2" })
+                            {
+                                <option value="@speed" selected="@(speed == "1")">@(speed)×</option>
+                            }
+                        </select>
+                    </label>
+                    <button type="button" id="itLoop">Set loop start</button>
+                    <label>Sleep timer
+                        <select id="itSleep">
+                            <option value="0">Off</option>
+                            <option value="-1">End of song</option>
+                            @foreach (var minutes in new[] { 5, 10, 15, 30, 45, 60, 90 })
+                            {
+                                <option value="@minutes">@minutes min</option>
+                            }
+                        </select>
+                    </label>
+                </div>
+            </details>
+        </section>
+    </div>
+</dialog>

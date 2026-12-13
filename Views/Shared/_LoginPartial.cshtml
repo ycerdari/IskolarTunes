@@ -31,7 +31,7 @@
         <ul class="dropdown-menu dropdown-menu-end it-menu">
             <li class="it-menu-head">@display</li>
             <li><a class="dropdown-item" data-nav asp-area="" asp-controller="Profile" asp-action="Index">Your profile</a></li>
-            <li><a class="dropdown-item" asp-area="" asp-controller="Settings" asp-action="Index">Settings</a></li>
+            <li><a class="dropdown-item" asp-area="" asp-controller="Settings" asp-action="Index" target="_blank" rel="noopener">Settings (new tab)</a></li>
             @if (User.IsInRole(RoleNames.Admin))
             {
                 <li><a class="dropdown-item" asp-area="" asp-controller="Admin" asp-action="Index">Admin Page</a></li>

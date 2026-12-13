@@ -47,6 +47,21 @@
         <p class="it-library-error" role="alert">@error</p>
     }
 
+    <div class="it-tool-row" aria-label="Listening shortcuts">
+        <button type="button" id="itContinue" hidden>Continue listening</button>
+        <a data-nav asp-controller="ListeningHistory" asp-action="Index">Listening history</a>
+        <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="recent">Recently played</a>
+        <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="most-played">Most played</a>
+        <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="unplayed">Not played yet</a>
+        <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="following">From artists you follow</a>
+        <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="newest">New releases</a>
+        <a data-nav asp-controller="Search" asp-action="History">Search history</a>
+    </div>
+    <section id="itPins" hidden>
+        <h2>Pinned on this device</h2>
+        <div class="it-tool-row"></div>
+    </section>
+
     <nav class="it-library-filters" aria-label="Filter your library">
         @foreach (var filter in filters)
         {
@@ -56,7 +71,6 @@
                aria-current="@(active ? "page" : null)"
                href="@Url.Action("Index", "Library", new { filter = filter.Value, sort = Model.Sort, view = Model.View, q = Model.Query })">@filter.Label</a>
         }
-        <a class="it-library-filter" data-nav="true" href="@Url.Action("Index", "Collections", new { kind = "recent" })">Recently played</a>
     </nav>
 
     <div class="it-library-controls">
@@ -97,7 +111,7 @@
         </form>
     </div>
 
-    <p class="it-library-count" aria-live="polite">@Model.ResultCount @(Model.ResultCount == 1 ? "item" : "items")</p>
+    <p class="it-library-count" aria-live="polite">@Model.ResultCount @(Model.ResultCount == 1 ? "item" : "items") @(Model.Page > 1 || Model.HasMore ? "on this page" : "")</p>
 
     @if (Model.Items.Count > 0)
     {
@@ -150,7 +164,7 @@
                     {
                         <div class="it-library-actions" aria-label="Actions for @item.Name">
                             <a class="it-library-action" data-nav="true" href="@Url.Action("Folder", "Library", new { id = item.Id })">Edit</a>
-                            <form asp-controller="Library" asp-action="DeleteFolder" asp-route-id="@item.Id" method="post" data-library-delete-folder>
+                            <form asp-controller="Library" asp-action="DeleteFolder" asp-route-id="@item.Id" method="post" data-nav="true" data-library-delete-folder>
                                 @Html.AntiForgeryToken()
                                 <button class="it-library-action it-library-action-danger" type="submit">Delete</button>
                             </form>
@@ -160,7 +174,7 @@
                         || item.Kind == LibraryItemKind.ExtendedPlay || item.Kind == LibraryItemKind.Mixtape)
                     {
                         <div class="it-library-actions" aria-label="Actions for @item.Name">
-                            <form asp-controller="Library" asp-action="SaveRelease" asp-route-id="@item.Id" method="post">
+                            <form asp-controller="Library" asp-action="SaveRelease" asp-route-id="@item.Id" method="post" data-nav="true">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="save" value="false" />
                                 <button class="it-library-action it-library-action-danger" type="submit">Remove</button>
@@ -176,7 +190,7 @@
                             }
                             @if (item.IsSavedArtist)
                             {
-                                <form asp-controller="Library" asp-action="SaveArtist" asp-route-id="@item.Id" method="post">
+                                <form asp-controller="Library" asp-action="SaveArtist" asp-route-id="@item.Id" method="post" data-nav="true">
                                     <input type="hidden" name="save" value="false" />
                                     <button class="it-library-action it-library-action-danger" type="submit">Remove saved artist</button>
                                 </form>
@@ -196,10 +210,17 @@
         </section>
     }
 
+    <partial name="_MusicPages" model="@((Model.Page, Model.HasMore))" />
+
     @if (showLikedTracks && Model.LikedTracks.Count > 0)
     {
-        <section id="likedSongs" class="it-library-liked" aria-labelledby="likedSongsTitle">
-            <h2 id="likedSongsTitle">Liked songs</h2>
+        <section id="likedSongs" class="it-library-liked" data-track-list="Liked songs"
+                 data-paged="@(Model.LikedTracks.Count == 60 ? "true" : "false")" data-list-url="@Url.Action("Index", "Collections", new { kind = "liked" })" aria-labelledby="likedSongsTitle">
+            <div class="it-tool-row">
+                <h2 id="likedSongsTitle">Liked songs</h2>
+                <button type="button" data-bulk="play">Play all</button>
+                <a asp-controller="Collections" asp-action="Index" asp-route-kind="liked" data-nav>View all</a>
+            </div>
             <div class="it-library-liked-list">
                 @foreach (var track in Model.LikedTracks)
                 {
@@ -217,7 +238,7 @@
 </div>
 
 <dialog id="newPlaylistDialog" class="it-library-dialog" aria-labelledby="newPlaylistTitle">
-    <form asp-controller="Library" asp-action="CreatePlaylist" method="post" data-library-create>
+    <form asp-controller="Library" asp-action="CreatePlaylist" method="post" data-nav="true" data-library-create>
         @Html.AntiForgeryToken()
         <h2 id="newPlaylistTitle">New playlist</h2>
         <label for="newPlaylistName">Playlist name</label>
@@ -230,7 +251,7 @@
 </dialog>
 
 <dialog id="newFolderDialog" class="it-library-dialog" aria-labelledby="newFolderTitle">
-    <form asp-controller="Library" asp-action="CreateFolder" method="post" data-library-create>
+    <form asp-controller="Library" asp-action="CreateFolder" method="post" data-nav="true" data-library-create>
         @Html.AntiForgeryToken()
         <h2 id="newFolderTitle">New folder</h2>
         <label for="newFolderName">Folder name</label>

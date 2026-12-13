@@ -37,7 +37,7 @@ class FakeElement {
     removeAttribute(name) { delete this.attributes[name]; }
     appendChild(child) { this.children.push(child); return child; }
     addEventListener(name, callback) { (this.listeners[name] ||= []).push(callback); }
-    dispatch(name, event = {}) { (this.listeners[name] || []).forEach(callback => callback(event)); }
+    dispatch(name, event = {}) { (this.listeners[name] || []).forEach(callback => callback.call(this, event)); }
     querySelector(selector) {
         const match = /^\[data-queue-track="(\d+)"\]$/.exec(selector);
         if (!match) return null;
@@ -108,6 +108,7 @@ function createPlayer({ queue = [], pageTracks = [], prefs = {}, saved = null } 
     }));
     const ids = new Map([
         ['itPersistentPlayer', root], ['audio', audio], ['itPlayer', home],
+        ['itLoop', new FakeElement()], ['itSleep', new FakeElement()], ['itSpeed', new FakeElement()],
         ['itSeek', new FakeElement()], ['itTime', new FakeElement()], ['itDur', new FakeElement()],
         ['itTicker', new FakeElement()], ['itTickerSub', new FakeElement()],
         ['itJourneyHeart', new FakeElement({ 'data-action': 'like' })], ['itVolume', new FakeElement()], ['itRepeat', new FakeElement({ 'data-action': 'repeat' })],
@@ -520,4 +521,165 @@ test('blind audio and persistent player never play together', async () => {
     player.dispatchDocumentPlay(player.audio);
     assert.equal(blind.paused, true);
     assert.equal(player.audio.paused, false);
+});
+
+const tracks = [1, 2, 3, 4, 5].map(id => ({ id, title: 'Song ' + id }));
+
+test('shuffle follows the visible order once and stops, Previous retraces playback', () => {
+    const app = createPlayer({ queue: tracks, prefs: { autoplay: '0' } });
+    app.player.togglePlay();
+    app.key(app.document.body, 's');
+    const order = Array.from(app.player.getState().queue, t => t.id);
+    assert.equal(new Set(order).size, tracks.length);
+    app.player.next();
+    app.player.previous();
+    assert.equal(app.player.getCurrentTrack().id, 1);
+    for (const id of order) {
+        assert.equal(app.player.getCurrentTrack().id, id);
+        app.audio.dispatch('ended');
+    }
+    assert.equal(app.player.isPlaying(), false);
+    app.key(app.document.body, 's');
+    assert.deepEqual(Array.from(app.player.getState().queue, t => t.id), [1,2,3,4,5]);
+});
+
+test('restores position, volume and mute on explicit Play only', () => {
+    const app = createPlayer({ queue: tracks });
+    app.player.togglePlay();
+    app.audio.currentTime = 75;
+    const volume = app.elements.get('itVolume');
+    volume.value = '0.28';
+    volume.dispatch('input');
+    app.key(app.document.body, 'm');
+    app.audio.pause();
+    const restored = createPlayer({ saved: JSON.parse(app.localStorage.getItem('it-player')) });
+    assert.equal(restored.audio.playCalls, 0);
+    restored.player.togglePlay();
+    restored.audio.dispatch('loadedmetadata');
+    assert.equal(restored.audio.currentTime, 75);
+    assert.equal(restored.audio.volume, 0.28);
+    assert.equal(restored.audio.muted, true);
+    restored.player.next();
+    assert.equal(JSON.parse(restored.localStorage.getItem('it-player')).index, 1);
+});
+
+test('private sessions never persist queue or position', () => {
+    const app = createPlayer({ queue: tracks, prefs: { priv: '1' } });
+    app.player.togglePlay();
+    app.player.next();
+    app.audio.pause();
+    assert.equal(app.localStorage.getItem('it-player'), null);
+});
+
+test('unavailable tracks skip even under repeat one and a broken queue stops', () => {
+    const app = createPlayer({ queue: tracks.slice(0, 2), prefs: { rep: '2' } });
+    app.player.togglePlay();
+    app.audio.error = {code: 4};
+    app.audio.dispatch('error');
+    assert.equal(app.player.getCurrentTrack().id, 2);
+    app.audio.dispatch('error');
+    assert.equal(app.player.isPlaying(), false);
+    assert.equal(app.audio.playCalls, 2);
+});
+
+test('Play next, edits, multi-remove and undo leave the active audio alone', () => {
+    const { player, audio } = createPlayer({ queue: tracks });
+    player.togglePlay();
+    audio.currentTime = 22;
+    player.appendTracks([tracks[4]], true);
+    assert.deepEqual(Array.from(player.getState().queue, t => t.id), [1,5,2,3,4]);
+    player.moveTrack(1, 2);
+    player.removeTracks([2, 4]);
+    assert.equal(player.getCurrentTrack().id, 1);
+    assert.equal(audio.currentTime, 22);
+    assert.equal(audio.playCalls, 1);
+    player.undoQueue();
+    assert.deepEqual(Array.from(player.getState().queue, t => t.id), [5,2,1,3,4]);
+    player.removeTracks(tracks.map(t => t.id));
+    assert.equal(player.isPlaying(), false);
+    assert.equal(player.getCurrentTrack(), null);
+    player.undoQueue();
+    assert.equal(player.getCurrentTrack().id, 1);
+});
+
+test('expanded controls remember speed and end-of-song sleep overrides looping and repeat', () => {
+    const { player, elements, audio, localStorage } = createPlayer({ queue: [{id: 1}, {id: 2}], prefs: {rep: '2'} });
+    player.togglePlay();
+    const speed = elements.get('itSpeed');
+    speed.value = '1.5';
+    speed.dispatch('change');
+    assert.equal(audio.playbackRate, 1.5);
+    assert.equal(JSON.parse(localStorage.getItem('it-player')).speed, 1.5);
+
+    audio.currentTime = 10;
+    const loop = elements.get('itLoop');
+    loop.dispatch('click');
+    player.seekBy(15);
+    loop.dispatch('click');
+    assert.equal(audio.currentTime, 10);
+    assert.equal(loop.textContent, 'Clear loop');
+    const sleep = elements.get('itSleep');
+    sleep.value = '-1';
+    sleep.dispatch('change');
+    assert.equal(loop.textContent, 'Set loop start');
+    audio.dispatch('ended');
+    assert.equal(player.isPlaying(), false);
+    assert.equal(audio.playCalls, 1);
+    assert.equal(sleep.value, '0');
+});
+
+function attachSession(app) {
+    const handlers = {};
+    const session = {
+        setActionHandler(name, handler) {
+            if (name === 'seekbackward') throw new Error('Unsupported');
+            handlers[name] = handler;
+        },
+        setPositionState(value) { this.position = value; }
+    };
+    app.sandbox.navigator = {mediaSession: session};
+    app.sandbox.MediaMetadata = class { constructor(fields) { Object.assign(this, fields); } };
+    const script = fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'js', 'media-session.js'), 'utf8');
+    vm.runInNewContext(script, app.sandbox);
+    return { handlers, session };
+}
+
+test('system media controls track the active song, pause idempotently and clamp seeks', () => {
+    const app = createPlayer({ queue: [{id: 1, title: 'First'}, {id: 2, title: 'Second'}] });
+    const {handlers, session} = attachSession(app);
+    assert.equal(session.metadata, null);
+    handlers.play();
+    handlers.play();
+    assert.equal(app.audio.playCalls, 1);
+    assert.equal(session.playbackState, 'playing');
+    assert.equal(session.metadata.title, 'First');
+    handlers.nexttrack();
+    assert.equal(session.metadata.title, 'Second');
+    handlers.seekto({seekTime: 300});
+    assert.equal(session.position.position, 180);
+    handlers.pause();
+    handlers.pause();
+    assert.equal(session.playbackState, 'paused');
+    handlers.stop();
+    assert.equal(session.position.position, 0);
+});
+
+test('private listening redacts lock screen data and another tab pauses the old player', () => {
+    const app = createPlayer({queue: [{id: 1, title: 'Secret'}], prefs: {priv: '1'}});
+    const {handlers, session} = attachSession(app);
+    handlers.play();
+    assert.equal(session.metadata.title, 'IskolarTunes');
+    assert.equal(session.metadata.artist, undefined);
+    app.sandbox.dispatchEvent({type: 'storage', key: 'it-active-audio', newValue: '1'});
+    assert.equal(app.audio.paused, true);
+    assert.equal(app.localStorage.getItem('it-player'), null);
+});
+
+test('inactive tabs cannot overwrite a newer resume point on pagehide', () => {
+    const app = createPlayer({queue: [{id: 1}]});
+    app.player.play();
+    app.player.yieldPlayback();
+    app.localStorage.setItem('it-player', 'newer');
+    app.sandbox.dispatchEvent({type: 'pagehide'});
+    assert.equal(app.localStorage.getItem('it-player'), 'newer');
 });

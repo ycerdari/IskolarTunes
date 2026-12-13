@@ -26,7 +26,7 @@
     <div class="it-search-heading">
         <div>
             <h1 id="searchResultsTitle">Results for “@Model.Query”</h1>
-            <p>@Model.TotalCount results</p>
+            <p>@Model.TotalCount results @(Model.HasMore || Model.Page > 1 ? "on this page" : "")</p>
         </div>
     </div>
 
@@ -34,11 +34,11 @@
         <nav class="it-search-filters" aria-label="Search result types">
             @foreach (var tab in tabs)
             {
-                <a class="it-search-filter@(Model.Type == tab.Value ? " active" : "")" aria-current="@(Model.Type == tab.Value ? "page" : null)"
+                <a data-nav class="it-search-filter@(Model.Type == tab.Value ? " active" : "")" aria-current="@(Model.Type == tab.Value ? "page" : null)"
                    asp-controller="Search" asp-action="Index" asp-route-q="@Model.Query" asp-route-type="@tab.Value" asp-route-sort="@Model.Sort">@tab.Label</a>
             }
         </nav>
-        <form class="it-search-sort" method="get" asp-controller="Search" asp-action="Index">
+        <form data-nav class="it-search-sort" method="get" asp-controller="Search" asp-action="Index">
             <input type="hidden" name="q" value="@Model.Query" />
             <input type="hidden" name="type" value="@Model.Type" />
             <label for="itSearchSort">Sort results</label>
@@ -57,6 +57,16 @@
         <section class="it-search-empty" role="status">
             <h2>No results for “@Model.Query”</h2>
             <p>Check your spelling, or try a title, artist, college, genre, or release type.</p>
+            @if (Model.Suggestions.Count > 0)
+            {
+                <div class="it-tool-row">
+                    <strong>Did you mean</strong>
+                    @foreach (var suggestion in Model.Suggestions)
+                    {
+                        <a asp-action="Index" asp-route-q="@suggestion" asp-route-type="@Model.Type" data-nav>@suggestion</a>
+                    }
+                </div>
+            }
             <a class="it-pill" data-nav="true" asp-controller="Catalogues" asp-action="Index">Browse catalogues</a>
         </section>
     }
@@ -111,8 +121,13 @@
 
         @if (Model.Songs.Count > 0)
         {
-            <section class="it-search-section" aria-labelledby="songsTitle">
+            <section class="it-search-section" aria-labelledby="songsTitle" data-track-list="Search · @Model.Query" data-paged="@(Model.SongsHaveMore || Model.Page > 1 ? "true" : "false")">
                 <h2 id="songsTitle">Songs</h2>
+                <div class="it-tool-row">
+                    <button type="button" data-bulk="play">Play all songs</button>
+                    <button type="button" data-bulk="append">Add to queue</button>
+                    <button type="button" data-bulk="save">Save to playlist</button>
+                </div>
                 @foreach (var song in Model.Songs)
                 {
                     <partial name="~/Views/Shared/_TrackRow.cshtml" model="song" />
@@ -187,4 +202,5 @@
             </section>
         }
     }
+    <partial name="_MusicPages" model="@((Model.Page, Model.HasMore))" />
 </section>

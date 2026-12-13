@@ -167,6 +167,7 @@ Priority comes from the FSD (Must, Should, Could). Cut Should and Could first if
 | [x] | `feature/library` | Must | none (folders included) |
 | [x] | `feature/search-results` | Must | track-metadata |
 | [x] | `feature/collections` | Must | track-metadata |
+| [~] | [`feature/player-phases-1-5`](PLAYER-PHASES-1-5.md) (listener playback, queue, playlists, Now Playing, system media controls, library and history) | User request | persistent-player, library, collections, search-results |
 | [x] | `feature/journey-player` | Should | persistent-player |
 | [x] | `feature/follows` | Should | artist-accounts, artist-settings |
 | [x] | `feature/catalogues` | Should | track-metadata, collections |

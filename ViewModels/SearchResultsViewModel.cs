@@ -7,6 +7,10 @@ public sealed class SearchResultsViewModel
     public string Query { get; set; } = string.Empty;
     public string Type { get; set; } = "all";
     public string Sort { get; set; } = "popular";
+    public int Page { get; init; } = 1;
+    public bool HasMore { get; set; }
+    public bool SongsHaveMore { get; set; }
+    public List<string> Suggestions { get; set; } = [];
     public int TotalCount { get; set; }
     public List<SearchTrackResultViewModel> Songs { get; set; } = new();
     public List<SearchReleaseResultViewModel> Releases { get; set; } = new();

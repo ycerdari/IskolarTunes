@@ -1,0 +1,22 @@
+<dialog id="itTrackActions" aria-labelledby="itActionTitle" class="it-track-dialog">
+    <form method="dialog" class="it-tool-row">
+        <h2 id="itActionTitle">Song options</h2>
+        <button aria-label="Close song options">Close</button>
+    </form>
+    <div class="it-tool-row" id="itSongOptions">
+        <button type="button" data-song-option="next">Play next</button>
+        <button type="button" data-song-option="append">Add to queue</button>
+        <button type="button" data-song-option="share">Share</button>
+        <a id="itTrackDetails" data-nav asp-controller="Tracks" asp-action="Details">Song details</a>
+    </div>
+    <form id="itSaveTracks" data-choices="@Url.Action("Choices", "Playlists")" data-save="@Url.Action("SaveTracks", "Playlists")">
+        @Html.AntiForgeryToken()
+        <label for="itPlaylistChoice">Add to playlist</label>
+        <select id="itPlaylistChoice" class="form-select"><option value="0">New private playlist</option></select>
+        <label id="itNewName">Playlist name
+            <input id="itPlaylistName" maxlength="40" required class="form-control" />
+        </label>
+        <button type="submit" class="it-pill">Save</button>
+        <p id="itPlaylistFeedback" role="status"></p>
+    </form>
+</dialog>

@@ -18,7 +18,7 @@
         <link rel="stylesheet" href="~/css/artist-settings.css" asp-append-version="true" />
     }
 </head>
-<body>
+<body data-listener="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value">
     <a class="it-skip-link" href="#mainContent">Skip to main content</a>
     <header class="st-header">
         <h1 class="st-title">@ViewData["Title"]</h1>

@@ -8,7 +8,7 @@
 @Html.AntiForgeryToken()
 
 <div class="tt">
-    <div class="tt-card">
+    <div class="tt-card" data-track-list="@ViewData["Title"]">
         <h1 class="tt-title">@(fair ? "Fair Rotation" : "Trending this week")</h1>
         <p class="tt-muted">@(fair ? "One song per artist, rotating daily. Low-play songs get a turn too." : "Most played tracks in the last 7 days")</p>
         <p><a data-nav="true" asp-controller="Unheard" asp-action="Index">Try blind listening in Unheard</a></p>
@@ -18,6 +18,14 @@
             <p class="tt-muted">@(fair ? "No eligible public songs yet." : "Nothing is trending yet. Play some tracks first.")</p>
         }
 
+        @if (Model.Any())
+        {
+            <div class="it-tool-row">
+                <button type="button" data-bulk="play">Play all</button>
+                <button type="button" data-bulk="append">Add to queue</button>
+                <button type="button" data-bulk="save">Save to playlist</button>
+            </div>
+        }
         @for (var i = 0; i < Model.Count; i++)
         {
             var t = Model[i];
@@ -27,6 +35,8 @@
                     <strong>@t.Title</strong>
                     <span class="tt-muted">@t.ArtistName · @(fair ? "Artist turn" : $"{t.WeeklyPlays} plays")</span>
                 </div>
+                <button class="it-pill" type="button" data-play="@t.Id" data-title="@t.Title" data-artist="@t.ArtistName"
+                        data-liked="@(t.LikedByMe ? 1 : 0)" aria-label="Play @t.Title">Play</button>
                 <partial name="_LikeButton" model="@(new IskolarTunes.ViewModels.LikeButtonViewModel { TrackId = t.Id, Liked = t.LikedByMe, Count = t.LikeCount })" />
             </div>
         }

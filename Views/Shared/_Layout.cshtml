@@ -1,6 +1,12 @@
+@using System.Security.Claims
+@inject IskolarTunes.Services.UserSettingsService PlayerSettings
+@{
+    var listener = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var privateSession = listener != null && (await PlayerSettings.GetAllAsync(listener))["priv"] == "1";
+}
 @{
     var ctrl = (ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty).ToLowerInvariant();
-    var isLibrary = ctrl == "library" || ctrl == "playlists";
+    var isLibrary = ctrl is "library" or "playlists" or "listeninghistory";
     string Active(string name) => ctrl == name || name == "library" && isLibrary ? " active" : string.Empty;
     string? Current(string name) => ctrl == name || name == "library" && isLibrary ? "page" : null;
 }
@@ -20,6 +26,7 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
 
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/playback.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/profile-photo.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/account-manage.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
@@ -53,7 +60,7 @@
 
                 <div class="it-search-wrap ms-lg-auto">
                     <form id="itSearchForm" class="it-search" role="search" asp-area="" asp-controller="Search" asp-action="Index" method="get">
-                        <input id="itSearchInput" type="search" name="q" aria-label="Search" aria-controls="itSearchHistory" aria-expanded="false" autocomplete="off" placeholder="Search songs, artists, releases" />
+                        <input id="itSearchInput" type="search" maxlength="200" name="q" aria-label="Search" aria-controls="itSearchHistory" aria-expanded="false" autocomplete="off" placeholder="Search songs, artists, releases" />
                         <button class="it-search-submit" type="submit" aria-label="Search">
                             <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16M21 21l-4.3-4.3"></path></svg>
                         </button>
@@ -64,7 +71,7 @@
                 <div class="it-actions">
                     @if (User.Identity?.IsAuthenticated == true)
                     {
-                        <a class="it-icon-btn" asp-area="" asp-controller="Settings" asp-action="Index" aria-label="Account settings" title="Settings">
+                        <a class="it-icon-btn" asp-area="" asp-controller="Settings" asp-action="Index" target="_blank" rel="noopener" aria-label="Account settings (new tab)" title="Settings">
                             <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                         </a>
                     }
@@ -128,7 +135,8 @@
         }
     </nav>
 
-    <div id="itPersistentPlayer"
+    <div id="itPersistentPlayer" data-listener="@(listener ?? "guest")" data-private="@(privateSession ? "1" : "0")"
+         data-metadata-url="@Url.Action("Tracks", "Playback")" data-next-url="@Url.Action("Next", "Playback")"
          data-audio-url="@Url.Content("~/media/audio/")"
          data-cover-url="@Url.Content("~/media/cover/")"
          data-play-url="@Url.Action("RecordPlay", "Tracks")"
@@ -137,10 +145,10 @@
         <audio id="audio" preload="none" hidden></audio>
         <div class="it-player-bar" role="region" aria-label="Player">
             <div class="it-vinyl it-vinyl-sm" aria-hidden="true"></div>
-            <div class="it-dock-text">
-                <div class="it-dock-title" id="itDockTitle"></div>
-                <div class="it-dock-artist" id="itDockArtist"></div>
-            </div>
+            <button type="button" class="it-dock-text" data-expand-player aria-label="Expand Now Playing" aria-haspopup="dialog">
+                <span class="it-dock-title" id="itDockTitle"></span>
+                <span class="it-dock-artist" id="itDockArtist"></span>
+            </button>
             <button type="button" class="it-icon-btn it-dock-extra" data-action="shuffle" aria-pressed="false" aria-label="Shuffle">
                 <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg>
             </button>
@@ -171,6 +179,11 @@
                 <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.01"></path></svg>
             </button>
         </div>
+        <div id="itPlaybackNotice" role="status" hidden>
+            <span id="itPlaybackMessage"></span>
+            <button type="button" data-action="retry">Retry</button>
+            <button type="button" data-action="dismiss" aria-label="Dismiss playback message">×</button>
+        </div>
         <aside class="it-player-panel" id="itPlayerPanel" role="complementary" aria-label="Player details" aria-hidden="true" inert>
             <div class="it-player-panel-header">
                 <h2>Player</h2>
@@ -183,8 +196,21 @@
             <div class="it-player-panel-content">
                 <section class="it-player-panel-body active" id="itPanelNow" role="tabpanel" aria-labelledby="itTabNow" tabindex="0">
                     <div id="itNowPlaying" class="d-flex align-items-center gap-3"></div>
+                    <button type="button" class="it-pill mt-3" data-expand-player>Expand player</button>
                 </section>
                 <section class="it-player-panel-body" id="itPanelQueue" role="tabpanel" aria-labelledby="itTabQueue" tabindex="0" hidden>
+                    <div class="it-queue-tools">
+                        <input class="form-control" type="search" id="itQueueFilter" aria-label="Find in queue" placeholder="Find in queue" />
+                        <small id="itQueuedTime"></small>
+                        <div class="it-tool-row">
+                            <button type="button" data-queue-op="save">Save to playlist</button>
+                            <button type="button" data-queue-op="next">Play selected next</button>
+                            <button type="button" data-queue-op="played">Clear played</button>
+                            <button type="button" data-queue-op="remove">Remove selected</button>
+                            <button type="button" data-queue-op="clear">Clear</button>
+                            <button type="button" data-queue-op="undo" disabled>Undo</button>
+                        </div>
+                    </div>
                     <div id="itQueue"></div>
                 </section>
             </div>
@@ -193,6 +219,8 @@
 
     @if (User.Identity?.IsAuthenticated == true)
     {
+        <partial name="_TrackActions" />
+        <partial name="_NowPlaying" />
         <div id="dedicationDialogs" data-compose-url="@Url.Action("Compose", "Dedications")"></div>
     }
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
@@ -200,7 +228,11 @@
     <script src="~/js/session.js" asp-append-version="true"></script>
     <script src="~/js/likes.js" asp-append-version="true"></script>
     <script src="~/js/player.js" asp-append-version="true"></script>
+    <script src="~/js/track-actions.js" asp-append-version="true"></script>
+    <script src="~/js/media-session.js" asp-append-version="true"></script>
+    <script src="~/js/now-playing.js" asp-append-version="true"></script>
     <script src="~/js/song-story.js" asp-append-version="true"></script>
+    <script src="~/js/listening.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/feature-navigation.js" asp-append-version="true"></script>
     <script src="~/js/dedications.js" asp-append-version="true"></script>

@@ -10,7 +10,7 @@ using IskolarTunes.Services;
 
 namespace IskolarTunes.Controllers;
 
-[Authorize]
+[Authorize, MusicNavigation]
 public class PlaylistsController : Controller
 {
     private readonly ApplicationDbContext _context;
@@ -23,6 +23,34 @@ public class PlaylistsController : Controller
         _context = context;
         _userManager = userManager;
         _settings = settings;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Choices(int offset = 0)
+    {
+        var user = _userManager.GetUserId(User);
+        if (user == null) return Challenge();
+        if (offset < 0) return BadRequest();
+        var choices = await _context.Playlists.AsNoTracking().Where(p => p.OwnerId == user)
+            .OrderBy(p => p.Name).ThenBy(p => p.Id).Skip(offset).Take(60)
+            .Select(p => new { p.Id, p.Name, p.IsPublic }).ToListAsync();
+        return Json(new { ok = true, message = "", data = choices });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    [RequestSizeLimit(256 * 1024)]
+    public async Task<IActionResult> SaveTracks([FromBody] PlaylistChange? change,
+        [FromServices] PlaylistEditor editor, CancellationToken ct)
+    {
+        var user = _userManager.GetUserId(User);
+        if (user == null) return Challenge();
+        if (change == null || !ModelState.IsValid) return BadRequest();
+        var result = await editor.SaveAsync(user, change, ct);
+        if (result == null) return NotFound(new { ok = false, message = "Check the playlist and song availability.", data = (object?)null });
+        if (result.Conflict) return Conflict(new { ok = false, message = "This playlist changed. Refresh before reordering.", data = (object?)null });
+        var message = change.Original != null ? "Playlist order saved." : result.Added == 0
+            ? "All songs are already in this playlist." : result.Added == 1 ? "Added 1 song." : $"Added {result.Added} songs.";
+        return Json(new { ok = true, message, data = result });
     }
 
     // Keep the old URL working while the dedicated Library page owns the list.
@@ -45,7 +73,7 @@ public class PlaylistsController : Controller
                     && (allowExplicit || !pt.Track.IsExplicit)
                     && pt.Track.Uploader!.ArtistProfile != null
                     && pt.Track.Uploader.ArtistProfile.Status == ArtistStatus.Approved)
-                .OrderBy(pt => pt.Position))
+                .OrderBy(pt => pt.Position).ThenBy(pt => pt.TrackId))
                 .ThenInclude(pt => pt.Track!)
                     .ThenInclude(t => t.Uploader!)
                         .ThenInclude(u => u.ArtistProfile)

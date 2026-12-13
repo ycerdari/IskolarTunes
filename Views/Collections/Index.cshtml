@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="~/css/collections.css" asp-append-version="true" />
 @Html.AntiForgeryToken()
 
-<div class="it-collection">
+<div class="it-collection" data-track-list="@Model.Title" data-paged="@(Model.HasMore || Model.Page > 1 ? "true" : "false")">
     <header class="it-collection-hero @coverClass">
         <p class="it-collection-label">@Model.Label</p>
         <h1>@Model.Title</h1>
@@ -18,7 +18,7 @@
         {
             <p class="it-collection-creator">by @Model.Creator</p>
         }
-        <p class="it-collection-summary">@Model.Summary</p>
+        <p class="it-collection-summary">@(Model.HasMore || Model.Page > 1 ? "On this page · " : "")@Model.Summary</p>
         <div class="it-collection-controls">
             @if (firstTrack is not null)
             {
@@ -31,17 +31,24 @@
             {
                 <button type="button" class="it-collection-play" disabled>Play</button>
             }
-            <button type="button" class="it-collection-shuffle" data-action="shuffle" aria-pressed="false" aria-label="Shuffle" title="Shuffle">
+            <button type="button" class="it-collection-shuffle" data-bulk="shuffle" aria-label="Shuffle and play collection" title="Shuffle and play collection">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg>
                 <span class="visually-hidden">Shuffle</span>
             </button>
+            @if (firstTrack is not null)
+            {
+                <button type="button" class="it-collection-manage" data-bulk="append">Add all to queue</button>
+                <button type="button" class="it-collection-manage" data-bulk="save">Save to playlist</button>
+                <button type="button" class="it-collection-manage" data-bulk="share">Share link</button>
+            }
+            <button type="button" class="it-collection-manage" data-pin="@Model.Title" aria-pressed="false">Pin to Library</button>
             @if (Model.CanManagePlaylist && Model.Id is int playlistId)
             {
                 <a class="it-collection-manage" data-nav="true" asp-controller="Playlists" asp-action="Details" asp-route-id="@playlistId">Manage playlist</a>
             }
             @if (Model.CanSaveRelease && Model.Id is int releaseId)
             {
-                <form asp-controller="Library" asp-action="SaveRelease" asp-route-id="@releaseId" method="post">
+                <form asp-controller="Library" asp-action="SaveRelease" asp-route-id="@releaseId" method="post" data-nav="true">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="save" value="@(!Model.ReleaseSaved ? "true" : "false")" />
                     <button class="it-collection-manage" type="submit">@(Model.ReleaseSaved ? "Remove from Library" : "Save to Library")</button>
@@ -127,9 +134,6 @@
         </div>
     }
 
+    <partial name="_MusicPages" model="@((Model.Page, Model.HasMore))" />
     <a class="it-collection-back" data-nav="true" asp-controller="Library" asp-action="Index">Back to Library</a>
 </div>
-
-@section Scripts {
-    <script src="~/js/likes.js" asp-append-version="true"></script>
-}

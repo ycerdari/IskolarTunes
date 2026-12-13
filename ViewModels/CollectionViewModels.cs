@@ -20,6 +20,8 @@ public sealed class CollectionTrackViewModel
 
 public sealed class CollectionViewModel
 {
+    public int Page { get; init; }
+    public bool HasMore { get; init; }
     public string Kind { get; init; } = string.Empty;
     public int? Id { get; init; }
     public string Label { get; init; } = "COLLECTION";

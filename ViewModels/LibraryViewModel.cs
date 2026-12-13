@@ -60,5 +60,7 @@ public sealed class LibraryViewModel
     public string View { get; init; } = "default-list";
     public string Query { get; init; } = string.Empty;
     public bool LikedFirst { get; init; }
+    public int Page { get; init; } = 1;
+    public bool HasMore { get; init; }
     public int ResultCount => Items.Count;
 }

@@ -34,7 +34,7 @@ class Element {
     appendChild(child) { this.children.push(child); }
 }
 
-function setupSearch(initialHistory = [], pathname = '/') {
+function setupSearch(initialHistory = [], pathname = '/', listener = null) {
     const form = new Element();
     form.action = '/search';
     const input = new Element();
@@ -45,6 +45,7 @@ function setupSearch(initialHistory = [], pathname = '/') {
         ['itSearchForm', form], ['itSearchInput', input], ['itSearchHistory', panel],
         ['itSearchHistoryAll', fullHistory], ['itSearchHistoryEmpty', empty]
     ]);
+    if (listener) nodes.set('itPersistentPlayer', { dataset: { listener } });
     const listeners = {};
     const localStorage = new Map([['it-search-history', JSON.stringify(initialHistory)]]);
     const timers = [];
@@ -175,4 +176,16 @@ test('an unrelated second search keeps the first one in history', () => {
         app.timers[app.timers.length - 1]();
     }
     assert.deepEqual(JSON.parse(app.localStorage.get('it-search-history')), ['folk', 'jazz']);
+});
+
+test('search history stays with its listener and skips private searches', () => {
+    const app = setupSearch(['other listener'], '/', 'current-listener');
+    assert.equal(app.fullHistory.children.length, 0);
+    app.input.value = 'public';
+    app.form.requestSubmit();
+    app.window.itPlayer = { isPrivate: () => true };
+    app.input.value = 'private';
+    app.form.requestSubmit();
+    assert.deepEqual(JSON.parse(app.localStorage.get('it-search-history:current-listener')), ['public']);
+    assert.deepEqual(JSON.parse(app.localStorage.get('it-search-history')), ['other listener']);
 });

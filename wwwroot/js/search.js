@@ -4,7 +4,8 @@
     var form = document.getElementById('itSearchForm');
     var input = document.getElementById('itSearchInput');
     var historyPanel = document.getElementById('itSearchHistory');
-    var historyKey = 'it-search-history';
+    var listener = document.getElementById('itPersistentPlayer')?.dataset?.listener;
+    var historyKey = 'it-search-history' + (listener ? ':' + listener : '');
     var searchTimer = null;
     var historyTimer = null;
     var lastAutoSaved = null;
@@ -41,6 +42,7 @@
     // History records searches the person finished, not every step of typing one.
     // A search that only extends or trims the previous automatic entry replaces it.
     function saveHistory(query, automatic) {
+        if (window.itPlayer?.isPrivate?.() || listener === 'guest') return;
         var normalized = query.trim();
         if (!normalized) return;
         var replaced = lastAutoSaved;
@@ -174,6 +176,12 @@
         var empty = document.getElementById('itSearchHistoryEmpty');
         var count = document.getElementById('itSearchHistoryCount');
         if (!list || !empty) return;
+        var clear = document.getElementById('itClearSearches');
+        if (clear) clear.onclick = function () {
+            if (!window.confirm('Clear your search history on this device?')) return;
+            localStorage.removeItem(historyKey);
+            renderFullHistory();
+        };
         list.replaceChildren();
         var entries = readHistory();
         empty.hidden = entries.length > 0;
@@ -196,7 +204,18 @@
             link.appendChild(mark);
             link.appendChild(content);
             link.appendChild(action);
+            link.setAttribute('data-nav', 'true');
             item.appendChild(link);
+            var remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'it-search-filter';
+            remove.textContent = 'Remove';
+            remove.setAttribute('aria-label', 'Remove search for ' + query);
+            remove.addEventListener('click', function () {
+                localStorage.setItem(historyKey, JSON.stringify(readHistory().filter(function (entry) { return entry !== query; })));
+                renderFullHistory();
+            });
+            item.appendChild(remove);
             list.appendChild(item);
         });
     }

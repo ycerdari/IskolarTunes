@@ -108,6 +108,14 @@ window.itAnnounceStatus = function (message) {
             }
             if (!response.ok) throw new Error('Page request failed with status ' + response.status);
 
+            if (response.headers.get('content-type')?.includes('application/json')) {
+                var destinationUrl = (await response.json()).data?.location;
+                if (!destinationUrl || new URL(destinationUrl, target).origin !== target.origin || redirectCount >= 3)
+                    throw new Error('Invalid navigation destination.');
+                navigating = false;
+                await navigate(destinationUrl, { method: 'GET' }, addHistory, (redirectCount || 0) + 1);
+                return;
+            }
             var parsed = new DOMParser().parseFromString(await response.text(), 'text/html');
             var nextContent = parsed.getElementById('content');
             var content = document.getElementById('content');
@@ -143,9 +151,12 @@ window.itAnnounceStatus = function (message) {
         navigate(url.href, { method: 'GET' }, true, 0);
     });
 
-    document.addEventListener('submit', function (event) {
+    // Feature-level validation runs on the document before this window handler.
+    window.addEventListener('submit', function (event) {
         var form = event.target;
-        if (!(form instanceof HTMLFormElement) || !form.matches('form[data-nav]')) return;
+        if (event.defaultPrevented || !(form instanceof HTMLFormElement)) return;
+        var playingSearch = form.id === 'itSearchForm' && window.itPlayer?.isPlaying();
+        if (!form.matches('form[data-nav]') && !playingSearch) return;
         event.preventDefault();
         var method = (form.method || 'get').toUpperCase();
         var url = new URL(form.action, window.location.href);

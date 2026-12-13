@@ -23,8 +23,10 @@ public sealed class SearchController : Controller
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(string? q, string type = "all", string sort = "popular")
+    public async Task<IActionResult> Index(string? q, string type = "all", string sort = "popular", int page = 1, bool queue = false)
     {
+        if (page is < 1 or > 1000000 || q?.Length > 200) return BadRequest();
+        var skip = (page - 1) * ResultLimit;
         q = q?.Trim();
         if (string.IsNullOrEmpty(q)) return RedirectToAction("Index", "Home");
 
@@ -36,7 +38,7 @@ public sealed class SearchController : Controller
         sort = sort.ToLowerInvariant();
         if (type == "genres" && sort == "newest") sort = "popular";
 
-        var model = new SearchResultsViewModel { Query = q, Type = type, Sort = sort };
+        var model = new SearchResultsViewModel { Page = page, Query = q, Type = type, Sort = sort };
         var pattern = $"%{EscapeLikePattern(q)}%";
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var allowExplicit = await _settings.AllowsExplicitAsync(userId);
@@ -50,6 +52,8 @@ public sealed class SearchController : Controller
             var tracks = _context.Tracks.AsNoTracking().PublicTracks(allowExplicit)
                 .Where(track => EF.Functions.Like(track.Title, pattern, "\\")
                     || EF.Functions.Like(track.Genre ?? string.Empty, pattern, "\\")
+                    || EF.Functions.Like(track.FeaturedArtists ?? string.Empty, pattern, "\\")
+                    || EF.Functions.Like(track.FileFormat, pattern, "\\")
                     || track.TrackGenres.Any(link => EF.Functions.Like(link.Genre.Name, pattern, "\\")
                         || (link.CustomName != null && EF.Functions.Like(link.CustomName, pattern, "\\")))
                     || EF.Functions.Like(track.College, pattern, "\\")
@@ -66,7 +70,7 @@ public sealed class SearchController : Controller
                     .ThenByDescending(track => track.UploadedAt).ThenBy(track => track.Id)
             };
 
-            model.Songs = await tracks.Take(ResultLimit).Select(track => new SearchTrackResultViewModel
+            model.Songs = await tracks.Skip(skip).Take(ResultLimit + 1).Select(track => new SearchTrackResultViewModel
             {
                 Id = track.Id,
                 Title = track.Title,
@@ -81,6 +85,21 @@ public sealed class SearchController : Controller
                 LikedByMe = userId != null && track.Likes.Any(like => like.UserId == userId)
             }).ToListAsync();
         }
+
+        static bool TrimPage<T>(List<T> results)
+        {
+            if (results.Count <= ResultLimit) return false;
+            results.RemoveAt(ResultLimit);
+            return true;
+        }
+
+        model.SongsHaveMore = TrimPage(model.Songs);
+        if (queue) return Json(new { ok = true, message = "", data = new
+        {
+            hasMore = model.SongsHaveMore,
+            tracks = model.Songs.Select(t => new { t.Id, t.Title, artist = t.ArtistName, t.Genre, t.College,
+                duration = t.DurationSeconds, liked = t.LikedByMe, t.HasCover })
+        } });
 
         if (type is "all" or "albums")
         {
@@ -99,11 +118,11 @@ public sealed class SearchController : Controller
                 "popular" => releases.OrderByDescending(release => release.Tracks
                     .Where(track => track.Visibility == TrackVisibility.Public
                         && track.Uploader!.ArtistProfile!.Status == ArtistStatus.Approved)
-                    .Sum(track => (int?)track.PlayCount) ?? 0).ThenBy(release => release.Title),
-                _ => releases.OrderByDescending(release => release.Year).ThenBy(release => release.Title)
+                    .Sum(track => (int?)track.PlayCount) ?? 0).ThenBy(release => release.Title).ThenBy(release => release.Id),
+                _ => releases.OrderByDescending(release => release.Year).ThenBy(release => release.Title).ThenBy(release => release.Id)
             };
 
-            model.Releases = await releases.Take(ResultLimit).Select(release => new SearchReleaseResultViewModel
+            model.Releases = await releases.Skip(skip).Take(ResultLimit + 1).Select(release => new SearchReleaseResultViewModel
             {
                 Id = release.Id,
                 Title = release.Title,
@@ -124,14 +143,14 @@ public sealed class SearchController : Controller
             artists = sort switch
             {
                 "title" => artists.OrderBy(artist => artist.StageName).ThenBy(artist => artist.UserId),
-                "newest" => artists.OrderByDescending(artist => artist.CreatedAt).ThenBy(artist => artist.StageName),
+                "newest" => artists.OrderByDescending(artist => artist.CreatedAt).ThenBy(artist => artist.StageName).ThenBy(artist => artist.Id),
                 _ => artists.OrderByDescending(artist => _context.Tracks
                     .Where(track => track.UploaderId == artist.UserId
                         && track.Visibility == TrackVisibility.Public
                         && track.Uploader!.ArtistProfile!.Status == ArtistStatus.Approved)
-                    .Sum(track => (int?)track.PlayCount) ?? 0).ThenBy(artist => artist.StageName)
+                    .Sum(track => (int?)track.PlayCount) ?? 0).ThenBy(artist => artist.StageName).ThenBy(artist => artist.Id)
             };
-            model.Artists = await artists.Take(ResultLimit)
+            model.Artists = await artists.Skip(skip).Take(ResultLimit + 1)
                 .Select(artist => new SearchArtistResultViewModel
                 {
                     UserId = artist.UserId,
@@ -164,10 +183,10 @@ public sealed class SearchController : Controller
                     .Where(item => item.Track != null
                         && item.Track.Visibility == TrackVisibility.Public
                         && item.Track.Uploader!.ArtistProfile!.Status == ArtistStatus.Approved)
-                    .Sum(item => (int?)item.Track!.PlayCount) ?? 0).ThenBy(playlist => playlist.Name),
-                _ => playlists.OrderByDescending(playlist => playlist.CreatedAt).ThenBy(playlist => playlist.Name)
+                    .Sum(item => (int?)item.Track!.PlayCount) ?? 0).ThenBy(playlist => playlist.Name).ThenBy(playlist => playlist.Id),
+                _ => playlists.OrderByDescending(playlist => playlist.CreatedAt).ThenBy(playlist => playlist.Name).ThenBy(playlist => playlist.Id)
             };
-            model.Playlists = await playlists.Take(ResultLimit)
+            model.Playlists = await playlists.Skip(skip).Take(ResultLimit + 1)
                 .Select(playlist => new SearchPlaylistResultViewModel
                 {
                     Id = playlist.Id,
@@ -196,18 +215,59 @@ public sealed class SearchController : Controller
                     (track.Genre == genre.Name || track.TrackGenres.Any(trackGenre => trackGenre.GenreId == genre.Id))
                     && track.Visibility == TrackVisibility.Public
                     && track.Uploader!.ArtistProfile!.Status == ArtistStatus.Approved))
-                    .ThenBy(genre => genre.Name)
-                : genres.OrderBy(genre => genre.Name);
+                    .ThenBy(genre => genre.Name).ThenBy(genre => genre.Id)
+                : genres.OrderBy(genre => genre.Name).ThenBy(genre => genre.Id);
 
-            model.Genres = await genres.Take(ResultLimit)
+            model.Genres = await genres.Skip(skip).Take(ResultLimit + 1)
                 .Select(genre => new SearchGenreResultViewModel { Name = genre.Name })
                 .ToListAsync();
         }
 
+        model.HasMore = model.SongsHaveMore;
+        model.HasMore |= TrimPage(model.Releases);
+        model.HasMore |= TrimPage(model.Artists);
+        model.HasMore |= TrimPage(model.Playlists);
+        model.HasMore |= TrimPage(model.Genres);
         model.TotalCount = model.Songs.Count + model.Releases.Count + model.Artists.Count
             + model.Playlists.Count + model.Genres.Count;
+        if (model.TotalCount == 0 && page == 1 && q.Length is >= 3 and <= 60 && type is "all" or "songs" or "artists")
+        {
+            var prefix = EscapeLikePattern(q[..1]) + "%";
+            var candidates = new List<string>();
+            if (type != "artists")
+                candidates.AddRange(await _context.Tracks.AsNoTracking().PublicTracks(allowExplicit)
+                    .Where(t => EF.Functions.Like(t.Title, prefix, "\\"))
+                    .OrderByDescending(t => t.PlayCount).ThenBy(t => t.Id).Select(t => t.Title).Take(150).ToListAsync());
+            if (type != "songs")
+                candidates.AddRange(await _context.ArtistProfiles.AsNoTracking().Where(a => a.Status == ArtistStatus.Approved
+                        && EF.Functions.Like(a.StageName, prefix, "\\"))
+                    .OrderBy(a => a.StageName).Select(a => a.StageName).Take(100).ToListAsync());
+            model.Suggestions = candidates.Distinct(StringComparer.OrdinalIgnoreCase)
+                .Where(name => Math.Abs(name.Length - q.Length) <= 2)
+                .Select(name => (Name: name, Distance: EditDistance(q, name)))
+                .Where(item => item.Distance <= (q.Length < 5 ? 1 : 2))
+                .OrderBy(item => item.Distance).Take(3).Select(item => item.Name).ToList();
+        }
         ViewData["Title"] = $"Results for {q}";
         return View(model);
+    }
+
+    private static int EditDistance(string left, string right)
+    {
+        var row = Enumerable.Range(0, right.Length + 1).ToArray();
+        for (int i = 1; i <= left.Length; i++)
+        {
+            var diagonal = row[0];
+            row[0] = i;
+            for (int j = 1; j <= right.Length; j++)
+            {
+                var previous = row[j];
+                var same = char.ToUpperInvariant(left[i - 1]) == char.ToUpperInvariant(right[j - 1]);
+                row[j] = Math.Min(Math.Min(row[j - 1], previous) + 1, diagonal + (same ? 0 : 1));
+                diagonal = previous;
+            }
+        }
+        return row[^1];
     }
 
     [HttpGet("history")]

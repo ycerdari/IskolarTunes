@@ -171,8 +171,9 @@ public class TracksController : Controller
     }
 
     // READ (list + legacy search redirect)
-    public async Task<IActionResult> Index(string? search)
+    public async Task<IActionResult> Index(string? search, int page = 1, bool queue = false)
     {
+        if (page is < 1 or > 1000000) return BadRequest();
         if (!string.IsNullOrWhiteSpace(search))
             return RedirectToAction("Index", "Search", new { q = search.Trim() });
 
@@ -188,7 +189,18 @@ public class TracksController : Controller
 
         ViewData["Search"] = search;
         ViewData["UserId"] = viewerId;
-        var tracks = await query.OrderByDescending(t => t.UploadedAt).Take(60).ToListAsync();
+        var tracks = await query.OrderByDescending(t => t.UploadedAt).ThenBy(t => t.Id)
+            .Skip((page - 1) * 60).Take(61).ToListAsync();
+        ViewData["Page"] = page;
+        ViewData["HasMore"] = tracks.Count > 60;
+        if (tracks.Count > 60) tracks.RemoveAt(60);
+        if (queue) return Json(new { ok = true, message = "", data = new
+        {
+            hasMore = ViewData["HasMore"],
+            tracks = tracks.Select(t => new { t.Id, t.Title, artist = t.Uploader!.ArtistProfile!.StageName,
+                t.Genre, t.College, duration = t.DurationSeconds, liked = t.Likes.Any(l => l.UserId == viewerId),
+                hasCover = t.CoverImagePath != null })
+        } });
         return View(tracks);
     }
 

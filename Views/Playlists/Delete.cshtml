@@ -13,9 +13,9 @@
         <dd>@Model.Owner?.FullName</dd>
     </dl>
 
-    <form asp-action="Delete" method="post" class="it-confirm-actions">
+    <form asp-action="Delete" method="post" data-nav="true" class="it-confirm-actions">
         <input type="hidden" asp-for="Id" />
-        <a class="it-pill it-pill-ghost" asp-action="Index">Cancel</a>
+        <a data-nav class="it-pill it-pill-ghost" asp-action="Index">Cancel</a>
         <button type="submit" class="it-pill it-pill-danger">Delete playlist</button>
     </form>
 </div>
