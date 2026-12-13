@@ -1,4 +1,14 @@
-﻿BEGIN TRANSACTION;
+﻿-- For the selected IskolarTunes database after AddSongStorytelling.
+-- Back up first. Check the account's default schema is dbo before running EF-generated SQL.
+SET XACT_ABORT ON;
+IF SCHEMA_NAME() <> N'dbo'
+    THROW 50000, 'Use an account with dbo as its default schema.', 1;
+IF OBJECT_ID(N'dbo.__EFMigrationsHistory', N'U') IS NULL
+    THROW 50001, 'Select an existing IskolarTunes database.', 1;
+IF NOT EXISTS (SELECT 1 FROM [dbo].[__EFMigrationsHistory] WHERE [MigrationId] = N'20261208133532_AddSongStorytelling')
+    THROW 50002, 'The AddSongStorytelling prerequisite is missing.', 1;
+
+BEGIN TRANSACTION;
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
     WHERE [MigrationId] = N'20261213095313_AddPlayerPhasesSixToTen'

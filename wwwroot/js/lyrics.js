@@ -17,7 +17,7 @@
 
     function highlight(position) {
         if (!dialog.open || !panel.open || current !== position.trackId || plain.checked || sheet[0]?.milliseconds == null) return;
-        const ms = position.seconds * 1000 + Number(offset.value);
+        const ms = position.seconds * 1000 + Math.max(-5000, Math.min(5000, Number(offset.value)));
         const next = sheet.findLastIndex(line => line.milliseconds <= ms);
         const wait = Math.ceil((sheet[0].milliseconds - ms) / 1000);
         count.textContent = panel.classList.contains('it-sing') && wait > 0 && wait <= 4 ? String(wait) : '';
@@ -74,11 +74,17 @@
         } catch {
             if (version !== request) return;
             list.textContent = 'Lyrics unavailable. Reopen to retry.';
-            current = null;
         }
     }
-    panel.addEventListener('toggle', load);
-    dialog.addEventListener('toggle', load);
+    offset.addEventListener('change', () => { offset.value = String(Math.max(-5000, Math.min(5000, Number(offset.value)))); });
+    panel.addEventListener('toggle', () => {
+        if (!panel.open) { request++; current = null; }
+        else load();
+    });
+    dialog.addEventListener('toggle', () => {
+        if (!dialog.open) { request++; current = null; }
+        else load();
+    });
     window.addEventListener('player:changed', load);
     window.addEventListener('player:progress', e => highlight(e.detail));
     sing.onclick = () => {

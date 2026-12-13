@@ -92,7 +92,8 @@
         link($('itFullAlbum'), box.dataset.album, t.releaseId, t.album);
         $('itFullAlbum').hidden = !t.releaseId;
         $('itFeatured').textContent = t.featuredArtists ? 'feat. ' + t.featuredArtists : '';
-        $('itTechnical').textContent = [t.genre, t.college, t.fileFormat, technical].filter(Boolean).join(' · ');
+        const format = player.backing() ? 'Instrumental' : technical.startsWith('Data saver') ? '' : t.fileFormat;
+        $('itTechnical').textContent = [t.genre, t.college, format, player.backing() ? '' : technical].filter(Boolean).join(' · ');
         const src = $('itPersistentPlayer').dataset.coverUrl + t.id;
         if (t.hasCover && image.getAttribute('src') !== src) image.src = src;
         image.hidden = !t.hasCover;

@@ -14,7 +14,7 @@
         const action = name => page.querySelector('[data-sync="' + name + '"]');
         const bookmark = find('bookmark');
         const status = find('room');
-        let revision, saved, code, host = false, timer, epoch = 0, active = true;
+        let revision, saved, code, following = false, host = false, timer, epoch = 0, active = true;
         async function api(path, data) {
             const response = await fetch(page.dataset.base + path, {
                 method: data === undefined ? 'GET' : 'POST', redirect: 'manual', cache: 'no-store',
@@ -57,8 +57,13 @@
             if (!same || !room) {
                 const tracks = await player.resolveTracks(state.ids);
                 if (!active || epoch !== version || player.isPrivate()) return;
+                if (room) {
+                    player.followRoom(true);
+                    following = true;
+                }
                 player.resumeQueue(tracks, state.trackId, seconds, playing, room ? 'Listening room' : 'Saved queue');
             } else {
+                if (!following) { player.followRoom(true); following = true; }
                 if (Math.abs(player.checkpoint() - seconds) > 1.25) player.seekTo(seconds);
                 if (playing !== player.isPlaying()) playing ? player.play() : player.pause();
             }
@@ -72,7 +77,11 @@
             epoch++;
             clearTimeout(timer);
             if (code && host) api('End', code).catch(() => {});
-            if (code && !host) player.pause();
+            if (following) {
+                player.followRoom(false);
+                player.pause();
+                following = false;
+            }
             code = null;
             host = false;
             status.textContent = message;
@@ -99,7 +108,7 @@
             } catch (err) {
                 if (version !== epoch) return;
                 if (err.status || !code) { leave(err.message); return; }
-                if (!host) player.pause();
+                if (following) player.pause();
                 status.textContent = 'Connection interrupted. Retrying…';
             }
             if (active && version === epoch) timer = setTimeout(() => tick(version), 3000);
@@ -119,7 +128,7 @@
             }
             try {
                 if (op === 'continue') {
-                    if (code) leave();
+                    if (code || host) leave();
                     await apply(saved, saved.seconds, true, epoch, false);
                     return;
                 }

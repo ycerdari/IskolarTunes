@@ -52,6 +52,7 @@
     var panelOpener = null;
     var playbackStarted = false;
 
+    var followingRoom = false;
     var crossing = false, fadeTimer = null, fadeGuard = null;
     var userVolume = 1, muted = false;
     var seeking = false, seekPreviewTime = null;
@@ -306,7 +307,7 @@
     function switchBacking(id) {
         const track = state.queue[state.index];
         if (!track || (id && (!Number.isInteger(id) || id <= 0))) return;
-        const position = checkpoint(), resume = playing;
+        const position = checkpoint(), resume = playing || !audio.paused;
         cancelFade();
         sequence++;
         lastCurrentTime = null;
@@ -321,6 +322,7 @@
     }
 
     function leadSeconds() {
+        if (followingRoom) return 0;
         var x = Number(pref('xfade')) || 0;
         if (x > 0) return x;
         return pref('gapless') === '1' ? 0.06 : 0;
@@ -448,6 +450,11 @@
             notice('Instrumental unavailable. Back to the original recording.');
             return;
         }
+        if (audio.getAttribute('src')?.endsWith('?saver=true') && audio.error && audio.error.code >= 3) {
+            switchBacking(null);
+            notice('Data saver unavailable. Playing the original recording.');
+            return;
+        }
         if (failed || !audio.getAttribute('src')) return;
         cancelFade();
         playing = false;
@@ -516,6 +523,7 @@
     }
 
     function advance() {
+        if (followingRoom) { pause(); return; }
         unavailable.clear();
         if (loopEnd !== null) { audio.currentTime = loopStart; tryPlay(); return; }
         var nx = peekNext();
@@ -1566,6 +1574,14 @@
         },
         notice: notice,
         spectrum: spectrum,
+        followRoom: function (enabled) {
+            followingRoom = enabled;
+            if (enabled) {
+                cancelFade();
+                loopStart = loopEnd = null;
+                setText('itLoop', 'Set loop start');
+            }
+        },
         switchBacking: switchBacking,
         backing: () => audio._backing,
         usingSaver: () => !!audio.getAttribute('src')?.endsWith('?saver=true'),

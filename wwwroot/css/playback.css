@@ -238,3 +238,6 @@ body.it-is-playing #itArtwork[data-style=vinyl] #itFullCover { animation-play-st
 .it-listening .it-sing .it-lines button { font-size: clamp(1.35rem, 2.4vw, 2rem); font-weight: 700; }
 .it-count-in { display: block; text-align: center; font-size: 2rem; }
 .it-lines strong { font-family: monospace; text-decoration: underline; }
+#itLyrics .it-tool-row label { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; }
+#itLyrics .it-tool-row input[type=checkbox] { width: 1.1rem; height: 1.1rem; }
+#itLyrics .it-tool-row input[type=number] { border: 1px solid var(--it-ln); background: var(--it-sf); color: var(--it-tx); border-radius: var(--it-r-sm); padding: .4rem; }

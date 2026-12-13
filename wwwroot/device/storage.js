@@ -20,7 +20,8 @@
         if (e.key === marker && e.newValue !== sessionStorage.getItem(marker)) reset();
     });
     document.addEventListener('submit', e => {
-        if (e.target.action?.toLowerCase().includes('/account/logout')) lock();
+        const path = e.target.action?.toLowerCase();
+        if (path?.includes('/account/logout') || path?.includes('/settings/signout-everywhere')) lock();
     });
     try {
         if (root || document.body.dataset.listener) {
@@ -65,7 +66,7 @@
     async function prepare() {
         if (!enabled) throw Error('Offline startup requires HTTPS and browser storage.');
         const registration = await navigator.serviceWorker.register(new URL('sw.js', script));
-        const worker = registration.installing || registration.waiting || registration.active;
+        const worker = registration.active || registration.installing || registration.waiting;
         if (worker && worker.state !== 'activated') await new Promise((resolve, reject) => {
             worker.addEventListener('statechange', () => {
                 if (worker.state === 'activated') resolve();

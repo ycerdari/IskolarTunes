@@ -378,6 +378,7 @@
             postJson(deleteUrl, { confirm: delInput.value })
                 .then(function (res) {
                     if (res.ok) {
+                        window.itOffline?.lock();
                         window.location.href = (res.body && res.body.redirect) || '/';
                     } else if (res.expired) {
                         return;

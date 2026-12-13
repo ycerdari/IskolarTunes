@@ -21,6 +21,9 @@ public sealed class MixesController(ApplicationDbContext db, SmartMixService mix
         return rule == null ? NotFound() : await Show(rule, ct);
     }
 
+    [HttpGet]
+    public IActionResult Preview() => RedirectToAction(nameof(Index));
+
     [HttpPost]
     public async Task<IActionResult> Preview([Bind(Prefix = "Rule")] SmartMix rule, CancellationToken ct)
     {

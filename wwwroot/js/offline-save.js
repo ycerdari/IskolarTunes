@@ -18,6 +18,7 @@
     }
     panel.addEventListener('toggle', () => { current = null; check(); });
     window.addEventListener('player:changed', check);
+    window.addEventListener('it-prefs', () => { current = null; check(); });
     button.onclick = async () => {
         if (player.isPrivate()) return;
         button.disabled = true;

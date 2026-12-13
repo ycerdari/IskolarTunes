@@ -61,7 +61,7 @@
             <div class="it-mix-entry">
                 <button type="button" class="it-row" data-play="@song.Id" data-title="@song.Title" data-artist="@song.Artist"
                         data-genre="@song.Genre" data-college="@song.College" data-duration="@song.Seconds"
-                        data-liked="@song.Liked.ToString().ToLowerInvariant()" data-has-cover="@song.Cover.ToString().ToLowerInvariant()">
+                        data-liked="@(song.Liked ? "1" : "0")" data-has-cover="@song.Cover.ToString().ToLowerInvariant()">
                     <span>▶ &nbsp; <strong>@song.Title</strong> · @song.Artist</span>
                 </button>
                 <small>@song.Reason</small>

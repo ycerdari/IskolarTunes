@@ -683,3 +683,55 @@ test('inactive tabs cannot overwrite a newer resume point on pagehide', () => {
     app.sandbox.dispatchEvent({type: 'pagehide'});
     assert.equal(app.localStorage.getItem('it-player'), 'newer');
 });
+
+test('instrumental playback keeps the same queue item, seek and fallback', () => {
+    const { player, audio } = createPlayer({ queue: tracks });
+    player.play();
+    audio.currentTime = 36;
+    player.switchBacking(8);
+    audio.currentTime = 0;
+    audio.dispatch('loadedmetadata');
+    assert.equal(audio.src, '/media/audio/8');
+    assert.equal(player.getCurrentTrack().id, 1);
+    assert.equal(audio.currentTime, 36);
+    audio.dispatch('error');
+    assert.equal(audio.src, '/media/audio/1');
+    assert.equal(player.backing(), null);
+    assert.equal(player.getCurrentTrack().id, 1);
+});
+
+test('room guests wait for the host at end of song and recover normal playback on leave', () => {
+    const { player, audio } = createPlayer({ queue: tracks });
+    player.followRoom(true);
+    player.resumeQueue(tracks, 2, 21, true, 'Room');
+    audio.dispatch('loadedmetadata');
+    assert.equal(audio.currentTime, 21);
+    audio.dispatch('ended');
+    assert.equal(audio.paused, true);
+    assert.equal(player.getCurrentTrack().id, 2);
+    player.followRoom(false);
+    player.play();
+    audio.dispatch('ended');
+    assert.equal(player.getCurrentTrack().id, 3);
+});
+
+test('private sessions reject remote queues and absent tracks are never substituted', () => {
+    const privateApp = createPlayer({ queue: tracks, prefs: { priv: '1' } });
+    assert.throws(() => privateApp.player.resumeQueue(tracks, 2, 0, true, 'Room'));
+    const { player } = createPlayer({ queue: tracks });
+    assert.throws(() => player.resumeQueue(tracks, 999, 0, true, 'Saved'));
+    assert.equal(player.getCurrentTrack().id, 1);
+});
+
+test('data saver requests the protected audio route and defaults to the original', () => {
+    const { player, audio } = createPlayer({ queue: tracks, prefs: { saver: '1' } });
+    player.play();
+    assert.equal(audio.src, '/media/audio/1?saver=true');
+    audio.error = { code: 3 };
+    audio.dispatch('error');
+    assert.equal(audio.src, '/media/audio/1');
+    assert.equal(player.getCurrentTrack().id, 1);
+    const original = createPlayer({ queue: tracks });
+    original.player.play();
+    assert.equal(original.audio.src, '/media/audio/1');
+});
