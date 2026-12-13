@@ -25,7 +25,7 @@ For an existing SQL Server database migrated through `20261201183208_AddAdminPag
 1. `Data/Migrations/Scripts/AddFollows.sql` creates the relationship between listeners and artists.
 2. `Data/Migrations/Scripts/AddNotifications.sql` creates the inbox and its unread-count index.
 
-Select the intended database in SSMS and check its `dbo.__EFMigrationsHistory` before running either script. Each script checks its prerequisite and skips its own migration if already applied. The player and catalogues use the existing database schema.
+Select the intended database in SSMS and check its `dbo.__EFMigrationsHistory` before running either script. Each script checks its prerequisite and skips its own migration if already applied. Player Phases 6–10 require the later AddPlayerPhasesSixToTen migration. See the [Visual Studio and SSMS 22 walkthrough](docs/PLAYER-PHASES-6-10.md) before running the updated player.
 
 ## Database seeding
 
