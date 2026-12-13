@@ -136,7 +136,7 @@
             const tracks = await collect(list, version);
             if (version !== listVersion || !list.isConnected) return;
             if (!tracks.length) { player.notice('No matching songs.'); return; }
-            if (op === 'append') player.appendTracks(tracks);
+            if (op === 'append' || op === 'next') player.appendTracks(tracks, op === 'next');
             if (op === 'save') open(tracks, false);
             if (op === 'shuffle') player.playList(tracks, Math.floor(Math.random() * tracks.length), list.dataset.trackList, true);
             if (op === 'play') {
@@ -154,18 +154,22 @@
         const ids = () => rows().map(row => Number(row.dataset.songId));
         let original = ids();
         const save = editor.querySelector('[data-save-order]');
+        let saving = false;
+        const positions = rows().map(row => row.querySelector('[data-position]').textContent);
         const find = editor.querySelector('[data-find-song]');
         const sort = editor.querySelector('[data-song-sort]');
         function update() {
             const term = find.value.toLowerCase().trim();
             rows().forEach((row, i) => {
-                row.hidden = !row.textContent.toLowerCase().includes(term);
+                row.querySelector('[data-position]').textContent = positions[i];
+                const track = row.querySelector('[data-play]').dataset;
+                row.hidden = !(track.title + ' ' + track.artist + ' ' + track.genre).toLowerCase().includes(term);
                 row.querySelectorAll('[data-move]').forEach(btn => {
                     const to = i + Number(btn.dataset.move);
                     btn.disabled = !!term || to < 0 || to >= body.rows.length;
                 });
             });
-            if (save) save.disabled = ids().join() === original.join();
+            if (save) save.disabled = saving || ids().join() === original.join();
         }
         find.addEventListener('input', update);
         sort.addEventListener('change', () => {
@@ -184,7 +188,12 @@
             update();
             move.focus();
         });
+        editor.addEventListener('submit', e => {
+            if (e.target.matches('[data-remove-song]') && !window.confirm('Remove this song from the playlist?'))
+                e.preventDefault();
+        });
         save?.addEventListener('click', async () => {
+            saving = true;
             const order = ids();
             save.disabled = true;
             try {
@@ -192,7 +201,7 @@
                 original = order;
                 player.notice(result.message);
             } catch (err) { player.notice(err.message); }
-            finally { update(); }
+            finally { saving = false; update(); }
         });
         update();
     }

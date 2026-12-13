@@ -171,7 +171,7 @@ public class TracksController : Controller
     }
 
     // READ (list + legacy search redirect)
-    public async Task<IActionResult> Index(string? search, int page = 1)
+    public async Task<IActionResult> Index(string? search, int page = 1, bool queue = false)
     {
         if (page is < 1 or > 1000000) return BadRequest();
         if (!string.IsNullOrWhiteSpace(search))
@@ -194,6 +194,13 @@ public class TracksController : Controller
         ViewData["Page"] = page;
         ViewData["HasMore"] = tracks.Count > 60;
         if (tracks.Count > 60) tracks.RemoveAt(60);
+        if (queue) return Json(new { ok = true, message = "", data = new
+        {
+            hasMore = ViewData["HasMore"],
+            tracks = tracks.Select(t => new { t.Id, t.Title, artist = t.Uploader!.ArtistProfile!.StageName,
+                t.Genre, t.College, duration = t.DurationSeconds, liked = t.Likes.Any(l => l.UserId == viewerId),
+                hasCover = t.CoverImagePath != null })
+        } });
         return View(tracks);
     }
 

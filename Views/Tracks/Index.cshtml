@@ -2,6 +2,8 @@
 @model IEnumerable<Track>
 @{
     ViewData["Title"] = "Tracks";
+    var pageNumber = (int)ViewData["Page"]!;
+    var hasMore = (bool)ViewData["HasMore"]!;
     var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 }
 
@@ -36,7 +38,12 @@
 }
 else
 {
-    <div class="it-tracks-table-wrap">
+    <div class="it-tracks-table-wrap" data-track-list="Tracks" data-paged="@(pageNumber > 1 || hasMore ? "true" : "false")">
+        <div class="it-tool-row">
+            <button type="button" data-bulk="play">Play all</button>
+            <button type="button" data-bulk="shuffle">Shuffle all</button>
+            <button type="button" data-bulk="append">Add all to queue</button>
+        </div>
         <div class="table-responsive">
             <table class="table align-middle it-tracks-table">
             <thead>
@@ -102,4 +109,4 @@ else
     </div>
 }
 
-<partial name="_MusicPages" model="@(((int)ViewData["Page"]!, (bool)ViewData["HasMore"]!))" />
+<partial name="_MusicPages" model="@((pageNumber, hasMore))" />

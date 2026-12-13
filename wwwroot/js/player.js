@@ -127,7 +127,7 @@
                 resumeAt = Number.isFinite(data.seconds) && data.seconds > 0 ? data.seconds : 0;
                 sourceName = typeof data.source === 'string' ? data.source : '';
                 if (Number.isFinite(data.volume)) setVolume(data.volume, true);
-                if (data.muted === true) toggleMute(true);
+                if ((data.muted === true) !== muted) toggleMute(true);
                 speed = data.speed >= 0.5 && data.speed <= 2 ? Number(data.speed) : 1;
                 state.repeat = ['0', '1', '2'].indexOf(String(data.repeat)) >= 0 ? String(data.repeat) : '0';
             }
@@ -935,6 +935,7 @@
         var seen = new Set(next ? (current ? [current.id] : []) : state.queue.map(t => t.id));
         var extra = tracks.filter(t => t && Number.isInteger(t.id) && t.id > 0 && !seen.has(t.id) && seen.add(t.id));
         if (!extra.length) { notice('Already in the queue.'); return; }
+        rememberQueue();
         if (next && current) {
             state.queue = state.queue.filter(t => t === current || !seen.has(t.id));
             state.index = state.queue.indexOf(current);
@@ -1044,6 +1045,8 @@
         var host = document.getElementById('itQueue');
         if (!host) return;
 
+        // Avoid creating thousands of buttons on every transport action in a closed panel.
+        if (state.queue.length > 100 && $('itPanelQueue')?.hidden) { host.textContent = ''; return; }
         var focused = document.activeElement;
         var focusedId = host.contains(focused) && (focused.getAttribute('data-queue-track') || focused.getAttribute('data-row-id'));
         var selected = new Set(Array.from(host.querySelectorAll('input:checked'), el => Number(el.value)));
@@ -1138,6 +1141,8 @@
         var op = e.target.closest?.('[data-queue-op]')?.dataset.queueOp;
         if (!op) return;
         var checked = new Set(Array.from(document.querySelectorAll('#itQueue input:checked'), x => Number(x.value)));
+        if (op === 'played') removeTracks(state.queue.slice(0, state.index).map(t => t.id));
+        if (op === 'next') appendTracks(state.queue.filter(t => checked.has(t.id)), true);
         if (op === 'clear') removeTracks(state.queue.map(t => t.id));
         if (op === 'undo') undo();
         if (op === 'remove') removeTracks(Array.from(checked));
@@ -1286,6 +1291,7 @@
             body.classList.toggle('active', active);
             body.hidden = !active;
         });
+        if (selected === 'queue' && state.queue.length > 100) renderQueue();
     }
 
     function closePlayerPanel() {
