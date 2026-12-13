@@ -6,11 +6,14 @@
     if (!box || !player) return;
     const sleeve = $('itArtwork'), cover = $('itFullCover'), image = cover.querySelector('img');
     const canvas = $('itSpectrum');
+    const lyrics = $('itLyrics'), lyricsToggle = $('acLyricsToggle');
+    const dock = document.querySelector('.ac-dock-art');
+    const thumb = dock.querySelector('img');
     let current, technical = '', frame, touch, lastTap = 0;
 
     function paint() {
         cancelAnimationFrame(frame);
-        if (!box.open || canvas.hidden || document.hidden) return;
+        if (!box.open || lyrics.open || canvas.hidden || document.hidden) return;
         const analyser = player.spectrum();
         if (!analyser) { player.notice('Visualizer unavailable on this device.'); artwork('cover'); return; }
         const bins = new Uint8Array(analyser.frequencyBinCount);
@@ -77,9 +80,43 @@
         } catch (_) { /* Technical details are optional during playback. */ }
     }
 
+    // Keep artwork and its ambient light in sync, even after a failed cover request.
+    let lastSource = null;
+    function syncCover(track) {
+        const id = track?.id;
+        const key = String(Math.abs(Number(id) || 0) % 5);
+        dock.dataset.sleeve = box.dataset.sleeve = key;
+        const src = track?.hasCover ? $('itPersistentPlayer').dataset.coverUrl + id : '';
+        if (lastSource === src) return;
+        lastSource = src;
+        box.style.removeProperty('--it-sleeve');
+        thumb.hidden = image.hidden = true;
+        if (!src) {
+            image.removeAttribute('src');
+            thumb.removeAttribute('src');
+            return;
+        }
+        image.src = src;
+    }
+    image.addEventListener('load', () => {
+        if (!lastSource || image.getAttribute('src') !== lastSource) return;
+        thumb.src = lastSource;
+        thumb.hidden = image.hidden = false;
+        box.style.setProperty('--it-sleeve', 'url("' + image.src + '")');
+    });
+    image.addEventListener('error', () => {
+        thumb.hidden = image.hidden = true;
+        box.style.removeProperty('--it-sleeve');
+    });
+    lyricsToggle.addEventListener('click', () => {
+        lyrics.open = !lyrics.open;
+        lyricsToggle.setAttribute('aria-expanded', String(lyrics.open));
+        paint();
+    });
     function update() {
-        if (!box.open) return;
         const t = player.getCurrentTrack();
+        syncCover(t);
+        if (!box.open) return;
         if (!t) { box.close(); return; }
         if (current !== t.id) {
             current = t.id;
@@ -94,16 +131,12 @@
         $('itFeatured').textContent = t.featuredArtists ? 'feat. ' + t.featuredArtists : '';
         const format = player.backing() ? 'Instrumental' : technical.startsWith('Data saver') ? '' : t.fileFormat;
         $('itTechnical').textContent = [t.genre, t.college, format, player.backing() ? '' : technical].filter(Boolean).join(' · ');
-        const src = $('itPersistentPlayer').dataset.coverUrl + t.id;
-        if (t.hasCover && image.getAttribute('src') !== src) image.src = src;
-        image.hidden = !t.hasCover;
-        cover.querySelector('span').hidden = t.hasCover;
-        box.style.setProperty('--it-sleeve', t.hasCover ? 'url("' + src + '")' : 'none');
     }
-    image.addEventListener('error', () => { image.hidden = true; cover.querySelector('span').hidden = false; });
+    update();
     document.addEventListener('click', e => {
         if (e.target.closest('[data-expand-player]') && player.getCurrentTrack()) {
             box.showModal();
+            box.scrollTop = 0;
             update();
             paint();
         }
@@ -114,7 +147,10 @@
         if (b.matches('[data-collapse-player],a')) box.close();
         if (b.dataset.skip) player.seekBy(Number(b.dataset.skip));
         if (b.dataset.art) artwork(b.dataset.art);
-        if (b.id === 'itFullQueue') { box.close(); document.querySelector('.it-player-bar [data-panel-tab="queue"]').click(); }
+        if (b.id === 'itFullQueue') {
+            box.close();
+            document.querySelector('.it-player-bar [data-panel-tab="queue"]').click();
+        }
         if (b.id === 'itFullSave') window.itSavePlaylist([player.getCurrentTrack()]);
         if (b.id === 'itFullMore') window.itTrackOptions(player.getCurrentTrack());
     });

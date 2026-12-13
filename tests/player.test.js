@@ -735,3 +735,16 @@ test('data saver requests the protected audio route and defaults to the original
     original.player.play();
     assert.equal(original.audio.src, '/media/audio/1');
 });
+
+test('repeat preserves the After Class icon in every mode', () => {
+    const player = createPlayer({ queue: [{ id: 4, title: 'Track', artist: 'Artist' }] });
+    const repeat = player.elements.get('itRepeat');
+    repeat.setAttribute('data-ac-repeat', '');
+    repeat.closest = selector => selector === '[data-action]' ? repeat : null;
+    const icon = repeat.appendChild(new FakeElement());
+    for (const mode of ['all', 'one', 'off']) {
+        player.click(repeat);
+        assert.equal(repeat.getAttribute('data-repeat-mode'), mode);
+        assert.equal(repeat.children[0], icon);
+    }
+});

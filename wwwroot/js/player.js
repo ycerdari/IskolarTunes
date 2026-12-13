@@ -775,6 +775,7 @@
         var expandedSeek = $('itFullSeek');
         if (expandedSeek) {
             expandedSeek.value = String(percentage);
+            expandedSeek.style.setProperty('--p', percentage + '%');
             expandedSeek.setAttribute('aria-valuetext', fmt(currentTime) + ' of ' + fmt(duration));
             setText('itFullTime', fmt(currentTime));
             setText('itRemaining', '−' + fmt(Math.max(0, duration - currentTime)));
@@ -843,7 +844,7 @@
             button.setAttribute('aria-label', 'Repeat ' + mode);
             button.setAttribute('aria-pressed', String(active));
             button.title = 'Repeat ' + mode;
-            button.textContent = state.repeat === '2' ? '↻¹' : '↻';
+            if (button.getAttribute('data-ac-repeat') == null) button.textContent = state.repeat === '2' ? '↻¹' : '↻';
         });
         var volumeControl = document.getElementById('itVolume');
         if (volumeControl) volumeControl.value = String(userVolume);
@@ -1097,6 +1098,7 @@
                 button.setAttribute('data-queue-track', track.id);
 
                 var art = make('div', 'it-queue-art it-art it-art-sm');
+                art.dataset.sleeve = String(track.id % 5);
                 if (track.hasCover) {
                     var img = make('img');
                     img.src = coverUrl + track.id;

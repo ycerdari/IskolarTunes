@@ -41,6 +41,7 @@
     <link rel="stylesheet" href="~/IskolarTunes.styles.css" asp-append-version="true" />
 
     <link rel="stylesheet" href="~/css/after-class.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/after-class-controls.css" asp-append-version="true" />
 </head>
 <body>
     <a class="it-skip-link" href="#mainContent">Skip to main content</a>
@@ -145,7 +146,7 @@
         @Html.AntiForgeryToken()
         <audio id="audio" preload="none" hidden></audio>
         <div class="it-player-bar" role="region" aria-label="Player">
-            <div class="it-vinyl it-vinyl-sm" aria-hidden="true"></div>
+            <button type="button" class="ac-dock-art" data-expand-player aria-label="Expand artwork" aria-haspopup="dialog"><img alt="" hidden /></button>
             <button type="button" class="it-dock-text" data-expand-player aria-label="Expand Now Playing" aria-haspopup="dialog">
                 <span class="it-dock-title" id="itDockTitle"></span>
                 <span class="it-dock-artist" id="itDockArtist"></span>
@@ -169,7 +170,7 @@
                 <span id="itDur">0:00</span>
             </div>
             <input type="range" id="itVolume" class="it-volume" min="0" max="1" step="0.01" value="1" aria-label="Volume" />
-            <button type="button" id="itRepeat" class="it-icon-btn" data-action="repeat" data-repeat-mode="off" aria-pressed="false" aria-label="Repeat off" title="Repeat off">↻</button>
+            <button type="button" id="itRepeat" class="it-icon-btn" data-ac-repeat data-action="repeat" data-repeat-mode="off" aria-pressed="false" aria-label="Repeat off" title="Repeat off"><svg aria-hidden="true" class="ac-icon" viewBox="0 0 24 24"><path d="M4 11V9a4 4 0 0 1 4-4h12m-3-3 3 3-3 3M20 13v2a4 4 0 0 1-4 4H4m3-3-3 3 3 3"/></svg></button>
             <button type="button" class="it-icon-btn it-fav" data-action="like" aria-pressed="false" aria-label="Add to favorites">
                 <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8"></path></svg>
             </button>
@@ -187,8 +188,8 @@
         </div>
         <aside class="it-player-panel" id="itPlayerPanel" role="complementary" aria-label="Player details" aria-hidden="true" inert>
             <div class="it-player-panel-header">
-                <h2>Player</h2>
-                <button type="button" class="it-icon-btn" data-action="close-panel" aria-label="Close panel">Close</button>
+                <h2>Listening room</h2>
+                <button type="button" class="it-icon-btn" data-action="close-panel" aria-label="Close panel"><svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
             </div>
             <div class="it-player-panel-tabs" role="tablist" aria-label="Player details">
                 <button type="button" class="it-player-panel-tab active" id="itTabNow" role="tab" tabindex="0" aria-selected="true" aria-controls="itPanelNow" data-panel-tab="now">Now playing</button>
