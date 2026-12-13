@@ -627,3 +627,59 @@ test('expanded controls remember speed and end-of-song sleep overrides looping a
     assert.equal(audio.playCalls, 1);
     assert.equal(sleep.value, '0');
 });
+
+function attachSession(app) {
+    const handlers = {};
+    const session = {
+        setActionHandler(name, handler) {
+            if (name === 'seekbackward') throw new Error('Unsupported');
+            handlers[name] = handler;
+        },
+        setPositionState(value) { this.position = value; }
+    };
+    app.sandbox.navigator = {mediaSession: session};
+    app.sandbox.MediaMetadata = class { constructor(fields) { Object.assign(this, fields); } };
+    const script = fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'js', 'media-session.js'), 'utf8');
+    vm.runInNewContext(script, app.sandbox);
+    return { handlers, session };
+}
+
+test('system media controls track the active song, pause idempotently and clamp seeks', () => {
+    const app = createPlayer({ queue: [{id: 1, title: 'First'}, {id: 2, title: 'Second'}] });
+    const {handlers, session} = attachSession(app);
+    assert.equal(session.metadata, null);
+    handlers.play();
+    handlers.play();
+    assert.equal(app.audio.playCalls, 1);
+    assert.equal(session.playbackState, 'playing');
+    assert.equal(session.metadata.title, 'First');
+    handlers.nexttrack();
+    assert.equal(session.metadata.title, 'Second');
+    handlers.seekto({seekTime: 300});
+    assert.equal(session.position.position, 180);
+    handlers.pause();
+    handlers.pause();
+    assert.equal(session.playbackState, 'paused');
+    handlers.stop();
+    assert.equal(session.position.position, 0);
+});
+
+test('private listening redacts lock screen data and another tab pauses the old player', () => {
+    const app = createPlayer({queue: [{id: 1, title: 'Secret'}], prefs: {priv: '1'}});
+    const {handlers, session} = attachSession(app);
+    handlers.play();
+    assert.equal(session.metadata.title, 'IskolarTunes');
+    assert.equal(session.metadata.artist, undefined);
+    app.sandbox.dispatchEvent({type: 'storage', key: 'it-active-audio', newValue: '1'});
+    assert.equal(app.audio.paused, true);
+    assert.equal(app.localStorage.getItem('it-player'), null);
+});
+
+test('inactive tabs cannot overwrite a newer resume point on pagehide', () => {
+    const app = createPlayer({queue: [{id: 1}]});
+    app.player.play();
+    app.player.yieldPlayback();
+    app.localStorage.setItem('it-player', 'newer');
+    app.sandbox.dispatchEvent({type: 'pagehide'});
+    assert.equal(app.localStorage.getItem('it-player'), 'newer');
+});

@@ -29,6 +29,7 @@
     if (listener === 'guest') return;
     var storageKey = listener ? 'it-player:' + listener : 'it-player';
     var prefsKey = listener ? 'it-prefs:' + listener : 'it-prefs';
+    var yielded = false;
     var privateSession = playerRoot.getAttribute('data-private') === '1';
     var resumeAt = 0, lastSave = 0, sequence = 0;
     var normalOrder = [], unavailable = new Set();
@@ -79,7 +80,7 @@
     }
 
     function saveState() {
-        if (isPrivate()) return;
+        if (yielded || isPrivate()) return;
         try {
             var data = {
                 queue: state.queue.map(function (track) {
@@ -503,11 +504,20 @@
         if (allowNext) autoplayNext();
     }
 
+    function pause(yieldToAnotherTab) {
+        if (yieldToAnotherTab) yielded = true;
+        sequence++;
+        clearTimeout(retryTimer);
+        waitingOnline = false;
+        cancelFade();
+        audio.pause();
+    }
+
     function toggle() {
         if (!state.queue.length) return;
         if (failed) { attempts = 0; retry(); return; }
         if (!audio.getAttribute('src')) { goTo(state.index, true, resumeAt); return; }
-        if (audio.paused) tryPlay(); else { cancelFade(); audio.pause(); }
+        if (audio.paused) tryPlay(); else pause();
     }
 
     function trackFromElement(id, element, existing) {
@@ -709,6 +719,8 @@
     function playbackPosition() {
         var track = state.queue[state.index];
         return {
+            duration: hasDuration() ? audio.duration : 0,
+            playbackRate: speed,
             trackId: track && audio._id === track.id && audio.getAttribute('src') ? track.id : null,
             seconds: hasDuration() ? Math.max(0, Math.min(audio.duration, audio.currentTime || 0)) : 0
         };
@@ -1179,6 +1191,9 @@
         a.addEventListener('play', function () { if (a !== audio) return; playing = true; failed = false; render(); });
         a.addEventListener('playing', function () {
             if (a !== audio) return;
+            yielded = false;
+            window.dispatchEvent(new CustomEvent('player:audible'));
+            saveState();
             waitingOnline = false;
             clearTimeout(retryTimer);
             if ($('itPlaybackMessage')?.textContent === 'Buffering…') notice('');
@@ -1192,7 +1207,7 @@
             }
             preloadNext();
         });
-        a.addEventListener('pause', function () { if (a !== audio) return; playing = false; lastCurrentTime = null; saveState(); render(); });
+        a.addEventListener('pause', function () { if (a !== audio || !a.paused) return; cancelFade(); playing = false; lastCurrentTime = null; saveState(); render(); });
         a.addEventListener('ended', function () { if (a !== audio) return; advance(); });
         a.addEventListener('timeupdate', function () { if (a !== audio) return; trackPlaybackTime(); });
         a.addEventListener('durationchange', function () { if (a !== audio) return; updateProgress(); });
@@ -1361,7 +1376,10 @@
         saveState();
     }
     window.addEventListener('it-prefs', prefsChanged);
-    window.addEventListener('storage', function (e) { if (e.key === prefsKey) prefsChanged(); });
+    window.addEventListener('storage', function (e) {
+        if (e.key === prefsKey) prefsChanged();
+        if (e.key === storageKey && !playing) yielded = true;
+    });
 
     var seek = document.getElementById('itSeek');
     if (seek) {
@@ -1427,6 +1445,7 @@
     $('itSpeed')?.addEventListener('change', function () {
         speed = Number(this.value);
         players.forEach(a => { a.playbackRate = speed; });
+        updateProgress();
         saveState();
     });
     $('itLoop')?.addEventListener('click', function () {
@@ -1507,6 +1526,16 @@
         details: () => refreshTracks(state.queue.slice(state.index, state.index + 1)),
         updateFromPage: loadQueueFromPage,
         togglePlay: toggle,
+        play: function () { if (audio.paused || failed) toggle(); },
+        pause: () => pause(),
+        yieldPlayback: () => pause(true),
+        isPrivate: isPrivate,
+        seekTo: function (seconds) {
+            if (!hasDuration() || !Number.isFinite(seconds)) return;
+            seekToValue(100 * seconds / audio.duration);
+            finishSeeking();
+            saveState();
+        },
         next: function () { goTo(manualNext(), true); },
         previous: prev,
         getState: function () { return JSON.parse(JSON.stringify(state)); },
