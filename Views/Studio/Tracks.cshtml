@@ -38,6 +38,10 @@
 }
 else
 {
+    <div class="ac-find" hidden>
+        <input type="search" id="acFindTrack" aria-label="Filter my tracks" placeholder="Filter by title, genre or visibility" />
+        <output for="acFindTrack" aria-live="polite"></output>
+    </div>
     <div class="it-studio-track-list">
         @foreach (var track in Model)
         {
