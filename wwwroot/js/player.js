@@ -25,6 +25,16 @@
     var playerRoot = document.getElementById('itPersistentPlayer');
     if (!playerRoot) return;
 
+    var listener = playerRoot.getAttribute('data-listener');
+    if (listener === 'guest') return;
+    var storageKey = listener ? 'it-player:' + listener : 'it-player';
+    var prefsKey = listener ? 'it-prefs:' + listener : 'it-prefs';
+    var privateSession = playerRoot.getAttribute('data-private') === '1';
+    var resumeAt = 0, lastSave = 0, sequence = 0;
+    var normalOrder = [], unavailable = new Set();
+    var retryTimer, attempts = 0, waitingOnline = false, noticeTimer;
+    var stopAfter = false, sleepTimer, speed = 1, loopStart = null, loopEnd = null;
+    var sourceName = '';
     var audioUrl = playerRoot.getAttribute('data-audio-url');
     var coverUrl = playerRoot.getAttribute('data-cover-url');
     var playUrl = playerRoot.getAttribute('data-play-url');
@@ -39,7 +49,7 @@
     var repeatPreference = null;
     var panelOpener = null;
     var playbackStarted = false;
-    var upcoming;
+
     var crossing = false, fadeTimer = null, fadeGuard = null;
     var userVolume = 1, muted = false;
     var seeking = false, seekPreviewTime = null;
@@ -52,7 +62,7 @@
         if (!prefCache) {
             if (window.itPrefs) prefCache = window.itPrefs.read();
             else {
-                try { prefCache = JSON.parse(localStorage.getItem('it-prefs')) || {}; }
+                try { prefCache = JSON.parse(localStorage.getItem(prefsKey)) || {}; }
                 catch (e) { prefCache = {}; }
             }
         }
@@ -61,7 +71,14 @@
     }
 
     // ===== Storage =====
+    function isPrivate() { return privateSession || pref('priv') === '1'; }
+
+    function checkpoint() {
+        return resumeAt || (audio.getAttribute('src') && !audio.ended ? audio.currentTime : 0) || 0;
+    }
+
     function saveState() {
+        if (isPrivate()) return;
         try {
             var data = {
                 queue: state.queue.map(function (track) {
@@ -72,9 +89,10 @@
                 }),
                 index: state.index,
                 shuffle: state.shuffle,
-                repeat: state.repeat
+                repeat: state.repeat, normalOrder: normalOrder, seconds: checkpoint(),
+                volume: userVolume, muted: muted, speed: speed, source: sourceName
             };
-            localStorage.setItem('it-player', JSON.stringify(data));
+            localStorage.setItem(storageKey, JSON.stringify(data));
         } catch (e) { }
     }
 
@@ -83,7 +101,8 @@
         repeatPreference = ['0', '1', '2'].indexOf(preferredRepeat) >= 0 ? preferredRepeat : '0';
         state.repeat = repeatPreference;
         try {
-            var data = JSON.parse(localStorage.getItem('it-player'));
+            if (isPrivate()) return;
+            var data = JSON.parse(localStorage.getItem(storageKey));
             if (data && Array.isArray(data.queue)) {
                 state.queue = data.queue.filter(function (track) {
                     return track && Number.isInteger(Number(track.id)) && Number(track.id) > 0;
@@ -102,6 +121,12 @@
                 });
                 state.index = Number.isInteger(data.index) && data.index >= 0 && data.index < state.queue.length ? data.index : 0;
                 state.shuffle = data.shuffle === true;
+                normalOrder = Array.isArray(data.normalOrder) ? data.normalOrder : [];
+                resumeAt = Number.isFinite(data.seconds) && data.seconds > 0 ? data.seconds : 0;
+                sourceName = typeof data.source === 'string' ? data.source : '';
+                if (Number.isFinite(data.volume)) setVolume(data.volume, true);
+                if (data.muted === true) toggleMute(true);
+                speed = data.speed >= 0.5 && data.speed <= 2 ? Number(data.speed) : 1;
                 state.repeat = ['0', '1', '2'].indexOf(String(data.repeat)) >= 0 ? String(data.repeat) : '0';
             }
         } catch (e) { }
@@ -189,47 +214,81 @@
     }
 
     // ===== Which song comes next =====
-    function randomOther() {
-        if (state.queue.length === 0) return -1;
-        if (state.queue.length === 1) return 0;
-        var r;
-        do { r = Math.floor(Math.random() * state.queue.length); } while (r === state.index);
-        return r;
+    // Materialize the shuffle order so the queue, Previous, preloader and Next agree.
+    function shuffled(items) {
+        var copy = items.slice();
+        for (var i = copy.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var swap = copy[i]; copy[i] = copy[j]; copy[j] = swap;
+        }
+        return copy;
+    }
+
+    function startShuffle() {
+        var current = state.queue[state.index];
+        normalOrder = state.queue.map(t => t.id);
+        if (!current) return;
+        state.queue = [current].concat(shuffled(state.queue.filter(t => t !== current)));
+        state.index = 0;
     }
 
     function manualNext() {
-        if (state.queue.length === 0) return -1;
-        if (state.queue.length === 1) return 0;
-        return state.shuffle ? randomOther() : (state.index + 1) % state.queue.length;
-    }
-
-    function similarAfterEnd() {
-        if (!state.queue.length) return -1;
-        var genre = state.queue[state.index].genre;
-        var pool = [];
-        for (var i = 0; i < state.queue.length; i++) {
-            if (i !== state.index && genre && state.queue[i].genre === genre) pool.push(i);
-        }
-        return pool.length ? pool[Math.floor(Math.random() * pool.length)] : 0;
+        return state.queue.length ? (state.index + 1) % state.queue.length : -1;
     }
 
     function peekNext() {
-        if (upcoming !== undefined) return upcoming;
-        var n = state.queue.length;
-        var rep = state.repeat;
-        var idx;
-        if (n === 0) return upcoming = -1;
+        if (stopAfter || loopEnd !== null || !state.queue.length) return -1;
+        if (state.repeat === '2') return state.index;
+        if (state.index + 1 < state.queue.length) return state.index + 1;
+        return state.repeat === '1' ? 0 : -1;
+    }
 
-        if (rep === '2') idx = state.index;
-        else if (n === 1) idx = (rep === '1' || pref('autoplay') === '1') ? 0 : -1;
-        else if (state.shuffle) idx = randomOther();
-        else if (state.index < n - 1) idx = state.index + 1;
-        else if (rep === '1') idx = 0;
-        else if (pref('autoplay') === '1') idx = similarAfterEnd();
-        else idx = -1;
+    async function requestTracks(path, params) {
+        var url = new URL(path, document.baseURI);
+        params.forEach(pair => url.searchParams.append(pair[0], pair[1]));
+        var response = await fetch(url, { credentials: 'same-origin', redirect: 'manual' });
+        if (window.itCheckSessionExpired(response) || !response.ok) throw new Error('Tracks unavailable');
+        return (await response.json()).data;
+    }
 
-        upcoming = idx;
-        return idx;
+    async function autoplayNext() {
+        var path = playerRoot.getAttribute('data-next-url');
+        if (!path || !state.queue.length || isPrivate()) return;
+        var marker = sequence;
+        var last = state.queue[state.index];
+        try {
+            var args = state.queue.slice(-60).map(t => ['exclude', t.id]);
+            var options = await requestTracks(path, [['id', last.id]].concat(args));
+            if (marker !== sequence || playing || pref('autoplay') !== '1' || isPrivate()
+                    || peekNext() >= 0 || state.queue[state.index] !== last) return;
+            var next = options.find(t => !state.queue.some(old => old.id === t.id));
+            if (next) goTo(state.queue.push(next) - 1, true);
+        } catch (_) { notice('Could not load more music.'); }
+    }
+
+    // Refresh likes and availability without storing account-specific likes in the queue.
+    async function refreshTracks(tracks) {
+        var path = playerRoot.getAttribute('data-metadata-url');
+        if (!path || !tracks.length) return;
+        try {
+            for (var i = 0; i < tracks.length; i += 60) {
+                var chunk = tracks.slice(i, i + 60);
+                var result = await requestTracks(path, chunk.map(t => ['ids', t.id]));
+                var byId = new Map(result.map(t => [t.id, t]));
+                var missing = [];
+                chunk.forEach(function (track) {
+                    var info = byId.get(track.id);
+                    if (!info) missing.push(track);
+                    else if (state.queue.includes(track)) {
+                        if (track.likeChanged) info.liked = track.liked;
+                        Object.assign(track, info);
+                    }
+                });
+                if (missing.length) removeTracks(missing.filter(t => state.queue.includes(t)).map(t => t.id), false);
+            }
+            render();
+            saveState();
+        } catch (_) { /* A network outage must not erase the saved queue. */ }
     }
 
     // ===== Loading, crossfade and gapless =====
@@ -286,12 +345,12 @@
     function crossTo(idx, fadeSec) {
         if (crossing) return;
         var out = audio, inc = spare;
+        resetTransition();
 
         if (!state.queue[idx]) return;
         state.index = idx;
         failed = false;
         resetPlaybackTracking();
-        upcoming = undefined;
 
         setSrc(inc, state.queue[idx].id);
         inc.volume = fadeSec > 0 ? 0 : userVolume;
@@ -320,43 +379,107 @@
 
     function tick() {
         if (crossing || !playing || !hasDuration()) return;
-        var lead = leadSeconds();
+        if (loopEnd !== null && audio.currentTime >= loopEnd) { audio.currentTime = loopStart; return; }
+        var lead = Math.min(leadSeconds(), audio.duration / 2);
         if (lead <= 0) return;
         if (audio.duration - audio.currentTime > lead + 0.05) return;
         var nx = peekNext();
-        if (nx < 0) return;
+        if (nx < 0 || spare.readyState < 2 || spare._id !== state.queue[nx].id) return;
         crossTo(nx, (Number(pref('xfade')) || 0) > 0 ? lead : 0);
     }
     setInterval(tick, 50);
 
     // ===== Basic controls =====
+    function notice(message, retry, persistent) {
+        clearTimeout(noticeTimer);
+        var host = $('itPlaybackNotice');
+        if (!host) return;
+        host.hidden = !message;
+        setText('itPlaybackMessage', message || '');
+        var button = host.querySelector('[data-action="retry"]');
+        if (button) button.hidden = !retry;
+        if (!persistent && message) noticeTimer = setTimeout(() => notice(''), 4500);
+    }
+
+    function resetTransition() {
+        sequence++;
+        resumeAt = 0;
+        loopStart = loopEnd = null;
+        attempts = 0;
+        waitingOnline = false;
+        clearTimeout(retryTimer);
+        notice('');
+    }
+
+    function retry() {
+        var seconds = checkpoint();
+        cancelFade();
+        unload(audio);
+        goTo(state.index, true, seconds, true);
+    }
+
+    function handleFailure() {
+        if (failed || !audio.getAttribute('src')) return;
+        cancelFade();
+        playing = false;
+        failed = true;
+        render();
+        if (window.navigator && window.navigator.onLine === false) {
+            waitingOnline = true;
+            notice('Offline. Playback will retry when you reconnect.', true, true);
+            return;
+        }
+        if ((!audio.error || audio.error.code === 2) && attempts < 2) {
+            notice('Connection interrupted. Retrying…', false, true);
+            retryTimer = setTimeout(retry, ++attempts * 1200);
+            return;
+        }
+        var current = state.queue[state.index];
+        if (!current) return;
+        unavailable.add(current.id);
+        var next = state.queue.findIndex((t, i) => i > state.index && !unavailable.has(t.id));
+        if (next < 0 && state.repeat === '1') next = state.queue.findIndex(t => !unavailable.has(t.id));
+        if (next >= 0 && !stopAfter) {
+            goTo(next, true);
+            notice('Skipped “' + current.title + '”. Audio unavailable or unsupported.');
+        } else notice('Audio unavailable. Check your connection or try another track.', true, true);
+    }
+
+    window.addEventListener('online', function () { if (waitingOnline) retry(); });
+
     function tryPlay() {
         applyFx();
-        var p = audio.play();
+        var target = audio, marker = sequence;
+        target.playbackRate = speed;
+        var p = target.play();
         if (p && p.catch) {
             p.catch(function (err) {
-                if (err && err.name === 'AbortError') return;
-                playing = false;
-                failed = true;
-                render();
+                if (marker !== sequence || target !== audio || (err && err.name === 'AbortError')) return;
+                if (err && err.name === 'NotAllowedError') {
+                    playing = false;
+                    notice('Press Play to resume playback.', false, true);
+                    render();
+                } else handleFailure();
             });
         }
     }
 
-    function goTo(i, autoplay) {
+    function goTo(i, autoplay, position, retrying) {
         if (!state.queue[i]) return;
         cancelFade();
+        var count = attempts;
+        resetTransition();
+        if (retrying) attempts = count;
         state.index = i;
         failed = false;
         resetPlaybackTracking();
-        upcoming = undefined;
-
         var id = state.queue[i].id;
         var same = audio._id === id && !!audio.getAttribute('src');
+        if (!autoplay) audio.pause();
         setSrc(audio, id);
-        if (same) { try { audio.currentTime = 0; } catch (e) { } }
+        resumeAt = position || 0;
+        if (same) { try { audio.currentTime = resumeAt; } catch (_) { } }
         audio.volume = userVolume;
-
         updateProgress();
         if (autoplay) tryPlay();
         render();
@@ -364,16 +487,22 @@
     }
 
     function advance() {
-        if (!state.queue.length) { playing = false; render(); return; }
+        if (loopEnd !== null) { audio.currentTime = loopStart; tryPlay(); return; }
         var nx = peekNext();
-        if (nx < 0) { playing = false; render(); saveState(); return; }
-        goTo(nx, true);
+        if (nx >= 0) { goTo(nx, true); return; }
+        playing = false;
+        var allowNext = !stopAfter && pref('autoplay') === '1';
+        stopAfter = false;
+        render();
+        saveState();
+        if (allowNext) autoplayNext();
     }
 
     function toggle() {
         if (!state.queue.length) return;
-        if (!audio.getAttribute('src')) { goTo(state.index, true); return; }
-        if (audio.paused) tryPlay(); else audio.pause();
+        if (failed) { attempts = 0; retry(); return; }
+        if (!audio.getAttribute('src')) { goTo(state.index, true, resumeAt); return; }
+        if (audio.paused) tryPlay(); else { cancelFade(); audio.pause(); }
     }
 
     function trackFromElement(id, element, existing) {
@@ -427,8 +556,17 @@
             .map(trackForContext).filter(Boolean);
         var index = queue.findIndex(function (track) { return track.id === id; });
         if (index < 0) { window.itPlayTrack(id); return; }
+        playList(queue, index, '');
+    }
+
+    function playList(queue, index, name) {
+        if (!queue.length) return;
+        sourceName = name || '';
         state.queue = queue;
-        goTo(index, true);
+        state.index = index;
+        normalOrder = [];
+        if (state.shuffle) startShuffle();
+        goTo(state.index, true);
     }
 
     // Expose global itPlayTrack for dedications and other features
@@ -455,26 +593,41 @@
         audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + sec));
     }
 
-    function setVolume(v) {
+    function setVolume(v, restoring) {
         userVolume = Math.max(0, Math.min(1, v));
         if (!crossing) { audio.volume = userVolume; spare.volume = userVolume; }
+        if (!restoring) { saveState(); updateSound(); }
     }
 
-    function toggleMute() {
+    function toggleMute(restoring) {
         muted = !muted;
         players.forEach(function (a) { a.muted = muted; });
+        if (!restoring) { saveState(); updateSound(); }
+    }
+
+    function updateSound() {
+        if ($('itVolume')) $('itVolume').value = String(userVolume);
+        setText('itMute', muted ? 'Unmute' : 'Mute');
+        setText('itLevel', muted ? 'Muted' : Math.round(userVolume * 100) + '%');
     }
 
     function toggleShuffle() {
         state.shuffle = !state.shuffle;
-        upcoming = undefined;
+        if (state.shuffle) startShuffle();
+        else {
+            var current = state.queue[state.index];
+            var ranks = new Map(normalOrder.map((id, i) => [id, i]));
+            state.queue.sort((a, b) => (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity));
+            state.index = Math.max(0, state.queue.indexOf(current));
+            normalOrder = [];
+        }
+        preloadNext();
         render();
         saveState();
     }
 
     function toggleRepeat() {
         state.repeat = state.repeat === '0' ? '1' : state.repeat === '1' ? '2' : '0';
-        upcoming = undefined;
         render();
         saveState();
     }
@@ -522,6 +675,7 @@
             if (listenedSeconds >= 30) recordPlay();
         }
         lastCurrentTime = audio.currentTime;
+        if (Date.now() - lastSave > 5000) { lastSave = Date.now(); saveState(); }
         updateProgress();
     }
 
@@ -533,7 +687,7 @@
 
     function recordPlay() {
         var t = state.queue[state.index];
-        if (!t || recordedFor === t.id || pref('priv') === '1') return;
+        if (!t || recordedFor === t.id || isPrivate()) return;
         recordedFor = t.id;
         postForm(playUrl, t.id)
             .then(function (r) {
@@ -634,9 +788,9 @@
         if (volumeControl) volumeControl.value = String(userVolume);
 
         // Update current row in lists
-        if (t) {
+        {
             Array.prototype.forEach.call(document.querySelectorAll('[data-play]'), function (el) {
-                el.classList.toggle('is-current', parseInt(el.getAttribute('data-play'), 10) === t.id);
+                el.classList.toggle('is-current', !!t && parseInt(el.getAttribute('data-play'), 10) === t.id);
             });
         }
         window.dispatchEvent(new CustomEvent('player:changed', { detail: { track: t || null, index: state.index, playing: playing } }));
@@ -711,6 +865,33 @@
         if (focusedIndex !== null) (focusedStop || currentStop).focus({ preventScroll: true });
     }
 
+    function removeTracks(ids, remember) {
+        if (!ids.length) return;
+        var removed = new Set(ids), current = state.queue[state.index];
+        var resume = playing;
+        var nextIndex = state.queue.slice(0, state.index).filter(t => !removed.has(t.id)).length;
+        state.queue = state.queue.filter(t => !removed.has(t.id));
+        normalOrder = normalOrder.filter(id => !removed.has(id));
+        if (!state.queue.length) {
+            resetTransition();
+            cancelFade();
+            unload(audio);
+            unload(spare);
+            state.index = 0;
+            sourceName = '';
+            playing = false;
+            failed = false;
+            resetPlaybackTracking();
+        } else if (current && removed.has(current.id)) {
+            goTo(Math.min(nextIndex, state.queue.length - 1), resume && nextIndex < state.queue.length);
+        } else {
+            state.index = nextIndex;
+            preloadNext();
+        }
+        render();
+        saveState();
+    }
+
     function addToQueue(track) {
         if (!track || !Number.isInteger(track.id) || track.id <= 0) return;
         if (state.queue.some(function (item) { return item.id === track.id; })) {
@@ -730,7 +911,6 @@
             likes: Number.isInteger(track.likes) ? track.likes : 0
         });
         if (state.queue.length === 1) state.index = 0;
-        upcoming = undefined;
         render();
         saveState();
         window.itAnnounceStatus('Added ' + (track.title || 'track') + ' to the queue.');
@@ -877,6 +1057,11 @@
         a.addEventListener('play', function () { if (a !== audio) return; playing = true; failed = false; render(); });
         a.addEventListener('playing', function () {
             if (a !== audio) return;
+            unavailable.clear();
+            attempts = 0;
+            waitingOnline = false;
+            clearTimeout(retryTimer);
+            if (!failed) notice('');
             lastCurrentTime = audio.currentTime;
             var track = state.queue[state.index];
             if (track && !playbackStarted) {
@@ -887,12 +1072,20 @@
             }
             preloadNext();
         });
-        a.addEventListener('pause', function () { if (a !== audio) return; playing = false; lastCurrentTime = null; render(); });
+        a.addEventListener('pause', function () { if (a !== audio) return; playing = false; lastCurrentTime = null; saveState(); render(); });
         a.addEventListener('ended', function () { if (a !== audio) return; advance(); });
         a.addEventListener('timeupdate', function () { if (a !== audio) return; trackPlaybackTime(); });
         a.addEventListener('durationchange', function () { if (a !== audio) return; updateProgress(); });
-        a.addEventListener('loadedmetadata', function () { if (a !== audio) return; updateProgress(); render(); });
-        a.addEventListener('error', function () { if (a !== audio) return; playing = false; failed = true; render(); });
+        a.addEventListener('loadedmetadata', function () {
+            if (a !== audio) return;
+            if (resumeAt && hasDuration() && resumeAt < audio.duration - 0.5) audio.currentTime = resumeAt;
+            resumeAt = 0;
+            render();
+        });
+        a.addEventListener('waiting', function () {
+            if (a === audio && !failed && !a.paused) notice('Buffering…', false, true);
+        });
+        a.addEventListener('error', function () { if (a === audio) handleFailure(); });
     });
 
     document.addEventListener('click', function (e) {
@@ -917,6 +1110,9 @@
         var act = target.closest('[data-action]');
         if (!act) return;
         switch (act.getAttribute('data-action')) {
+            case 'retry': attempts = 0; retry(); break;
+            case 'dismiss': notice(''); break;
+            case 'mute': toggleMute(); break;
             case 'toggle': toggle(); break;
             case 'next': goTo(manualNext(), true); break;
             case 'prev': prev(); break;
@@ -1011,6 +1207,7 @@
                 break;
             case 'n': case 'N': goTo(manualNext(), true); break;
             case 'p': case 'P': prev(); break;
+            case 'r': case 'R': toggleRepeat(); break;
             case 's': case 'S': toggleShuffle(); break;
             case 'l': case 'L': toggleFavorite(); break;
             case 'm': case 'M': toggleMute(); break;
@@ -1023,7 +1220,15 @@
 
     function prefsChanged() {
         prefCache = null;
-        upcoming = undefined;
+        if (privateSession && pref('priv') !== '1') {
+            // A private queue must never become the next public snapshot.
+            removeTracks(state.queue.map(t => t.id), false);
+            privateSession = false;
+            loadState();
+            loadQueueFromPage();
+            refreshTracks(state.queue.slice());
+        }
+        privateSession = pref('priv') === '1';
         var repeat = pref('rep');
         if (['0', '1', '2'].indexOf(repeat) >= 0 && repeat !== repeatPreference) {
             state.repeat = repeat;
@@ -1035,7 +1240,7 @@
         saveState();
     }
     window.addEventListener('it-prefs', prefsChanged);
-    window.addEventListener('storage', function (e) { if (e.key === 'it-prefs') prefsChanged(); });
+    window.addEventListener('storage', function (e) { if (e.key === prefsKey) prefsChanged(); });
 
     var seek = document.getElementById('itSeek');
     if (seek) {
@@ -1055,6 +1260,7 @@
         var detail = event.detail || {};
         var track = state.queue.find(function (item) { return item.id === Number(detail.trackId); });
         if (!track || typeof detail.liked !== 'boolean') return;
+        track.likeChanged = true;
         track.liked = detail.liked;
         if (Number.isInteger(detail.count)) track.likes = detail.count;
         render();
@@ -1095,7 +1301,9 @@
     }
 
     // ===== Initialization =====
+    window.addEventListener('pagehide', saveState);
     loadState();
+    refreshTracks(state.queue.slice());
     loadQueueFromPage();
     render();
 

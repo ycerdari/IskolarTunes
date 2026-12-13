@@ -2,7 +2,9 @@
     'use strict';
 
     var scriptSrc = document.currentScript ? document.currentScript.src : '';
-    var KEY = 'it-prefs';
+    var listener = document.getElementById('itPersistentPlayer')?.dataset.listener || document.body.dataset.listener;
+    var scope = listener ? ':' + listener : '';
+    var KEY = 'it-prefs' + scope;
     var root = document.documentElement;
     var textPct = 100;
 
@@ -98,7 +100,7 @@
 
     function sync() {
         if (!scriptSrc || !signedIn()) return;
-        try { if (sessionStorage.getItem('it-prefs-synced')) return; } catch (e) { return; }
+        try { if (sessionStorage.getItem('it-prefs-synced' + scope)) return; } catch (e) { return; }
 
         var url = new URL('../settings/prefs', scriptSrc).href;
         fetch(url, { credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'application/json' } })
@@ -109,7 +111,7 @@
             })
             .then(function (p) {
                 if (!p) return;
-                try { sessionStorage.setItem('it-prefs-synced', '1'); } catch (e) { }
+                try { sessionStorage.setItem('it-prefs-synced' + scope, '1'); } catch (e) { }
                 try {
                     if (p.theme !== undefined && !localStorage.getItem('it-theme')) {
                         var t = p.theme === '1' ? 'light' : 'dark';

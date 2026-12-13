@@ -1,0 +1,18 @@
+#itPlaybackNotice {
+    position: fixed;
+    z-index: 1100;
+    inset: auto 1rem calc(var(--it-nav-h, 0px) + var(--it-dock-h, 96px) + 12px) auto;
+    max-width: min(420px, calc(100vw - 2rem));
+    padding: .75rem 1rem;
+    border-radius: var(--it-r-md);
+    color: var(--it-bg);
+    background: var(--it-tx);
+}
+#itPlaybackNotice button {
+    border: 1px solid currentColor;
+    background: transparent;
+    color: inherit;
+    margin-left: .5rem;
+    min-height: 44px;
+    min-width: 44px;
+}

@@ -521,3 +521,62 @@ test('blind audio and persistent player never play together', async () => {
     assert.equal(blind.paused, true);
     assert.equal(player.audio.paused, false);
 });
+
+const tracks = [1, 2, 3, 4, 5].map(id => ({ id, title: 'Song ' + id }));
+
+test('shuffle follows the visible order once and stops, Previous retraces playback', () => {
+    const app = createPlayer({ queue: tracks, prefs: { autoplay: '0' } });
+    app.player.togglePlay();
+    app.key(app.document.body, 's');
+    const order = Array.from(app.player.getState().queue, t => t.id);
+    assert.equal(new Set(order).size, tracks.length);
+    app.player.next();
+    app.player.previous();
+    assert.equal(app.player.getCurrentTrack().id, 1);
+    for (const id of order) {
+        assert.equal(app.player.getCurrentTrack().id, id);
+        app.audio.dispatch('ended');
+    }
+    assert.equal(app.player.isPlaying(), false);
+    app.key(app.document.body, 's');
+    assert.deepEqual(Array.from(app.player.getState().queue, t => t.id), [1,2,3,4,5]);
+});
+
+test('restores position, volume and mute on explicit Play only', () => {
+    const app = createPlayer({ queue: tracks });
+    app.player.togglePlay();
+    app.audio.currentTime = 75;
+    const volume = app.elements.get('itVolume');
+    volume.value = '0.28';
+    volume.dispatch('input');
+    app.key(app.document.body, 'm');
+    app.audio.pause();
+    const restored = createPlayer({ saved: JSON.parse(app.localStorage.getItem('it-player')) });
+    assert.equal(restored.audio.playCalls, 0);
+    restored.player.togglePlay();
+    restored.audio.dispatch('loadedmetadata');
+    assert.equal(restored.audio.currentTime, 75);
+    assert.equal(restored.audio.volume, 0.28);
+    assert.equal(restored.audio.muted, true);
+    restored.player.next();
+    assert.equal(JSON.parse(restored.localStorage.getItem('it-player')).index, 1);
+});
+
+test('private sessions never persist queue or position', () => {
+    const app = createPlayer({ queue: tracks, prefs: { priv: '1' } });
+    app.player.togglePlay();
+    app.player.next();
+    app.audio.pause();
+    assert.equal(app.localStorage.getItem('it-player'), null);
+});
+
+test('unavailable tracks skip even under repeat one and a broken queue stops', () => {
+    const app = createPlayer({ queue: tracks.slice(0, 2), prefs: { rep: '2' } });
+    app.player.togglePlay();
+    app.audio.error = {code: 4};
+    app.audio.dispatch('error');
+    assert.equal(app.player.getCurrentTrack().id, 2);
+    app.audio.dispatch('error');
+    assert.equal(app.player.isPlaying(), false);
+    assert.equal(app.audio.playCalls, 2);
+});

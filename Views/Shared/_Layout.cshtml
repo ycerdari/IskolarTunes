@@ -1,3 +1,9 @@
+@using System.Security.Claims
+@inject IskolarTunes.Services.UserSettingsService PlayerSettings
+@{
+    var listener = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var privateSession = listener != null && (await PlayerSettings.GetAllAsync(listener))["priv"] == "1";
+}
 @{
     var ctrl = (ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty).ToLowerInvariant();
     var isLibrary = ctrl == "library" || ctrl == "playlists";
@@ -20,6 +26,7 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
 
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/playback.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/profile-photo.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/account-manage.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
@@ -128,7 +135,8 @@
         }
     </nav>
 
-    <div id="itPersistentPlayer"
+    <div id="itPersistentPlayer" data-listener="@(listener ?? "guest")" data-private="@(privateSession ? "1" : "0")"
+         data-metadata-url="@Url.Action("Tracks", "Playback")" data-next-url="@Url.Action("Next", "Playback")"
          data-audio-url="@Url.Content("~/media/audio/")"
          data-cover-url="@Url.Content("~/media/cover/")"
          data-play-url="@Url.Action("RecordPlay", "Tracks")"
@@ -170,6 +178,11 @@
             <button type="button" class="it-icon-btn it-dock-tool" data-action="show-panel" aria-controls="itPlayerPanel" aria-expanded="false" data-panel-tab="now" aria-label="Show now playing details" title="Now playing details">
                 <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.01"></path></svg>
             </button>
+        </div>
+        <div id="itPlaybackNotice" role="status" hidden>
+            <span id="itPlaybackMessage"></span>
+            <button type="button" data-action="retry">Retry</button>
+            <button type="button" data-action="dismiss" aria-label="Dismiss playback message">×</button>
         </div>
         <aside class="it-player-panel" id="itPlayerPanel" role="complementary" aria-label="Player details" aria-hidden="true" inert>
             <div class="it-player-panel-header">
