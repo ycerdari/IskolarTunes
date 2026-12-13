@@ -15,6 +15,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<IskoSession> IskoSessions => Set<IskoSession>();
     public DbSet<SessionAudition> SessionAuditions => Set<SessionAudition>();
 
+    public DbSet<PlaybackBookmark> PlaybackBookmarks => Set<PlaybackBookmark>();
+    public DbSet<PlaylistGuest> PlaylistGuests => Set<PlaylistGuest>();
     public DbSet<SmartMix> SmartMixes => Set<SmartMix>();
     public DbSet<TrackLyrics> Lyrics => Set<TrackLyrics>();
     public DbSet<Track> Tracks => Set<Track>();
@@ -48,6 +50,15 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.Entity<PlaybackBookmark>().HasOne<ApplicationUser>().WithOne()
+            .HasForeignKey<PlaybackBookmark>(b => b.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<PlaylistGuest>(e =>
+        {
+            e.HasOne(g => g.Playlist).WithMany().HasForeignKey(g => g.PlaylistId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(g => g.User).WithMany().HasForeignKey(g => g.UserId).OnDelete(DeleteBehavior.NoAction);
+            e.HasIndex(g => new { g.PlaylistId, g.UserId }).IsUnique().HasFilter("[UserId] IS NOT NULL");
+            e.HasIndex(g => g.InviteHash).IsUnique().HasFilter("[InviteHash] IS NOT NULL");
+        });
         builder.Entity<SmartMix>().HasOne<ApplicationUser>().WithMany().HasForeignKey(m => m.OwnerId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.Entity<TrackLyrics>().HasOne<Track>().WithOne().HasForeignKey<TrackLyrics>(l => l.TrackId)

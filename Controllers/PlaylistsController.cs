@@ -31,7 +31,7 @@ public class PlaylistsController : Controller
         var user = _userManager.GetUserId(User);
         if (user == null) return Challenge();
         if (offset < 0) return BadRequest();
-        var choices = await _context.Playlists.AsNoTracking().Where(p => p.OwnerId == user)
+        var choices = await _context.EditableBy(user).AsNoTracking()
             .OrderBy(p => p.Name).ThenBy(p => p.Id).Skip(offset).Take(60)
             .Select(p => new { p.Id, p.Name, p.IsPublic }).ToListAsync();
         return Json(new { ok = true, message = "", data = choices });
@@ -81,7 +81,9 @@ public class PlaylistsController : Controller
 
         if (playlist == null) return NotFound();
 
-        if (!playlist.IsPublic && playlist.OwnerId != userId) return NotFound();
+        var canEdit = userId != null && await _context.EditableBy(userId).AnyAsync(p => p.Id == id);
+        if (!playlist.IsPublic && !canEdit && !await PlaylistSharing.Invited(_context, playlist.Id, userId)) return NotFound();
+        ViewData["CanEditTracks"] = canEdit;
 
         var trackIds = playlist.PlaylistTracks.Select(pt => pt.TrackId).ToList();
 
@@ -96,7 +98,7 @@ public class PlaylistsController : Controller
             .Select(l => l.TrackId)
             .ToListAsync()).ToHashSet();
 
-        if (playlist.OwnerId == userId)
+        if (canEdit)
         {
             var existingIds = playlist.PlaylistTracks.Select(pt => pt.TrackId).ToList();
             var available = await _context.Tracks
@@ -215,23 +217,17 @@ public class PlaylistsController : Controller
     public async Task<IActionResult> AddTrack(int playlistId, int trackId)
     {
         var currentUserId = _userManager.GetUserId(User);
-        if (!await _context.Playlists.AsNoTracking().AnyAsync(p => p.Id == playlistId && p.OwnerId == currentUserId))
+        if (currentUserId == null || !await _context.EditableBy(currentUserId).AnyAsync(p => p.Id == playlistId))
             return NotFound();
 
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
         // Lock the playlist row so concurrent additions to this playlist cannot choose the same position.
-        var locked = await _context.Playlists
+        var locked = await _context.EditableBy(currentUserId)
             .Where(p => p.Id == playlistId)
             .ExecuteUpdateAsync(updates => updates.SetProperty(p => p.Name, p => p.Name));
 
         if (locked == 0) return NotFound();
-
-        var playlist = await _context.Playlists
-            .FirstOrDefaultAsync(p => p.Id == playlistId);
-
-        if (playlist == null) return NotFound();
-        if (!IsOwner(playlist)) return NotFound();
 
         var allowExplicit = await _settings.AllowsExplicitAsync(currentUserId);
         if (!await _context.Tracks.PublicTracks(allowExplicit).AnyAsync(t => t.Id == trackId)) return NotFound();
@@ -264,18 +260,16 @@ public class PlaylistsController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveTrack(int playlistId, int trackId)
     {
-        var playlist = await _context.Playlists.FindAsync(playlistId);
-        if (playlist == null) return NotFound();
-        if (!IsOwner(playlist)) return NotFound();
-
-        var link = await _context.PlaylistTracks
-            .FirstOrDefaultAsync(pt => pt.PlaylistId == playlistId && pt.TrackId == trackId);
-
-        if (link != null)
-        {
-            _context.PlaylistTracks.Remove(link);
-            await _context.SaveChangesAsync();
-        }
+        var user = _userManager.GetUserId(User);
+        if (user == null) return Challenge();
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        if (await _context.EditableBy(user).Where(p => p.Id == playlistId)
+            .ExecuteUpdateAsync(updates => updates.SetProperty(p => p.Name, p => p.Name)) != 1)
+            return NotFound();
+        if (!await _context.Tracks.PublicTracks(await _settings.AllowsExplicitAsync(user)).AnyAsync(t => t.Id == trackId))
+            return NotFound();
+        await _context.PlaylistTracks.Where(pt => pt.PlaylistId == playlistId && pt.TrackId == trackId).ExecuteDeleteAsync();
+        await transaction.CommitAsync();
 
         return RedirectToAction(nameof(Details), new { id = playlistId });
     }

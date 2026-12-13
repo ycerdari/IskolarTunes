@@ -1551,6 +1551,19 @@
         undoQueue: undo,
         trackFromElement: trackFromElement,
         playList: playList,
+        resolveTracks: async function (ids) {
+            const records = await requestTracks(playerRoot.getAttribute('data-metadata-url'), ids.map(id => ['ids', id]));
+            return ids.map(id => records.find(t => t.id === id && t.isPublic)).filter(Boolean);
+        },
+        resumeQueue: function (tracks, trackId, position, autoplay, name) {
+            const index = tracks.findIndex(t => t.id === trackId);
+            if (index < 0 || isPrivate()) throw Error('Song no longer available.');
+            state.shuffle = false;
+            normalOrder = [];
+            state.queue = tracks;
+            sourceName = name;
+            goTo(index, autoplay, position);
+        },
         notice: notice,
         spectrum: spectrum,
         switchBacking: switchBacking,

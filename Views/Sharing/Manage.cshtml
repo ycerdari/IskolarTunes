@@ -1,0 +1,29 @@
+@model List<PlaylistGuest>
+@{
+    Playlist playlist = ViewBag.Playlist;
+    ViewData["Title"] = "Playlist access";
+}
+<section class="it-player-page">
+    <a asp-controller="Playlists" asp-action="Details" asp-route-id="@playlist.Id" data-nav>← @playlist.Name</a>
+    <h1>Playlist access</h1>
+    <p>Viewers can open the list. Editors can add, remove and reorder songs. Only you can change permissions, rename or delete this playlist.</p>
+    @if (playlist.IsPublic) { <p>Anyone signed in can still view a public playlist after access is revoked.</p> }
+    <form asp-action="Invite" asp-route-id="@playlist.Id" method="post" class="it-tool-row" data-nav>
+        <label>Access <select class="form-select" name="canEdit"><option value="false">Viewer</option><option value="true">Editor</option></select></label>
+        <button>Create single-use code</button>
+    </form>
+    @if (TempData["Invite"] is string code)
+    {
+        <div class="it-card" role="status">
+            <strong>@code</strong>
+            <p>Copy this code now and share privately. It works once for 24 hours. The recipient enters it in Library → Listen together.</p>
+        </div>
+    }
+    @foreach (var entry in Model)
+    {
+        <form asp-action="Revoke" asp-route-id="@entry.Id" method="post" class="it-tool-row" data-nav>
+            <span>@(entry.UserId == null ? $"Pending invitation #{entry.Id}" : entry.User?.FullName ?? "Member") · @(entry.CanEdit ? "Editor" : "Viewer")</span>
+            <button>Revoke</button>
+        </form>
+    }
+</section>

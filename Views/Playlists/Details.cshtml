@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = Model.Name;
     var isOwner = Model.OwnerId == User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var canEdit = isOwner || ViewData["CanEditTracks"] is true;
     var likeCounts = ViewData["LikeCounts"] as Dictionary<int, int> ?? new Dictionary<int, int>();
     var likedByMe = ViewData["LikedByMe"] as HashSet<int> ?? new HashSet<int>();
 }
@@ -30,6 +31,7 @@
 @if (isOwner)
 {
     <div class="mb-3">
+        <a data-nav class="btn btn-outline-secondary btn-sm" asp-controller="Sharing" asp-action="Manage" asp-route-id="@Model.Id">Manage access</a>
         <a data-nav class="btn btn-primary btn-sm" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
         <a data-nav class="btn btn-outline-danger btn-sm" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
     </div>
@@ -55,7 +57,7 @@ else
             <option value="title">Title</option>
             <option value="artist">Artist</option>
         </select>
-        @if (isOwner) { <button type="button" data-save-order disabled>Save order</button> }
+        @if (canEdit) { <button type="button" data-save-order disabled>Save order</button> }
     </div>
     <p>Check songs to play, queue or copy a selection. Leave all unchecked to use the visible list.</p>
     <div class="table-responsive">
@@ -93,7 +95,7 @@ else
                             Play
                         </button></td>
                         <td>
-                            @if (isOwner)
+                            @if (canEdit)
                             {
                                 <button type="button" class="btn btn-outline-secondary" data-move="-1" aria-label="Move @pt.Track?.Title up">↑</button>
                                 <button type="button" class="btn btn-outline-secondary" data-move="1" aria-label="Move @pt.Track?.Title down">↓</button>
@@ -112,7 +114,7 @@ else
     </div>
 }
 
-@if (isOwner)
+@if (canEdit)
 {
     var available = ViewData["AvailableTracks"] as SelectList;
     <hr />

@@ -159,7 +159,9 @@ window.itAnnounceStatus = function (message) {
         if (!form.matches('form[data-nav]') && !playingSearch) return;
         event.preventDefault();
         var method = (form.method || 'get').toUpperCase();
-        var url = new URL(form.action, window.location.href);
+        var submitter = event.submitter;
+        var url = new URL(submitter?.getAttribute('formaction') || form.action, window.location.href);
+        if (url.origin !== window.location.origin) return;
         var options = { method: method };
         if (method === 'GET') {
             new URLSearchParams(new FormData(form)).forEach(function (value, key) { url.searchParams.append(key, value); });

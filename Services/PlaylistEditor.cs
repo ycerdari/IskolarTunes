@@ -29,7 +29,7 @@ public sealed class PlaylistEditor(ApplicationDbContext db, UserSettingsService 
         }
         else
         {
-            var owned = db.Playlists.Where(p => p.Id == change.PlaylistId && p.OwnerId == user);
+            var owned = db.EditableBy(user).Where(p => p.Id == change.PlaylistId);
             if (await owned.ExecuteUpdateAsync(u => u.SetProperty(p => p.Name, p => p.Name), ct) != 1) return null;
             playlist = await owned.SingleAsync(ct);
         }

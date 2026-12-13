@@ -1,0 +1,49 @@
+@model List<PlaylistGuest>
+@{
+    ViewData["Title"] = "Listen together";
+}
+<section class="it-player-page" id="itTogether" data-base="@Url.Content("~/Together/")">
+    <p class="it-flight-label">Your library</p>
+    <h1>Listen together</h1>
+    <p>Only public songs you can access are included. Private sessions and local files stay off the shared player.</p>
+    <section class="it-card mb-3">
+        <h2>Continue on another device</h2>
+        <p>Save the current position and up to 60 songs to your account. Open this page on your other device to continue.</p>
+        <p data-bookmark role="status">Checking for a saved song…</p>
+        <div class="it-tool-row">
+            <button data-sync="save" disabled>Save current queue</button>
+            <button data-sync="continue" disabled>Continue</button>
+            <button data-sync="refresh">Refresh</button>
+            <button data-sync="clear" disabled>Forget saved queue</button>
+        </div>
+    </section>
+    <section class="it-card mb-3">
+        <h2>Listening room</h2>
+        <p>Host your current queue for up to two hours. Anyone with the code and an account can join. The host controls playback. Stay on this page to stay connected.</p>
+        <div class="it-tool-row">
+            <button data-sync="host">Host current queue</button>
+            <label>Room code <input data-code maxlength="32" autocomplete="off" class="form-control" /></label>
+            <button data-sync="join">Join</button>
+            <button data-sync="leave" disabled>Leave</button>
+        </div>
+        <p data-room role="status">No active room.</p>
+        <strong data-room-code></strong>
+    </section>
+    <section class="it-card">
+        <h2>Shared playlists</h2>
+        <p>To invite someone, open one of your playlists and select Manage playlist → Manage access.</p>
+        <p role="status">@TempData["ShareError"]</p>
+        <form asp-controller="Sharing" asp-action="Accept" method="post" class="it-tool-row" data-nav>
+            <label>Single-use invitation <input name="code" autocomplete="off" maxlength="32" required class="form-control" /></label>
+            <button>Accept invitation</button>
+        </form>
+        @foreach (var item in Model)
+        {
+            <form asp-controller="Sharing" asp-action="Revoke" asp-route-id="@item.Id" method="post" class="it-tool-row" data-nav>
+                <a data-nav asp-controller="Playlists" asp-action="Details" asp-route-id="@item.PlaylistId">@item.Playlist.Name</a>
+                <span>@(item.CanEdit ? "Editor" : "Viewer")</span>
+                <button>Leave playlist</button>
+            </form>
+        }
+    </section>
+</section>

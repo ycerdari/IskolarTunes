@@ -92,7 +92,8 @@ public sealed class CollectionService
                             : item.Owner.FullName
                     })
                     .FirstOrDefaultAsync();
-                if (playlist is null || (!playlist.IsPublic && playlist.OwnerId != userId)) return null;
+                if (playlist is null || (!playlist.IsPublic && playlist.OwnerId != userId
+                    && !await PlaylistSharing.Invited(_db, playlist.Id, userId))) return null;
 
                 title = playlist.Name;
                 creator = playlist.Creator;

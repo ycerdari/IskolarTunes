@@ -17,7 +17,7 @@
             <a asp-action="Index" asp-route-id="@saved.Id" data-nav>@saved.Name</a>
         }
     </nav>
-    <form asp-action="Preview" method="post" class="it-card">
+    <form asp-action="Preview" method="post" class="it-card" data-nav>
         <div asp-validation-summary="All" role="alert"></div>
         <input type="hidden" asp-for="Rule.Id" />
         <input type="hidden" asp-for="Rule.Revision" />

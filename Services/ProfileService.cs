@@ -347,7 +347,13 @@ public class ProfileService
             collaborationRequests,
             collaborationApplications,
             sessionAuditions,
-            songStories
+            songStories,
+            mixRules = await _db.SmartMixes.AsNoTracking().Where(m => m.OwnerId == userId).ToListAsync(),
+            resume = await _db.PlaybackBookmarks.AsNoTracking().SingleOrDefaultAsync(b => b.UserId == userId),
+            sharedPlaylists = await _db.PlaylistGuests.Where(g => g.UserId == userId)
+                .Select(g => new { g.PlaylistId, g.CanEdit }).ToListAsync(),
+            lyrics = await _db.Lyrics.Where(l => _db.Tracks.Any(t => t.Id == l.TrackId && t.UploaderId == userId))
+                .Select(l => new { l.TrackId, l.Text, l.InstrumentalId, l.AllowOffline }).ToListAsync()
         };
     }
 }

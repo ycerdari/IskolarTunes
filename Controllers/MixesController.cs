@@ -8,7 +8,7 @@ using System.Security.Claims;
 
 namespace IskolarTunes.Controllers;
 
-[Authorize, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+[Authorize, MusicNavigation, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class MixesController(ApplicationDbContext db, SmartMixService mixes, UserSettingsService settings) : Controller
 {
     private string Listener => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
