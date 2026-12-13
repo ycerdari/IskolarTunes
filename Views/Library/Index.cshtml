@@ -22,12 +22,13 @@
 }
 
 <link rel="stylesheet" href="~/css/library.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/after-class-listener.css" asp-append-version="true" />
 
-<div class="it-library">
-    <header class="it-library-heading">
+<div class="it-library ac-library">
+    <header class="it-library-heading ac-heading">
         <div>
+            <span class="ac-label">Personal collection</span>
             <h1>Your Library</h1>
-            <p>Keep your playlists and folders together.</p>
         </div>
         <div class="dropdown">
             <button type="button" class="it-library-create" data-bs-toggle="dropdown" aria-expanded="false">+ Create</button>
@@ -47,19 +48,24 @@
         <p class="it-library-error" role="alert">@error</p>
     }
 
-    <div class="it-tool-row" aria-label="Listening shortcuts">
+    <nav class="ac-shortcuts" aria-label="Listening shortcuts">
         <button type="button" id="itContinue" hidden>Continue listening</button>
-        <a data-nav asp-controller="Together" asp-action="Index">Listen together</a>
-        <a href="~/device/index.html">On this device</a>
-        <a data-nav asp-controller="Mixes" asp-action="Index">Smart mixes</a>
-        <a data-nav asp-controller="ListeningHistory" asp-action="Index">Listening history</a>
         <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="recent">Recently played</a>
-        <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="most-played">Most played</a>
-        <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="unplayed">Not played yet</a>
-        <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="following">From artists you follow</a>
-        <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="newest">New releases</a>
-        <a data-nav asp-controller="Search" asp-action="History">Search history</a>
-    </div>
+        <a data-nav asp-controller="Mixes" asp-action="Index">Smart mixes</a>
+        <a data-nav asp-controller="Together" asp-action="Index">Listen together</a>
+        <details>
+            <summary>More shortcuts</summary>
+            <div class="it-tool-row">
+                <a href="~/device/index.html">On this device</a>
+                <a data-nav asp-controller="ListeningHistory" asp-action="Index">Listening history</a>
+                <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="most-played">Most played</a>
+                <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="unplayed">Not played yet</a>
+                <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="following">From artists you follow</a>
+                <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="newest">New releases</a>
+                <a data-nav asp-controller="Search" asp-action="History">Search history</a>
+            </div>
+        </details>
+    </nav>
     <section id="itPins" hidden>
         <h2>Pinned on this device</h2>
         <div class="it-tool-row"></div>

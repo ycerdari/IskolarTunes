@@ -16,8 +16,9 @@
 }
 
 <link rel="stylesheet" href="~/css/settings.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/after-class-listener.css" asp-append-version="true" />
 
-<div class="it-stack">
+<div class="it-stack ac-artist">
     <section class="it-hero it-artist-hero" aria-labelledby="artistName">
         <div class="it-artist-avatar" aria-hidden="true">
             @if (Model.HasProfilePhoto)
@@ -30,7 +31,7 @@
             }
         </div>
         <div class="it-hero-copy">
-            <div class="it-kicker">ARTIST</div>
+            <div class="it-kicker">PUP artist</div>
             <h1 id="artistName">@Model.Name</h1>
             <p class="it-hero-sub">@(string.IsNullOrWhiteSpace(Model.College) ? "" : Model.College + " · ")<span data-follower-count>@Model.FollowerCount @Plural(Model.FollowerCount, "follower", "followers")</span></p>
             <dl class="it-stats">
@@ -48,7 +49,7 @@
                     var first = Model.Popular[0];
                     <button class="it-pill" type="button" data-play="@first.Id" data-title="@first.Title"
                             data-artist="@Model.Name" data-genre="@first.Genre" data-college="@first.College"
-                            data-duration="@first.DurationSeconds" data-has-cover="@first.HasCover.ToString().ToLowerInvariant()" data-context-ids="@contextIds">Play</button>
+                            data-duration="@first.DurationSeconds" data-has-cover="@first.HasCover.ToString().ToLowerInvariant()" data-context-ids="@contextIds">Play popular</button>
                 }
                 @if (!Model.IsMe && Model.AllowsFollows)
                 {
@@ -73,6 +74,45 @@
                     </form>
                 }
             </div>
+        </div>
+    </section>
+    <nav class="ac-jump" aria-label="Artist sections">
+        <a href="#artistPopular">Popular</a>
+        @if (p != null && p.HasDetails)
+        {
+            <a href="#artistAbout">About</a>
+        }
+        <a href="#artistAlbums">Albums</a>
+        <a href="#artistGigs">Upcoming gigs</a>
+        <a href="#artistTracks">Tracks</a>
+    </nav>
+    <section aria-labelledby="artistPopular">
+        <h2 class="it-h2" id="artistPopular">Popular</h2>
+        @if (Model.Popular.Count == 0)
+        {
+            <div class="it-empty-note"><strong>No public songs yet</strong>Songs appear here once they are public.</div>
+        }
+        <div class="it-card it-list">
+        @for (var p2 = 0; p2 < Model.Popular.Count; p2++)
+        {
+            var track = Model.Popular[p2];
+            <button type="button" class="it-row" data-play="@track.Id" data-title="@track.Title" data-artist="@Model.Name"
+                    data-college="@track.College" data-duration="@track.DurationSeconds" data-genre="@track.Genre"
+                    data-has-cover="@track.HasCover.ToString().ToLowerInvariant()" data-context-ids="@contextIds">
+                <span class="it-rank">@(p2 + 1)</span>
+                <span class="it-art it-art-sm ac-cover @Grad(track.Id)">
+                    @if (track.HasCover)
+                    {
+                        <img src="@Url.Content("~/media/cover/" + track.Id)" alt="" loading="lazy" />
+                    }
+                </span>
+                <span class="it-row-text"><span class="it-row-title">@track.Title</span></span>
+                @if (showPlays)
+                {
+                    <span class="it-row-meta">@track.PlayCount @Plural(track.PlayCount, "play", "plays")</span>
+                }
+            </button>
+        }
         </div>
     </section>
 
@@ -144,29 +184,6 @@
         </section>
     }
 
-    <section aria-labelledby="artistPopular">
-        <h2 class="it-h2" id="artistPopular">Popular</h2>
-        @if (Model.Popular.Count == 0)
-        {
-            <div class="it-empty-note"><strong>No public songs yet</strong>Songs appear here once they are public.</div>
-        }
-        <div class="it-card it-list">
-        @for (var p2 = 0; p2 < Model.Popular.Count; p2++)
-        {
-            var track = Model.Popular[p2];
-            <button type="button" class="it-row" data-play="@track.Id" data-title="@track.Title" data-artist="@Model.Name"
-                    data-college="@track.College" data-duration="@track.DurationSeconds" data-genre="@track.Genre"
-                    data-has-cover="@track.HasCover.ToString().ToLowerInvariant()" data-context-ids="@contextIds">
-                <span class="it-rank">@(p2 + 1)</span>
-                <span class="it-row-text"><span class="it-row-title">@track.Title</span></span>
-                @if (showPlays)
-                {
-                    <span class="it-row-meta">@track.PlayCount @Plural(track.PlayCount, "play", "plays")</span>
-                }
-            </button>
-        }
-        </div>
-    </section>
     <section aria-labelledby="artistAlbums">
         <h2 class="it-h2" id="artistAlbums">Albums</h2>
         @if (Model.Albums.Count == 0)
@@ -203,7 +220,7 @@
                         + t.LikeCount + " " + Plural(t.LikeCount, "like", "likes");
                     <a class="it-row" asp-controller="Tracks" asp-action="Details" asp-route-id="@t.Id">
                         <span class="it-rank">@((Model.TrackPage - 1) * ArtistViewModel.TracksPerPage + i + 1)</span>
-                        <span class="it-art it-art-sm @Grad(t.Id)">
+                        <span class="it-art it-art-sm ac-cover @Grad(t.Id)">
                             @if (t.HasCover)
                             {
                                 <img src="@Url.Content("~/media/cover/" + t.Id)" alt="" loading="lazy" />
