@@ -22,6 +22,11 @@
         <input type="file" accept=".txt,.lrc" id="itLyricFile" class="form-control mb-2" />
         <label for="itWords">Lyrics · leave blank to remove</label>
         <textarea class="form-control mb-3" id="itWords" name="lyrics" rows="12" maxlength="32000">@Model.Text</textarea>
+        <p>To show a chord, start a timed line with a chord in braces, like <code>[00:12.50] {Am} First line</code>.</p>
+        <label for="InstrumentalId">Optional instrumental · choose a matching public upload of yours with identical timing</label>
+        <select asp-for="InstrumentalId" name="instrumentalId" asp-items="@ViewBag.Backings" class="form-select mb-3">
+            <option value="">Original audio only</option>
+        </select>
         <label class="d-block mb-3">
             <input type="checkbox" name="allowOffline" value="true" checked="@(Model.AllowOffline && (ViewBag.Preview != null || Model.AudioVersion == track.AudioFilePath))" />
             I authorize 24-hour offline saves for this recording where enabled. Revocation takes effect on reconnect or expiry.

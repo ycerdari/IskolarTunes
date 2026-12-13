@@ -298,8 +298,26 @@
     // ===== Loading, crossfade and gapless =====
     function setSrc(a, id) {
         if (a._id === id && a.getAttribute('src')) return;
+        a._backing = null;
         a._id = id;
         a.src = audioUrl + id + (pref('saver') === '1' ? '?saver=true' : '');
+    }
+
+    function switchBacking(id) {
+        const track = state.queue[state.index];
+        if (!track || (id && (!Number.isInteger(id) || id <= 0))) return;
+        const position = checkpoint(), resume = playing;
+        cancelFade();
+        sequence++;
+        lastCurrentTime = null;
+        audio._id = track.id;
+        audio._backing = id;
+        audio.src = audioUrl + (id || track.id);
+        resumeAt = position;
+        audio.playbackRate = speed;
+        if (resume) tryPlay();
+        else audio.load();
+        render();
     }
 
     function leadSeconds() {
@@ -425,6 +443,11 @@
     }
 
     function handleFailure() {
+        if (audio._backing) {
+            switchBacking(null);
+            notice('Instrumental unavailable. Back to the original recording.');
+            return;
+        }
         if (failed || !audio.getAttribute('src')) return;
         cancelFade();
         playing = false;
@@ -1530,6 +1553,8 @@
         playList: playList,
         notice: notice,
         spectrum: spectrum,
+        switchBacking: switchBacking,
+        backing: () => audio._backing,
         usingSaver: () => !!audio.getAttribute('src')?.endsWith('?saver=true'),
         seekBy: seekBy,
         source: () => sourceName,

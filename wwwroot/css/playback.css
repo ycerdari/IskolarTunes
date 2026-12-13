@@ -234,3 +234,7 @@ body.it-is-playing #itArtwork[data-style=vinyl] #itFullCover { animation-play-st
 .it-mix-entry .it-song-actions { flex: 1; }
 .it-mix-entry .it-row { display: block; text-align: left; color: var(--it-tx); }
 .it-mix-entry small { color: var(--it-mu); max-width: 35%; }
+.it-sing .it-lines { max-height: 46vh; }
+.it-listening .it-sing .it-lines button { font-size: clamp(1.35rem, 2.4vw, 2rem); font-weight: 700; }
+.it-count-in { display: block; text-align: center; font-size: 2rem; }
+.it-lines strong { font-family: monospace; text-decoration: underline; }

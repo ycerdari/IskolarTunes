@@ -15,7 +15,9 @@
             <div class="it-tool-row" aria-label="Artwork style">
                 <button type="button" data-art="cover" aria-pressed="true">Cover</button>
                 <button type="button" data-art="vinyl" aria-pressed="false">Vinyl</button>
-                <button type="button" data-art="spectrum" aria-pressed="false">Visualizer</button>
+                <button type="button" data-art="spectrum" aria-pressed="false">Bars</button>
+                <button type="button" data-art="wave" aria-pressed="false">Wave</button>
+                <button type="button" data-art="ring" aria-pressed="false">Ring</button>
             </div>
         </div>
         <section class="it-listen-controls">
@@ -53,12 +55,16 @@
                 <span id="itLevel"></span>
             </div>
             <details id="itLyrics" data-url="@Url.Content("~/playback/lyrics/")">
-                <summary>Lyrics</summary>
+                <summary>Lyrics and karaoke</summary>
                 <div class="it-tool-row" hidden>
+                    <button type="button" data-sing aria-pressed="false">Sing along</button>
+                    <button type="button" data-backing aria-pressed="false" hidden>Instrumental</button>
+                    <label><input data-chords type="checkbox" checked /> Chords</label>
                     <label><input data-follow type="checkbox" checked /> Follow</label>
                     <label><input data-plain type="checkbox" /> Plain text</label>
                     <label>Offset (ms) <input data-offset type="number" step="100" min="-5000" max="5000" value="0" /></label>
                 </div>
+                <strong class="it-count-in" aria-hidden="true"></strong>
                 <div class="it-lines" tabindex="0" aria-label="Song lyrics"></div>
             </details>
             <details>

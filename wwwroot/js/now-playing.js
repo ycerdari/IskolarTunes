@@ -10,7 +10,7 @@
 
     function paint() {
         cancelAnimationFrame(frame);
-        if (!box.open || canvas.hidden) return;
+        if (!box.open || canvas.hidden || document.hidden) return;
         const analyser = player.spectrum();
         if (!analyser) { player.notice('Visualizer unavailable on this device.'); artwork('cover'); return; }
         const bins = new Uint8Array(analyser.frequencyBinCount);
@@ -19,7 +19,23 @@
             analyser.getByteFrequencyData(bins);
             context.clearRect(0, 0, 600, 600);
             const accent = getComputedStyle(box).getPropertyValue('--it-gold').trim();
-            for (let i = 0; i < 48; i++) {
+            if (sleeve.dataset.style === 'wave') {
+                analyser.getByteTimeDomainData(bins);
+                context.beginPath();
+                context.strokeStyle = accent || '#f2b705';
+                context.lineWidth = 5;
+                bins.forEach((value, i) => context.lineTo(i * 600 / (bins.length - 1), 300 + (value - 128) * 2));
+                context.stroke();
+            } else if (sleeve.dataset.style === 'ring') {
+                context.save();
+                context.translate(300, 300);
+                context.fillStyle = accent || '#f2b705';
+                for (let i = 0; i < 64; i++) {
+                    context.rotate(Math.PI / 32);
+                    context.fillRect(-4, 104, 8, 8 + bins[i] * .68);
+                }
+                context.restore();
+            } else for (let i = 0; i < 48; i++) {
                 const h = 6 + bins[i * 2] * 1.9;
                 context.fillStyle = i % 4 === 0 ? '#fff' : accent || '#f2b705';
                 context.fillRect(15 + i * 12, 300 - h / 2, 8, h);
@@ -31,7 +47,7 @@
     }
     function artwork(mode) {
         sleeve.dataset.style = mode;
-        canvas.hidden = mode !== 'spectrum';
+        canvas.hidden = !['spectrum', 'wave', 'ring'].includes(mode);
         cover.hidden = !canvas.hidden;
         box.querySelectorAll('[data-art]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.art === mode)));
         paint();
@@ -103,6 +119,8 @@
     });
     box.addEventListener('close', () => { cancelAnimationFrame(frame); current = null; });
     $('itTrackDetails').addEventListener('click', () => box.close());
+    document.addEventListener('visibilitychange', paint);
+    window.addEventListener('it-prefs', paint);
     window.addEventListener('player:changed', update);
     sleeve.addEventListener('pointerdown', e => { touch = [e.clientX, e.clientY]; });
     sleeve.addEventListener('pointercancel', () => { touch = null; });
