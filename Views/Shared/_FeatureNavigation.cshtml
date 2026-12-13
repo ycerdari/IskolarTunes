@@ -14,7 +14,8 @@
         ("Isko Rewind", "IskoRewind"),
         ("Soundtrack My Semester", "SemesterSoundtrack"),
         ("Isko Sessions", "IskoSessions"),
-        ("Behind the Himig", "BehindTheHimig")
+        ("Behind the Himig", "BehindTheHimig"),
+        ("Smart mixes", "Mixes")
     };
     var actions = FeatureActions.ActionDescriptors.Items.OfType<ControllerActionDescriptor>()
         .Where(a => a.ActionName == "Index" && (!a.RouteValues.TryGetValue("area", out var area) || string.IsNullOrEmpty(area)))

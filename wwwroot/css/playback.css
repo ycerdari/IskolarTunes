@@ -225,3 +225,12 @@ body.it-is-playing #itArtwork[data-style=vinyl] #itFullCover { animation-play-st
 .it-listening .it-lines button { display: block; width: 100%; border: 1px solid transparent; background: none; text-align: left; }
 .it-listening .it-lines [aria-current] { color: var(--it-bg); background: var(--it-tx); }
 #itLyrics input[type=number] { max-width: 6rem; }
+
+.it-player-page { max-width: 960px; margin: 1rem auto; overflow-wrap: anywhere; }
+.it-mix-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.it-mix-rules label { min-width: 0; font-weight: 600; }
+.it-mix-rules :is(input, select) { margin-top: .3rem; }
+.it-mix-entry { display: flex; align-items: center; gap: .5rem; border-bottom: 1px solid var(--it-ln); padding: .5rem 0; }
+.it-mix-entry .it-song-actions { flex: 1; }
+.it-mix-entry .it-row { display: block; text-align: left; color: var(--it-tx); }
+.it-mix-entry small { color: var(--it-mu); max-width: 35%; }

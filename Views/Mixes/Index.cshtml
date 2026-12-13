@@ -1,0 +1,71 @@
+@model IskolarTunes.ViewModels.SmartMixViewModel
+@{
+    ViewData["Title"] = "Smart mixes";
+}
+<section class="it-player-page">
+    <p class="it-flight-label">Made for you</p>
+    <h1>Smart mixes</h1>
+    <p>Save the rules to refresh your mix each time you open it. Save a playlist copy to keep this exact selection.</p>
+    @if (Model.Neutral)
+    {
+        <p role="status">Private session · Suggestions ignore likes, follows and play history. The unplayed filter is paused.</p>
+    }
+    <nav class="it-tool-row" aria-label="Saved mixes">
+        <a asp-action="Index" asp-route-id="0" data-nav>New mix</a>
+        @foreach (var saved in Model.Saved)
+        {
+            <a asp-action="Index" asp-route-id="@saved.Id" data-nav>@saved.Name</a>
+        }
+    </nav>
+    <form asp-action="Preview" method="post" class="it-card">
+        <div asp-validation-summary="All" role="alert"></div>
+        <input type="hidden" asp-for="Rule.Id" />
+        <input type="hidden" asp-for="Rule.Revision" />
+        <div class="it-mix-rules">
+            <label>Name <input class="form-control" asp-for="Rule.Name" placeholder="My commute" /></label>
+            <label>Genre <input class="form-control" asp-for="Rule.Genre" placeholder="Any genre" /></label>
+            <label>Artist <input class="form-control" asp-for="Rule.Artist" placeholder="Any artist" /></label>
+            <label>College <select class="form-select" asp-for="Rule.College">
+                <option value="">All colleges</option>
+                @foreach (var college in Colleges.Choices) { <option>@college</option> }
+            </select></label>
+            <label>Uploaded from <input class="form-control" asp-for="Rule.From" type="date" /></label>
+            <label>Through <input class="form-control" asp-for="Rule.Until" type="date" /></label>
+        </div>
+        <label><input asp-for="Rule.Unplayed" /> Unplayed songs only</label>
+        <div class="it-tool-row">
+            <button>Preview</button>
+            <button asp-action="Save">Save rules</button>
+        </div>
+    </form>
+    @if (Model.Rule.Id > 0)
+    {
+        <form asp-action="Delete" asp-route-id="@Model.Rule.Id" method="post" class="it-tool-row" data-nav>
+            <input type="hidden" name="revision" value="@Model.Rule.Revision" />
+            <button>Delete saved rules</button>
+        </form>
+    }
+    <section data-track-list="@(string.IsNullOrEmpty(Model.Rule.Name) ? "My mix" : Model.Rule.Name)">
+        <div class="it-tool-row">
+            <h2>@Model.Tracks.Count @(Model.Tracks.Count == 1 ? "song" : "songs")</h2>
+            @if (Model.Tracks.Count > 0)
+            {
+                <button data-bulk="play">Play mix</button>
+                <button data-bulk="shuffle">Shuffle</button>
+                <button data-bulk="save">Save playlist copy</button>
+            }
+        </div>
+        @if (Model.Tracks.Count == 0) { <p>No songs found. Try fewer filters.</p> }
+        @foreach (var song in Model.Tracks)
+        {
+            <div class="it-mix-entry">
+                <button type="button" class="it-row" data-play="@song.Id" data-title="@song.Title" data-artist="@song.Artist"
+                        data-genre="@song.Genre" data-college="@song.College" data-duration="@song.Seconds"
+                        data-liked="@song.Liked.ToString().ToLowerInvariant()" data-has-cover="@song.Cover.ToString().ToLowerInvariant()">
+                    <span>▶ &nbsp; <strong>@song.Title</strong> · @song.Artist</span>
+                </button>
+                <small>@song.Reason</small>
+            </div>
+        }
+    </section>
+</section>
