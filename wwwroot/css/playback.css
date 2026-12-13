@@ -16,3 +16,49 @@
     min-height: 44px;
     min-width: 44px;
 }
+
+.it-tool-row, .it-queue-row-tools, .it-song-actions {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+.it-tool-row { flex-wrap: wrap; margin: .75rem 0; }
+.it-tool-row h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.it-song-actions { min-width: 0; }
+.it-song-actions:has(.it-row, .it-library-liked-row) { flex: 1; width: 100%; }
+.it-song-actions > .it-row, .it-song-actions > .it-library-liked-row { flex: 1; min-width: 0; }
+.it-song-tile { position: relative; display: block; }
+.it-song-tile .it-shelf { width: 100%; }
+.it-song-tile .it-song-more { position: absolute; top: .25rem; right: .25rem; }
+.it-tool-row button, .it-tool-row a, .it-song-more, .it-queue-row-tools button {
+    border: 1px solid var(--it-ln);
+    border-radius: var(--it-r-sm);
+    min-height: 44px;
+    min-width: 44px;
+    padding: .4rem .65rem;
+    color: var(--it-tx);
+    background: var(--it-sf);
+    font-weight: 600;
+    font-size: .9rem;
+    text-decoration: none;
+}
+.it-tool-row a { display: inline-flex; align-items: center; }
+.it-tool-row button:disabled, .it-queue-row-tools button:disabled { opacity: .5; }
+.it-tool-row button:hover, .it-song-more:hover, .it-queue-row-tools button:hover { border-color: var(--it-ac); }
+.it-queue-row-tools { gap: 3px; padding-bottom: 8px; flex-wrap: wrap; }
+.it-queue-row-tools small { flex: 1; }
+.it-queue-row-tools input, [data-editor] input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--it-ac); }
+.it-queue-item[draggable=true] { cursor: grab; }
+.it-queue-item[hidden], .it-tool-row[hidden], [data-editor] tr[hidden] { display: none; }
+.it-track-dialog {
+    width: min(440px, 95vw);
+    border: 2px solid var(--it-rule);
+    border-radius: var(--it-r-md);
+    padding: 1.25rem;
+    color: var(--it-tx);
+    background: var(--it-sf);
+}
+.it-track-dialog::backdrop { background: rgb(0 0 0 / 60%); }
+.it-track-dialog label { width: 100%; margin-top: .75rem; font-weight: 600; }
+.it-track-dialog .it-pill { margin-top: 1rem; }
+.it-pages { justify-content: center; }

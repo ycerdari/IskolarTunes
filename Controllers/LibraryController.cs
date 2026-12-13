@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace IskolarTunes.Controllers;
 
-[Authorize]
+[Authorize, MusicNavigation]
 [Route("library")]
 public sealed class LibraryController : Controller
 {

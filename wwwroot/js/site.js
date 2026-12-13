@@ -108,6 +108,14 @@ window.itAnnounceStatus = function (message) {
             }
             if (!response.ok) throw new Error('Page request failed with status ' + response.status);
 
+            if (response.headers.get('content-type')?.includes('application/json')) {
+                var destinationUrl = (await response.json()).data?.location;
+                if (!destinationUrl || new URL(destinationUrl, target).origin !== target.origin || redirectCount >= 3)
+                    throw new Error('Invalid navigation destination.');
+                navigating = false;
+                await navigate(destinationUrl, { method: 'GET' }, addHistory, (redirectCount || 0) + 1);
+                return;
+            }
             var parsed = new DOMParser().parseFromString(await response.text(), 'text/html');
             var nextContent = parsed.getElementById('content');
             var content = document.getElementById('content');
@@ -145,7 +153,9 @@ window.itAnnounceStatus = function (message) {
 
     document.addEventListener('submit', function (event) {
         var form = event.target;
-        if (!(form instanceof HTMLFormElement) || !form.matches('form[data-nav]')) return;
+        if (event.defaultPrevented || !(form instanceof HTMLFormElement)) return;
+        var playingSearch = form.id === 'itSearchForm' && window.itPlayer?.isPlaying();
+        if (!form.matches('form[data-nav]') && !playingSearch) return;
         event.preventDefault();
         var method = (form.method || 'get').toUpperCase();
         var url = new URL(form.action, window.location.href);
@@ -158,7 +168,11 @@ window.itAnnounceStatus = function (message) {
         }
         var historyMode = form.dataset.navReplace === 'true' ? 'replace' : true;
         delete form.dataset.navReplace;
-        navigate(url.href, options, historyMode, 0);
+        // Wait for feature-specific validation and confirmation listeners.
+        queueMicrotask(function () {
+            if (form.dataset.cancelNav === '1') { delete form.dataset.cancelNav; return; }
+            navigate(url.href, options, historyMode, 0);
+        });
     });
 
     window.itNavigate = function (url, options, historyMode) {

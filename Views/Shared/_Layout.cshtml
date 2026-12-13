@@ -198,6 +198,16 @@
                     <div id="itNowPlaying" class="d-flex align-items-center gap-3"></div>
                 </section>
                 <section class="it-player-panel-body" id="itPanelQueue" role="tabpanel" aria-labelledby="itTabQueue" tabindex="0" hidden>
+                    <div class="it-queue-tools">
+                        <input class="form-control" type="search" id="itQueueFilter" aria-label="Find in queue" placeholder="Find in queue" />
+                        <small id="itQueuedTime"></small>
+                        <div class="it-tool-row">
+                            <button type="button" data-queue-op="save">Save to playlist</button>
+                            <button type="button" data-queue-op="remove">Remove selected</button>
+                            <button type="button" data-queue-op="clear">Clear</button>
+                            <button type="button" data-queue-op="undo" disabled>Undo</button>
+                        </div>
+                    </div>
                     <div id="itQueue"></div>
                 </section>
             </div>
@@ -206,6 +216,7 @@
 
     @if (User.Identity?.IsAuthenticated == true)
     {
+        <partial name="_TrackActions" />
         <div id="dedicationDialogs" data-compose-url="@Url.Action("Compose", "Dedications")"></div>
     }
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
@@ -213,6 +224,7 @@
     <script src="~/js/session.js" asp-append-version="true"></script>
     <script src="~/js/likes.js" asp-append-version="true"></script>
     <script src="~/js/player.js" asp-append-version="true"></script>
+    <script src="~/js/track-actions.js" asp-append-version="true"></script>
     <script src="~/js/song-story.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/feature-navigation.js" asp-append-version="true"></script>

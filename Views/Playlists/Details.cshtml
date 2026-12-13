@@ -30,8 +30,8 @@
 @if (isOwner)
 {
     <div class="mb-3">
-        <a class="btn btn-primary btn-sm" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
-        <a class="btn btn-outline-danger btn-sm" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
+        <a data-nav class="btn btn-primary btn-sm" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
+        <a data-nav class="btn btn-outline-danger btn-sm" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
     </div>
 }
 
@@ -41,6 +41,21 @@
 }
 else
 {
+    <div data-track-list="@Model.Name" data-editor="@Model.Id">
+    <div class="it-tool-row">
+        <button type="button" data-bulk="play">Play all</button>
+        <button type="button" data-bulk="append">Queue songs</button>
+        <button type="button" data-bulk="save">Copy to playlist</button>
+        <button type="button" data-bulk="share">Share link</button>
+        <input type="search" placeholder="Find songs" aria-label="Find songs" data-find-song />
+        <select aria-label="Sort songs" data-song-sort>
+            <option value="order">Playlist order</option>
+            <option value="title">Title</option>
+            <option value="artist">Artist</option>
+        </select>
+        @if (isOwner) { <button type="button" data-save-order disabled>Save order</button> }
+    </div>
+    <p>Check songs to play, queue or copy a selection. Leave all unchecked to use the visible list.</p>
     <div class="table-responsive">
         <table class="table align-middle">
             <thead>
@@ -54,10 +69,10 @@ else
                 </tr>
             </thead>
             <tbody>
-                @foreach (var pt in Model.PlaylistTracks)
+                @foreach (var pt in Model.PlaylistTracks.OrderBy(t => t.Position).ThenBy(t => t.TrackId))
                 {
-                    <tr>
-                        <td>@pt.Position</td>
+                    <tr data-song-id="@pt.TrackId">
+                        <td><input type="checkbox" aria-label="Select @pt.Track?.Title" /> @pt.Position</td>
                         <td><a data-nav="true" asp-controller="Tracks" asp-action="Details" asp-route-id="@pt.TrackId">@pt.Track?.Title</a></td>
                         <td>@pt.Track?.Uploader?.ArtistProfile?.StageName</td>
                         <td>
@@ -78,7 +93,9 @@ else
                         <td>
                             @if (isOwner)
                             {
-                                <form asp-action="RemoveTrack" method="post" class="d-inline">
+                                <button type="button" class="btn btn-outline-secondary" data-move="-1" aria-label="Move @pt.Track?.Title up">↑</button>
+                                <button type="button" class="btn btn-outline-secondary" data-move="1" aria-label="Move @pt.Track?.Title down">↓</button>
+                                <form asp-action="RemoveTrack" method="post" data-nav="true" class="d-inline">
                                     <input type="hidden" name="playlistId" value="@Model.Id" />
                                     <input type="hidden" name="trackId" value="@pt.TrackId" />
                                     <button type="submit" class="btn btn-sm btn-outline-secondary">Remove</button>
@@ -89,6 +106,7 @@ else
                 }
             </tbody>
         </table>
+    </div>
     </div>
 }
 
@@ -103,7 +121,7 @@ else
     }
     else
     {
-        <form asp-action="AddTrack" method="post" class="row g-2">
+        <form asp-action="AddTrack" method="post" data-nav="true" class="row g-2">
             <input type="hidden" name="playlistId" value="@Model.Id" />
             <div class="col-sm-8 col-md-6">
                 <select name="trackId" class="form-select" asp-items="available"></select>
@@ -116,5 +134,5 @@ else
 }
 
 <div class="mt-4">
-    <a asp-action="Index">Back to playlists</a>
+    <a data-nav asp-action="Index">Back to playlists</a>
 </div>

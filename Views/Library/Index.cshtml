@@ -150,7 +150,7 @@
                     {
                         <div class="it-library-actions" aria-label="Actions for @item.Name">
                             <a class="it-library-action" data-nav="true" href="@Url.Action("Folder", "Library", new { id = item.Id })">Edit</a>
-                            <form asp-controller="Library" asp-action="DeleteFolder" asp-route-id="@item.Id" method="post" data-library-delete-folder>
+                            <form asp-controller="Library" asp-action="DeleteFolder" asp-route-id="@item.Id" method="post" data-nav="true" data-library-delete-folder>
                                 @Html.AntiForgeryToken()
                                 <button class="it-library-action it-library-action-danger" type="submit">Delete</button>
                             </form>
@@ -160,7 +160,7 @@
                         || item.Kind == LibraryItemKind.ExtendedPlay || item.Kind == LibraryItemKind.Mixtape)
                     {
                         <div class="it-library-actions" aria-label="Actions for @item.Name">
-                            <form asp-controller="Library" asp-action="SaveRelease" asp-route-id="@item.Id" method="post">
+                            <form asp-controller="Library" asp-action="SaveRelease" asp-route-id="@item.Id" method="post" data-nav="true">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="save" value="false" />
                                 <button class="it-library-action it-library-action-danger" type="submit">Remove</button>
@@ -176,7 +176,7 @@
                             }
                             @if (item.IsSavedArtist)
                             {
-                                <form asp-controller="Library" asp-action="SaveArtist" asp-route-id="@item.Id" method="post">
+                                <form asp-controller="Library" asp-action="SaveArtist" asp-route-id="@item.Id" method="post" data-nav="true">
                                     <input type="hidden" name="save" value="false" />
                                     <button class="it-library-action it-library-action-danger" type="submit">Remove saved artist</button>
                                 </form>
@@ -217,7 +217,7 @@
 </div>
 
 <dialog id="newPlaylistDialog" class="it-library-dialog" aria-labelledby="newPlaylistTitle">
-    <form asp-controller="Library" asp-action="CreatePlaylist" method="post" data-library-create>
+    <form asp-controller="Library" asp-action="CreatePlaylist" method="post" data-nav="true" data-library-create>
         @Html.AntiForgeryToken()
         <h2 id="newPlaylistTitle">New playlist</h2>
         <label for="newPlaylistName">Playlist name</label>
@@ -230,7 +230,7 @@
 </dialog>
 
 <dialog id="newFolderDialog" class="it-library-dialog" aria-labelledby="newFolderTitle">
-    <form asp-controller="Library" asp-action="CreateFolder" method="post" data-library-create>
+    <form asp-controller="Library" asp-action="CreateFolder" method="post" data-nav="true" data-library-create>
         @Html.AntiForgeryToken()
         <h2 id="newFolderTitle">New folder</h2>
         <label for="newFolderName">Folder name</label>

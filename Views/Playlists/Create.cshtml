@@ -13,7 +13,7 @@
     </header>
 
     <section class="it-playlist-editor-card" aria-label="Create a playlist">
-        <form asp-action="Create" method="post" class="it-playlist-editor-form">
+        <form asp-action="Create" method="post" data-nav="true" class="it-playlist-editor-form">
             <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 
             <div class="it-playlist-editor-field">
@@ -36,7 +36,7 @@
 
             <div class="it-playlist-editor-actions">
                 <button type="submit" class="it-pill">Create playlist</button>
-                <a class="it-pill it-pill-ghost" asp-controller="Library" asp-action="Index">Cancel</a>
+                <a data-nav class="it-pill it-pill-ghost" asp-controller="Library" asp-action="Index">Cancel</a>
             </div>
         </form>
     </section>

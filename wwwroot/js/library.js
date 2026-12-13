@@ -40,6 +40,7 @@
         if (!(form instanceof HTMLFormElement)) return;
         if (form.matches('[data-library-delete-folder]')
             && !window.confirm('Delete this folder? Playlists inside will remain in your library.')) {
+            form.dataset.cancelNav = "1";
             event.preventDefault();
             return;
         }
@@ -49,6 +50,7 @@
         if (!(input instanceof HTMLInputElement)) return;
         input.value = input.value.trim();
         if (input.value.length === 0) {
+            form.dataset.cancelNav = "1";
             event.preventDefault();
             input.focus();
         }

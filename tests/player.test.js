@@ -580,3 +580,23 @@ test('unavailable tracks skip even under repeat one and a broken queue stops', (
     assert.equal(app.player.isPlaying(), false);
     assert.equal(app.audio.playCalls, 2);
 });
+
+test('Play next, edits, multi-remove and undo leave the active audio alone', () => {
+    const { player, audio } = createPlayer({ queue: tracks });
+    player.togglePlay();
+    audio.currentTime = 22;
+    player.appendTracks([tracks[4]], true);
+    assert.deepEqual(Array.from(player.getState().queue, t => t.id), [1,5,2,3,4]);
+    player.moveTrack(1, 2);
+    player.removeTracks([2, 4]);
+    assert.equal(player.getCurrentTrack().id, 1);
+    assert.equal(audio.currentTime, 22);
+    assert.equal(audio.playCalls, 1);
+    player.undoQueue();
+    assert.deepEqual(Array.from(player.getState().queue, t => t.id), [5,2,1,3,4]);
+    player.removeTracks(tracks.map(t => t.id));
+    assert.equal(player.isPlaying(), false);
+    assert.equal(player.getCurrentTrack(), null);
+    player.undoQueue();
+    assert.equal(player.getCurrentTrack().id, 1);
+});

@@ -25,12 +25,19 @@ public sealed class CollectionsController : Controller
         string? college,
         string? genre,
         string? type,
-        string? user)
+        string? user, int page = 1, bool queue = false)
     {
         var userId = _userManager.GetUserId(User);
         if (userId is null) return Challenge();
 
-        var collection = await _collections.GetAsync(kind, id, college, genre, type, userId, user);
-        return collection is null ? NotFound() : View(collection);
+        var collection = await _collections.GetAsync(kind, id, college, genre, type, userId, user, page);
+        if (collection == null) return NotFound();
+        if (queue) return Json(new { ok = true, message = "", data = new
+        {
+            collection.HasMore,
+            tracks = collection.Tracks.Select(t => new { t.Id, t.Title, artist = t.ArtistName, t.Genre, t.College,
+                duration = t.DurationSeconds, liked = t.LikedByMe, t.HasCover })
+        } });
+        return View(collection);
     }
 }

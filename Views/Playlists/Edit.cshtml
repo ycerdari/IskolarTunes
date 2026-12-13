@@ -13,7 +13,7 @@
     </header>
 
     <section class="it-playlist-editor-card" aria-label="Edit playlist details">
-        <form asp-action="Edit" method="post" class="it-playlist-editor-form">
+        <form asp-action="Edit" method="post" data-nav="true" class="it-playlist-editor-form">
             <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
             <input type="hidden" asp-for="Id" />
 
@@ -38,8 +38,8 @@
 
             <div class="it-playlist-editor-actions">
                 <button type="submit" class="it-pill">Save changes</button>
-                <a class="it-pill it-pill-ghost" asp-action="Details" asp-route-id="@Model.Id">Cancel</a>
-                <a class="it-pill it-pill-ghost" asp-controller="Library" asp-action="Index">Back to Library</a>
+                <a data-nav class="it-pill it-pill-ghost" asp-action="Details" asp-route-id="@Model.Id">Cancel</a>
+                <a data-nav class="it-pill it-pill-ghost" asp-controller="Library" asp-action="Index">Back to Library</a>
             </div>
         </form>
     </section>

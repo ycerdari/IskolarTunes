@@ -865,8 +865,61 @@
         if (focusedIndex !== null) (focusedStop || currentStop).focus({ preventScroll: true });
     }
 
-    function removeTracks(ids, remember) {
+    var undoQueue = null;
+    function rememberQueue() {
+        undoQueue = { queue: state.queue.slice(), index: state.index, seconds: checkpoint(),
+            name: sourceName, normal: normalOrder.slice(), shuffle: state.shuffle };
+        var button = document.querySelector('[data-queue-op="undo"]');
+        if (button) button.disabled = false;
+    }
+
+    function undo() {
+        if (!undoQueue) return;
+        var previous = undoQueue, current = state.queue[state.index];
+        undoQueue = null;
+        state.queue = previous.queue;
+        sourceName = previous.name;
+        state.shuffle = previous.shuffle;
+        normalOrder = previous.normal;
+        var index = state.queue.indexOf(current);
+        if (index < 0) goTo(previous.index, false, previous.seconds);
+        else { state.index = index; preloadNext(); render(); saveState(); }
+        var button = document.querySelector('[data-queue-op="undo"]');
+        if (button) button.disabled = true;
+    }
+
+    function moveTrack(id, target) {
+        var from = state.queue.findIndex(t => t.id === id);
+        if (from < 0 || from === target || target < 0 || target >= state.queue.length) return;
+        rememberQueue();
+        var current = state.queue[state.index];
+        state.queue.splice(target, 0, state.queue.splice(from, 1)[0]);
+        state.index = state.queue.indexOf(current);
+        preloadNext();
+        render();
+        saveState();
+        window.itAnnounceStatus('Moved to position ' + (target + 1));
+    }
+
+    function appendTracks(tracks, next) {
+        var current = state.queue[state.index];
+        var seen = new Set(next ? (current ? [current.id] : []) : state.queue.map(t => t.id));
+        var extra = tracks.filter(t => t && Number.isInteger(t.id) && t.id > 0 && !seen.has(t.id) && seen.add(t.id));
+        if (!extra.length) { notice('Already in the queue.'); return; }
+        if (next && current) {
+            state.queue = state.queue.filter(t => t === current || !seen.has(t.id));
+            state.index = state.queue.indexOf(current);
+            state.queue = state.queue.slice(0, state.index + 1).concat(extra, state.queue.slice(state.index + 1));
+        } else state.queue = state.queue.concat(extra);
+        preloadNext();
+        render();
+        saveState();
+        notice(next ? 'Playing next.' : 'Added to queue.');
+    }
+
+    function removeTracks(ids, remember = true) {
         if (!ids.length) return;
+        if (remember) rememberQueue();
         var removed = new Set(ids), current = state.queue[state.index];
         var resume = playing;
         var nextIndex = state.queue.slice(0, state.index).filter(t => !removed.has(t.id)).length;
@@ -963,7 +1016,8 @@
         if (!host) return;
 
         var focused = document.activeElement;
-        var focusedId = host.contains(focused) && focused.getAttribute('data-queue-track');
+        var focusedId = host.contains(focused) && (focused.getAttribute('data-queue-track') || focused.getAttribute('data-row-id'));
+        var selected = new Set(Array.from(host.querySelectorAll('input:checked'), el => Number(el.value)));
         host.textContent = '';
         if (state.queue.length) {
             var list = make('ol');
@@ -997,17 +1051,69 @@
                 button.appendChild(art);
                 button.appendChild(info);
                 button.addEventListener('click', function () { goTo(i, true); });
+                li.dataset.queueId = String(track.id);
+                li.draggable = true;
+                li.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', String(track.id)));
+                li.addEventListener('dragover', e => e.preventDefault());
+                li.addEventListener('drop', e => { e.preventDefault(); moveTrack(Number(e.dataTransfer.getData('text/plain')), i); });
                 li.appendChild(button);
+                var tools = make('div', 'it-queue-row-tools');
+                var check = make('input');
+                check.type = 'checkbox';
+                check.value = String(track.id);
+                check.checked = selected.has(track.id);
+                check.setAttribute('aria-label', 'Select ' + track.title);
+                tools.appendChild(check);
+                var label = make('small');
+                label.textContent = (i === state.index ? 'Current' : i < state.index ? 'Played' : 'Up next') +
+                    (track.duration ? ' · ' + fmt(track.duration) : '');
+                tools.appendChild(label);
+                function control(text, name, action, disabled) {
+                    var b = make('button');
+                    b.type = 'button';
+                    b.textContent = text;
+                    b.disabled = !!disabled;
+                    b.setAttribute('data-row-id', track.id);
+                    b.setAttribute('aria-label', name + ' ' + track.title);
+                    b.addEventListener('click', action);
+                    tools.appendChild(b);
+                }
+                control('↑', 'Move up', () => moveTrack(track.id, i - 1), i === 0);
+                control('↓', 'Move down', () => moveTrack(track.id, i + 1), i === state.queue.length - 1);
+                control('…', 'Options for', () => window.itTrackOptions?.(track));
+                control('×', 'Remove', () => removeTracks([track.id]));
+                li.appendChild(tools);
                 list.appendChild(li);
             });
             host.appendChild(list);
         }
         renderAvailableTracks(host);
+        filterQueue();
+        var duration = state.queue.slice(state.index).reduce((total, t) => total + (t.duration || 0), 0);
+        setText('itQueuedTime', state.queue.length + (state.queue.length === 1 ? ' song' : ' songs') +
+            ' · ' + fmt(Math.max(0, duration - Math.floor(checkpoint()))) + ' remaining');
         if (focusedId) {
             var replacement = host.querySelector('[data-queue-track="' + focusedId + '"]') || $('itTabQueue');
             if (replacement) replacement.focus({ preventScroll: true });
         }
     }
+
+    function filterQueue() {
+        var term = ($('itQueueFilter')?.value || '').toLowerCase().trim();
+        document.querySelectorAll('#itQueue [data-queue-id]').forEach(row => {
+            row.hidden = !!term && !row.textContent.toLowerCase().includes(term);
+        });
+    }
+    $('itQueueFilter')?.addEventListener('input', filterQueue);
+    document.addEventListener('click', function (e) {
+        var op = e.target.closest?.('[data-queue-op]')?.dataset.queueOp;
+        if (!op) return;
+        var checked = new Set(Array.from(document.querySelectorAll('#itQueue input:checked'), x => Number(x.value)));
+        if (op === 'clear') removeTracks(state.queue.map(t => t.id));
+        if (op === 'undo') undo();
+        if (op === 'remove') removeTracks(Array.from(checked));
+        if (op === 'save') window.itSavePlaylist?.(state.queue.filter(t => !checked.size || checked.has(t.id)));
+    });
 
     function updateNowPlaying() {
         var host = document.getElementById('itNowPlaying');
@@ -1220,6 +1326,7 @@
 
     function prefsChanged() {
         prefCache = null;
+        if (privateSession !== (pref('priv') === '1')) undoQueue = null;
         if (privateSession && pref('priv') !== '1') {
             // A private queue must never become the next public snapshot.
             removeTracks(state.queue.map(t => t.id), false);
@@ -1314,6 +1421,13 @@
             else window.itPlayTrack(id, contextIds, artist);
         },
         addToQueue: addToQueue,
+        appendTracks: appendTracks,
+        moveTrack: moveTrack,
+        removeTracks: removeTracks,
+        undoQueue: undo,
+        trackFromElement: trackFromElement,
+        playList: playList,
+        notice: notice,
         updateFromPage: loadQueueFromPage,
         togglePlay: toggle,
         next: function () { goTo(manualNext(), true); },

@@ -202,6 +202,7 @@ builder.Services.AddScoped<FollowService>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<NotificationInboxService>();
 builder.Services.AddScoped<CollectionService>();
+builder.Services.AddScoped<PlaylistEditor>();
 builder.Services.AddScoped<CatalogueService>();
 builder.Services.AddScoped<ProfileService>();
 builder.Services.AddScoped<ListenerProfileService>();

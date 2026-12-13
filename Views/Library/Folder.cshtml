@@ -32,7 +32,7 @@
         }
         else
         {
-            <form asp-controller="Library" asp-action="AddFolderItem" asp-route-id="@Model.Id" method="post">
+            <form asp-controller="Library" asp-action="AddFolderItem" asp-route-id="@Model.Id" method="post" data-nav="true">
                 @Html.AntiForgeryToken()
                 <label for="folderItemKey">Choose an item</label>
                 <select id="folderItemKey" class="form-select" name="itemKey" required>
@@ -79,7 +79,7 @@
                             <p class="it-library-meta">@item.Kind &middot; @item.Creator</p>
                         </div>
                         <div class="it-library-actions">
-                            <form asp-controller="Library" asp-action="RemoveFolderItem" asp-route-folderId="@Model.Id" asp-route-itemId="@item.Id" method="post">
+                            <form asp-controller="Library" asp-action="RemoveFolderItem" asp-route-folderId="@Model.Id" asp-route-itemId="@item.Id" method="post" data-nav="true">
                                 @Html.AntiForgeryToken()
                                 <button type="submit">Remove</button>
                             </form>

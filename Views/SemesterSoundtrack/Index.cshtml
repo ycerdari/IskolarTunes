@@ -54,7 +54,7 @@
 </section>
 @if (Model.Generated)
 {
-    <section class="ss-panel" aria-labelledby="mixHeading">
+    <section class="ss-panel" data-track-list="@Model.Activity.MixName" aria-labelledby="mixHeading">
         <div class="ss-heading"><div><p class="ss-kicker">YOUR SOUNDTRACK</p><h2 id="mixHeading">@Model.Activity.MixName</h2></div><span class="ss-ticket ss-result-ticket">@mix.Tracks.Count tracks · @Format(mix.TotalSeconds)</span></div>
         <p>Preferred genres: @(string.Join(", ", Model.Activity.Genres)). @(Model.College is { Length: > 0 } ? $"College: {Model.College}." : "All colleges.")</p>
         <div class="ss-budget"><div><strong>@Format(mix.TotalSeconds) / @(Format(Model.Minutes * 60))</strong><span>@Format(Model.Minutes * 60 - mix.TotalSeconds) remaining</span></div><progress value="@mix.TotalSeconds" max="@(Model.Minutes * 60)" aria-label="Selected track duration versus time budget"></progress></div>
@@ -66,6 +66,8 @@
         {
             <p>@mix.MatchingCount activity matches · @(mix.Tracks.Count - mix.MatchingCount) general discovery tracks. The mix may be shorter than your time budget.</p>
             <button type="button" class="ss-primary ss-start" data-play="@(mix.Tracks[0].Id)" data-context-ids="@contextIds" data-title="@(mix.Tracks[0].Title)" data-artist="@(mix.Tracks[0].ArtistName)" data-college="@(mix.Tracks[0].College)" data-duration="@(mix.Tracks[0].DurationSeconds)" data-genre="@(mix.Tracks[0].Genre)" data-has-cover="@(mix.Tracks[0].HasCover ? "true" : "false")" data-liked="@(mix.Tracks[0].LikedByMe ? "1" : "0")" data-likes="@(mix.Tracks[0].LikeCount)">▶ Play soundtrack</button>
+            <button class="ss-primary" type="button" data-bulk="save">Save to playlist</button>
+            <button class="ss-primary" type="button" data-bulk="append">Add to queue</button>
             <ol class="ss-tracks">
             @for (int i = 0; i < mix.Tracks.Count; i++)
             {
@@ -81,4 +83,4 @@
         }
     </section>
 }
-<p class="ss-note">Recommendations use genre tags and stored track lengths, not an analysis of audio or lyrics. Tracks marked explicit, unavailable tracks and tracks of unknown duration are excluded. The generated queue is not saved as a playlist; playback preferences such as repeat and shuffle can change the actual listening time.</p>
+<p class="ss-note">Recommendations use genre tags and stored track lengths, not an analysis of audio or lyrics. Tracks marked explicit, unavailable tracks and tracks of unknown duration are excluded. Save this mix to keep it. Playback preferences such as repeat and shuffle can change the actual listening time.</p>

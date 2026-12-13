@@ -25,8 +25,10 @@ public sealed class CollectionService
         string? genre,
         string? type,
         string userId,
-        string? ofUser = null)
+        string? ofUser = null, int page = 1)
     {
+        if (page is < 1 or > 1000000) return null;
+        var skip = (page - 1) * MaxTracks;
         var selectedCollege = string.IsNullOrWhiteSpace(college) ? string.Empty : college.Trim();
         if (!string.IsNullOrEmpty(selectedCollege) && !Colleges.Filters.Contains(selectedCollege, StringComparer.Ordinal))
             selectedCollege = string.Empty;
@@ -71,7 +73,7 @@ public sealed class CollectionService
                     .OrderByDescending(track => track.Likes
                         .Where(like => like.UserId == likesOf)
                         .Select(like => (DateTime?)like.LikedAt)
-                        .Max()), userId)
+                        .Max()).ThenBy(track => track.Id), userId, skip)
                     .ToListAsync();
                 break;
 
@@ -98,9 +100,9 @@ public sealed class CollectionService
                 canManagePlaylist = playlist.OwnerId == userId;
                 tracks = await ProjectTracks(_db.PlaylistTracks.AsNoTracking()
                     .Where(link => link.PlaylistId == playlist.Id)
-                    .OrderBy(link => link.Position)
+                    .OrderBy(link => link.Position).ThenBy(link => link.TrackId)
                     .Select(link => link.Track!)
-                    .PublicTracks(), userId)
+                    .PublicTracks(allowExplicit), userId, skip)
                     .ToListAsync();
                 break;
 
@@ -132,7 +134,7 @@ public sealed class CollectionService
                 label = ReleaseLabel(release.ReleaseType);
                 tracks = await ProjectTracks(PublicTracks()
                     .Where(track => track.ReleaseId == release.Id)
-                    .OrderBy(track => track.UploadedAt), userId)
+                    .OrderBy(track => track.UploadedAt).ThenBy(track => track.Id), userId, skip)
                     .ToListAsync();
                 break;
 
@@ -156,7 +158,7 @@ public sealed class CollectionService
                 if (selectedReleaseType is { } releaseTypeFilter)
                     title += $" · {ReleaseTypeTitle(releaseTypeFilter)}";
                 label = "COLLECTION";
-                tracks = await ProjectTracks(filteredTracks.OrderByDescending(track => track.FirstPublishedAt ?? track.UploadedAt), userId)
+                tracks = await ProjectTracks(filteredTracks.OrderByDescending(track => track.FirstPublishedAt ?? track.UploadedAt).ThenBy(track => track.Id), userId, skip)
                     .ToListAsync();
                 break;
 
@@ -164,7 +166,7 @@ public sealed class CollectionService
                 title = "New releases";
                 label = "CATALOGUE";
                 tracks = await ProjectTracks(PublicTracks()
-                    .OrderByDescending(track => track.FirstPublishedAt ?? track.UploadedAt), userId)
+                    .OrderByDescending(track => track.FirstPublishedAt ?? track.UploadedAt).ThenBy(track => track.Id), userId, skip)
                     .ToListAsync();
                 break;
 
@@ -173,7 +175,7 @@ public sealed class CollectionService
                 label = "CATALOGUE";
                 tracks = await ProjectTracks(PublicTracks()
                     .OrderByDescending(track => track.PlayCount)
-                    .ThenByDescending(track => track.UploadedAt), userId)
+                    .ThenByDescending(track => track.UploadedAt).ThenBy(track => track.Id), userId, skip)
                     .ToListAsync();
                 break;
 
@@ -184,7 +186,7 @@ public sealed class CollectionService
                 label = "RELEASE TYPE";
                 tracks = await ProjectTracks(PublicTracks()
                     .Where(track => track.Release != null && track.Release.ReleaseType == releaseType)
-                    .OrderByDescending(track => track.FirstPublishedAt ?? track.UploadedAt), userId)
+                    .OrderByDescending(track => track.FirstPublishedAt ?? track.UploadedAt).ThenBy(track => track.Id), userId, skip)
                     .ToListAsync();
                 break;
 
@@ -192,10 +194,10 @@ public sealed class CollectionService
                 title = "Recents";
                 label = "HISTORY";
                 var recentTracks = await _db.RecentPlaysForUser(userId, allowExplicit)
-                    .Take(MaxTracks)
+                    .Skip(skip).Take(MaxTracks + 1)
                     .ToListAsync();
                 var recentIds = recentTracks.Select(item => item.TrackId).ToArray();
-                var recentItems = await ProjectTracks(PublicTracks().Where(track => recentIds.Contains(track.Id)), userId)
+                var recentItems = await ProjectTracks(PublicTracks().Where(track => recentIds.Contains(track.Id)), userId, 0)
                     .ToListAsync();
                 var recentById = recentItems.ToDictionary(track => track.Id);
                 tracks = recentTracks.Where(item => recentById.ContainsKey(item.TrackId))
@@ -207,17 +209,20 @@ public sealed class CollectionService
                 return null;
         }
 
+        var hasMore = tracks.Count > MaxTracks;
         tracks = tracks.Take(MaxTracks).ToList();
         var queueTrackIds = tracks.Select(track => track.Id).ToArray();
         for (var index = 0; index < tracks.Count; index++)
         {
-            tracks[index].Position = index + 1;
+            tracks[index].Position = skip + index + 1;
             tracks[index].QueueTrackIds = queueTrackIds;
         }
 
         var durationMinutes = (int)Math.Round(tracks.Sum(track => (double)track.DurationSeconds) / 60d, MidpointRounding.AwayFromZero);
         return new CollectionViewModel
         {
+            Page = page,
+            HasMore = hasMore,
             Kind = normalizedKind,
             Id = id,
             Label = label,
@@ -248,8 +253,8 @@ public sealed class CollectionService
             : tracks.Where(track => track.Genre == genre
                 || track.TrackGenres.Any(link => link.CustomName == genre || link.Genre.Name == genre));
 
-    private IQueryable<CollectionTrackViewModel> ProjectTracks(IQueryable<Track> tracks, string userId) =>
-        tracks.Take(MaxTracks).Select(track => new CollectionTrackViewModel
+    private IQueryable<CollectionTrackViewModel> ProjectTracks(IQueryable<Track> tracks, string userId, int skip) =>
+        tracks.Skip(skip).Take(MaxTracks + 1).Select(track => new CollectionTrackViewModel
         {
             Id = track.Id,
             Title = track.Title,

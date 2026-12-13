@@ -1,0 +1,17 @@
+@model (int Page, bool HasMore)
+@{
+    string PageUrl(int number)
+    {
+        var args = Context.Request.Query.ToDictionary(p => p.Key, p => (string?)p.Value.ToString(), StringComparer.OrdinalIgnoreCase);
+        args["page"] = number.ToString();
+        return Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(Context.Request.PathBase + Context.Request.Path, args);
+    }
+}
+@if (Model.Page > 1 || Model.HasMore)
+{
+    <nav class="it-tool-row it-pages" aria-label="Result pages">
+        @if (Model.Page > 1) { <a href="@PageUrl(Model.Page - 1)" data-nav>Previous page</a> }
+        <strong>Page @Model.Page</strong>
+        @if (Model.HasMore) { <a href="@PageUrl(Model.Page + 1)" data-nav>Next page</a> }
+    </nav>
+}
