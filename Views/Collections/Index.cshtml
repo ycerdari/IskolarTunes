@@ -31,7 +31,7 @@
             {
                 <button type="button" class="it-collection-play" disabled>Play</button>
             }
-            <button type="button" class="it-collection-shuffle" data-action="shuffle" aria-pressed="false" aria-label="Shuffle" title="Shuffle">
+            <button type="button" class="it-collection-shuffle" data-bulk="shuffle" aria-label="Shuffle and play collection" title="Shuffle and play collection">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg>
                 <span class="visually-hidden">Shuffle</span>
             </button>
@@ -41,6 +41,7 @@
                 <button type="button" class="it-collection-manage" data-bulk="save">Save to playlist</button>
                 <button type="button" class="it-collection-manage" data-bulk="share">Share link</button>
             }
+            <button type="button" class="it-collection-manage" data-pin="@Model.Title" aria-pressed="false">Pin to Library</button>
             @if (Model.CanManagePlaylist && Model.Id is int playlistId)
             {
                 <a class="it-collection-manage" data-nav="true" asp-controller="Playlists" asp-action="Details" asp-route-id="@playlistId">Manage playlist</a>

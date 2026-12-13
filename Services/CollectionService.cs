@@ -162,6 +162,28 @@ public sealed class CollectionService
                     .ToListAsync();
                 break;
 
+            case "unplayed":
+                title = "Not played yet";
+                label = "LIBRARY";
+                tracks = await ProjectTracks(PublicTracks().Where(t => !t.Plays.Any(p => p.UserId == userId))
+                    .OrderByDescending(t => t.FirstPublishedAt ?? t.UploadedAt).ThenBy(t => t.Id), userId, skip).ToListAsync();
+                break;
+
+            case "following":
+                title = "From artists you follow";
+                label = "LIBRARY";
+                tracks = await ProjectTracks(PublicTracks().Where(t => _db.Follows.Any(f => f.UserId == userId
+                        && f.ArtistProfileId == t.Uploader!.ArtistProfile!.Id))
+                    .OrderByDescending(t => t.FirstPublishedAt ?? t.UploadedAt).ThenBy(t => t.Id), userId, skip).ToListAsync();
+                break;
+
+            case "most-played":
+                title = "Your most played";
+                label = "LIBRARY";
+                tracks = await ProjectTracks(PublicTracks().Where(t => t.Plays.Any(p => p.UserId == userId))
+                    .OrderByDescending(t => t.Plays.Count(p => p.UserId == userId)).ThenBy(t => t.Id), userId, skip).ToListAsync();
+                break;
+
             case "newest":
                 title = "New releases";
                 label = "CATALOGUE";

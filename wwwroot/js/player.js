@@ -575,9 +575,10 @@
         playList(queue, index, '');
     }
 
-    function playList(queue, index, name) {
+    function playList(queue, index, name, shuffle) {
         if (!queue.length) return;
         sourceName = name || '';
+        if (shuffle) state.shuffle = true;
         state.queue = queue;
         state.index = index;
         normalOrder = [];
@@ -1523,6 +1524,7 @@
         spectrum: spectrum,
         seekBy: seekBy,
         source: () => sourceName,
+        checkpoint: checkpoint,
         details: () => refreshTracks(state.queue.slice(state.index, state.index + 1)),
         updateFromPage: loadQueueFromPage,
         togglePlay: toggle,

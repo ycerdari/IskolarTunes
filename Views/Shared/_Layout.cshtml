@@ -6,7 +6,7 @@
 }
 @{
     var ctrl = (ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty).ToLowerInvariant();
-    var isLibrary = ctrl == "library" || ctrl == "playlists";
+    var isLibrary = ctrl is "library" or "playlists" or "listeninghistory";
     string Active(string name) => ctrl == name || name == "library" && isLibrary ? " active" : string.Empty;
     string? Current(string name) => ctrl == name || name == "library" && isLibrary ? "page" : null;
 }
@@ -60,7 +60,7 @@
 
                 <div class="it-search-wrap ms-lg-auto">
                     <form id="itSearchForm" class="it-search" role="search" asp-area="" asp-controller="Search" asp-action="Index" method="get">
-                        <input id="itSearchInput" type="search" name="q" aria-label="Search" aria-controls="itSearchHistory" aria-expanded="false" autocomplete="off" placeholder="Search songs, artists, releases" />
+                        <input id="itSearchInput" type="search" maxlength="200" name="q" aria-label="Search" aria-controls="itSearchHistory" aria-expanded="false" autocomplete="off" placeholder="Search songs, artists, releases" />
                         <button class="it-search-submit" type="submit" aria-label="Search">
                             <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16M21 21l-4.3-4.3"></path></svg>
                         </button>
@@ -230,6 +230,7 @@
     <script src="~/js/media-session.js" asp-append-version="true"></script>
     <script src="~/js/now-playing.js" asp-append-version="true"></script>
     <script src="~/js/song-story.js" asp-append-version="true"></script>
+    <script src="~/js/listening.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/feature-navigation.js" asp-append-version="true"></script>
     <script src="~/js/dedications.js" asp-append-version="true"></script>

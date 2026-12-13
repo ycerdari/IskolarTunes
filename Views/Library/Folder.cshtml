@@ -26,6 +26,11 @@
 
     <section class="it-library-folder-add" aria-labelledby="folderAddTitle">
         <h2 id="folderAddTitle">Add to this folder</h2>
+        <form asp-action="Folder" asp-route-id="@Model.Id" method="get" data-nav class="it-tool-row it-history-filter">
+            <input type="search" class="form-control" name="find" value="@Model.Find" maxlength="100"
+                   aria-label="Search available items" placeholder="Track, artist, playlist or release" />
+            <button type="submit">Find items</button>
+        </form>
         @if (Model.Options.Count == 0)
         {
             <p>There are no available tracks, playlists, or releases to add.</p>
@@ -45,10 +50,25 @@
                 <button class="it-library-create" type="submit">Add item</button>
             </form>
         }
+        @if (Model.ChoicePage > 1 || Model.MoreChoices)
+        {
+            <nav aria-label="Available items" class="it-tool-row">
+                @if (Model.ChoicePage > 1)
+                {
+                    <a data-nav asp-action="Folder" asp-route-id="@Model.Id" asp-route-find="@Model.Find"
+                       asp-route-choices="@(Model.ChoicePage - 1)">Previous choices</a>
+                }
+                @if (Model.MoreChoices)
+                {
+                    <a data-nav asp-action="Folder" asp-route-id="@Model.Id" asp-route-find="@Model.Find"
+                       asp-route-choices="@(Model.ChoicePage + 1)">More choices</a>
+                }
+            </nav>
+        }
     </section>
 
     <section class="it-library-folder-contents" aria-labelledby="folderContentsTitle">
-        <h2 id="folderContentsTitle">Folder contents <span>@Model.Items.Count</span></h2>
+        <h2 id="folderContentsTitle">Folder contents</h2>
         @if (Model.Items.Count == 0)
         {
             <p class="it-library-empty">This folder is empty. Add tracks, playlists, or releases above.</p>
@@ -88,5 +108,6 @@
                 }
             </div>
         }
+        <partial name="_MusicPages" model="@((Model.Page, Model.HasMore))" />
     </section>
 </div>

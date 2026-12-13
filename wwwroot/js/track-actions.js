@@ -108,7 +108,7 @@
 
     async function collect(list, version) {
         if (list.dataset.paged !== 'true') return visibleTracks(list);
-        const url = new URL(location.href);
+        const url = new URL(list.dataset.listUrl || location.href, document.baseURI);
         url.searchParams.set('queue', 'true');
         const tracks = new Map();
         for (let page = 1; ; page++) {
@@ -138,6 +138,7 @@
             if (!tracks.length) { player.notice('No matching songs.'); return; }
             if (op === 'append') player.appendTracks(tracks);
             if (op === 'save') open(tracks, false);
+            if (op === 'shuffle') player.playList(tracks, Math.floor(Math.random() * tracks.length), list.dataset.trackList, true);
             if (op === 'play') {
                 const id = trigger.matches('.it-collection-play') ? null : Number(trigger.dataset.play);
                 const index = id ? tracks.findIndex(t => t.id === id) : 0;

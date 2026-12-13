@@ -19,12 +19,13 @@ public sealed class LibraryController : Controller
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(string? filter, string? sort, string? view, string? q)
+    public async Task<IActionResult> Index(string? filter, string? sort, string? view, string? q, int page = 1)
     {
+        if (page is < 1 or > 1000000) return BadRequest();
         var userId = _userManager.GetUserId(User);
         if (userId is null) return Challenge();
 
-        var model = await _library.GetItemsAsync(userId, filter, sort, view, q);
+        var model = await _library.GetItemsAsync(userId, filter, sort, view, q, page);
         return View(model);
     }
 
@@ -59,11 +60,12 @@ public sealed class LibraryController : Controller
     }
 
     [HttpGet("folders/{id:int}")]
-    public async Task<IActionResult> Folder(int id)
+    public async Task<IActionResult> Folder(int id, int page = 1, int choices = 1, string? find = null)
     {
+        if (page is < 1 or > 1000000 || choices is < 1 or > 1000000 || find?.Length > 100) return BadRequest();
         var userId = _userManager.GetUserId(User);
         if (userId is null) return Challenge();
-        var folder = await _library.GetFolderAsync(userId, id);
+        var folder = await _library.GetFolderAsync(userId, id, page, choices, find);
         return folder is null ? NotFound() : View("Folder", folder);
     }
 

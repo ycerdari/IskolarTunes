@@ -5,6 +5,11 @@ public sealed class LibraryFolderViewModel
     public int Id { get; init; }
     public string Name { get; init; } = string.Empty;
     public IReadOnlyList<LibraryFolderEntryViewModel> Items { get; init; } = [];
+    public int Page { get; init; }
+    public bool HasMore { get; init; }
+    public string Find { get; init; } = "";
+    public int ChoicePage { get; init; }
+    public bool MoreChoices { get; init; }
     public IReadOnlyList<LibraryFolderEntryOption> Options { get; init; } = [];
 }
 
