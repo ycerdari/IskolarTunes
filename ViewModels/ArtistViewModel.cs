@@ -12,7 +12,7 @@ public class ArtistTrackViewModel
     public int LikeCount { get; set; }
 }
 
-public sealed record ArtistReleaseViewModel(int Id, string Title);
+public sealed record ArtistReleaseViewModel(int Id, string Title, int Year, int? CoverTrackId);
 
 public class ArtistViewModel
 {

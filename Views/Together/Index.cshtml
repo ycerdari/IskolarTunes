@@ -12,16 +12,11 @@
         <h2>Listening room</h2>
         <p>Host your current queue for up to two hours. Anyone with the code and an account can join. The host controls playback. Stay on this page to stay connected.</p>
         <div class="ac-room-options">
-            <div>
-                <h3>Start a room</h3>
-                <button type="button" data-sync="host">Host current queue</button>
-            </div>
-            <div>
-                <h3><label for="acRoomCode">Join a room</label></h3>
-                <div class="it-tool-row">
-                    <input id="acRoomCode" data-code maxlength="32" placeholder="Room code" aria-label="Room code" autocomplete="off" class="form-control" />
-                    <button type="button" data-sync="join">Join</button>
-                </div>
+            <button type="button" data-sync="host">Host current queue</button>
+            <span>or</span>
+            <div class="it-tool-row">
+                <input id="acRoomCode" data-code maxlength="32" placeholder="Room code" aria-label="Room code" autocomplete="off" class="form-control" />
+                <button type="button" data-sync="join">Join room</button>
             </div>
         </div>
         <div class="ac-room-status it-tool-row">
@@ -45,7 +40,7 @@
         <h2>Shared playlists</h2>
         <p>To invite someone, open one of your playlists and select Manage playlist → Manage access.</p>
         <p role="status">@TempData["ShareError"]</p>
-        <form asp-controller="Sharing" asp-action="Accept" method="post" class="it-tool-row" data-nav>
+        <form asp-controller="Sharing" asp-action="Accept" method="post" class="it-tool-row ac-invite" data-nav>
             <label>Single-use invitation <input name="code" autocomplete="off" maxlength="32" required class="form-control" /></label>
             <button>Accept invitation</button>
         </form>

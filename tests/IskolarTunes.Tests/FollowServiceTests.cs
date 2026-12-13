@@ -109,6 +109,32 @@ public sealed class FollowServiceTests
         Assert.Equal(61, Assert.Single(last.Tracks).Id);
     }
 
+    [Fact]
+    public async Task ArtistAlbumArtComesOnlyFromVisibleTracksEvenWhenADraftHasTheFirstCover()
+    {
+        await using var db = await OpenAsync();
+        db.Releases.Add(new Release { Id = 9, OwnerId = "artist", Title = "After class", Year = 2026 });
+        db.Tracks.AddRange(
+            new Track { Id = 1, ReleaseId = 9, UploaderId = "artist", Title = "Draft", Visibility = TrackVisibility.Draft, CoverImagePath = "draft.jpg" },
+            new Track { Id = 2, ReleaseId = 9, UploaderId = "artist", Title = "No art" },
+            new Track { Id = 3, ReleaseId = 9, UploaderId = "artist", Title = "Public", CoverImagePath = "visible.jpg" });
+        await db.SaveChangesAsync();
+        var controller = new ArtistsController(db, new FollowService(db, new NotificationService(db)), new ProfileService(db, null!), null!, null!, null!, new UserSettingsService(db))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+
+        var result = Assert.IsType<ViewResult>(await controller.Details("artist"));
+        var album = Assert.Single(Assert.IsType<ArtistViewModel>(result.Model).Albums);
+        Assert.Equal(2026, album.Year);
+        Assert.Equal(3, album.CoverTrackId);
+
+        (await db.Tracks.SingleAsync(track => track.Id == 3)).CoverImagePath = null;
+        await db.SaveChangesAsync();
+        result = Assert.IsType<ViewResult>(await controller.Details("artist"));
+        Assert.Null(Assert.Single(Assert.IsType<ArtistViewModel>(result.Model).Albums).CoverTrackId);
+    }
+
     private static async Task<ApplicationDbContext> OpenAsync()
     {
         var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()

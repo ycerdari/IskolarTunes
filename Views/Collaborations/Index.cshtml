@@ -72,8 +72,13 @@
                     <option value="@genre" selected="@(Model.Genre == genre)">@genre</option>
                 }
             </select></label>
-            <button type="submit" class="it-collab-secondary">Filter projects</button>
-            <a asp-action="Index" data-nav="true">Clear filters</a>
+            <div class="ac-board-actions">
+                <button type="submit" class="it-collab-secondary">Filter projects</button>
+                @if (!string.IsNullOrEmpty(Model.Role) || !string.IsNullOrEmpty(Model.Genre))
+                {
+                    <a asp-action="Index" data-nav="true">Clear filters</a>
+                }
+            </div>
         </form>
         @if (Model.Board.Count == 0)
         {
