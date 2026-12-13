@@ -48,6 +48,15 @@
                 <input type="range" id="itFullVolume" aria-label="Player volume" min="0" max="1" step=".01" value="1" />
                 <span id="itLevel"></span>
             </div>
+            <details id="itLyrics" data-url="@Url.Content("~/playback/lyrics/")">
+                <summary>Lyrics</summary>
+                <div class="it-tool-row" hidden>
+                    <label><input data-follow type="checkbox" checked /> Follow</label>
+                    <label><input data-plain type="checkbox" /> Plain text</label>
+                    <label>Offset (ms) <input data-offset type="number" step="100" min="-5000" max="5000" value="0" /></label>
+                </div>
+                <div class="it-lines" tabindex="0" aria-label="Song lyrics"></div>
+            </details>
             <details>
                 <summary>Speed, loop and sleep timer</summary>
                 <div class="it-tool-row">

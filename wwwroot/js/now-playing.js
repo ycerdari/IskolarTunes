@@ -55,7 +55,7 @@
             if (window.itCheckSessionExpired(res) || !res.ok) return;
             const { data } = await res.json();
             if (current !== id) return;
-            technical = [data.bitrate && data.bitrate + ' kbps', data.sampleRate && data.sampleRate / 1000 + ' kHz']
+            technical = data.saver && player.usingSaver() ? 'Data saver · MP3 · 96 kbps' : [data.bitrate && data.bitrate + ' kbps', data.sampleRate && data.sampleRate / 1000 + ' kHz']
                 .filter(Boolean).join(' · ');
             update();
         } catch (_) { /* Technical details are optional during playback. */ }

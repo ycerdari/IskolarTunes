@@ -15,6 +15,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<IskoSession> IskoSessions => Set<IskoSession>();
     public DbSet<SessionAudition> SessionAuditions => Set<SessionAudition>();
 
+    public DbSet<TrackLyrics> Lyrics => Set<TrackLyrics>();
     public DbSet<Track> Tracks => Set<Track>();
     public DbSet<CampusPulseVote> CampusPulseVotes => Set<CampusPulseVote>();
     public DbSet<SongStoryChapter> SongStoryChapters => Set<SongStoryChapter>();
@@ -46,6 +47,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.Entity<TrackLyrics>().HasOne<Track>().WithOne().HasForeignKey<TrackLyrics>(l => l.TrackId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         builder.Entity<CollaborationRequest>(entity =>
         {

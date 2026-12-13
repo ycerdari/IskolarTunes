@@ -680,6 +680,8 @@ public class StudioController : Controller
         try
         {
             System.IO.File.Delete(fullPath);
+            if (folder == "audio")
+                System.IO.File.Delete(Path.Combine(_env.ContentRootPath, "PrivateUploads", "variants", AudioVariants.Name(safeName)));
         }
         catch (IOException exception)
         {

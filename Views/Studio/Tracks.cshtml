@@ -57,6 +57,10 @@ else
                     <audio class="it-studio-saved-audio" controls preload="none" src="@Url.Action("Audio", "Media", new { id = track.Id })" aria-label="Play uploaded audio for @track.Title"></audio>
                     <span class="it-studio-visibility">@track.Visibility</span>
                     <div>
+                    @if (ViewBag.DraftOnly != true)
+                    {
+                        <a class="it-studio-text-link me-3" asp-controller="Lyrics" asp-action="Edit" asp-route-id="@track.Id">Lyrics</a>
+                    }
                     <a class="it-studio-text-link" asp-controller="Studio" asp-action="CampusStory" asp-route-id="@track.Id">@(track.CampusLandmarkCode == null ? "Add campus story" : "Edit campus story")</a>
                     </div>
                 </div>

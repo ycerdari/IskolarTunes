@@ -192,7 +192,9 @@
             if (!fx) return;
         }
 
-        var p = EQ_PRESETS[eq] || EQ_PRESETS[0];
+        const band = key => Math.min(12, Math.max(-12, Number(pref(key)) || 0));
+        var p = eq === 4 ? { low: band('eqLow'), mid: band('eqMid'), high: band('eqHigh'), freq: 1000 }
+            : EQ_PRESETS[eq] || EQ_PRESETS[0];
         fx.low.gain.value = p.low;
         fx.mid.gain.value = p.mid;
         fx.mid.frequency.value = p.freq;
@@ -297,7 +299,7 @@
     function setSrc(a, id) {
         if (a._id === id && a.getAttribute('src')) return;
         a._id = id;
-        a.src = audioUrl + id;
+        a.src = audioUrl + id + (pref('saver') === '1' ? '?saver=true' : '');
     }
 
     function leadSeconds() {
@@ -1528,6 +1530,7 @@
         playList: playList,
         notice: notice,
         spectrum: spectrum,
+        usingSaver: () => !!audio.getAttribute('src')?.endsWith('?saver=true'),
         seekBy: seekBy,
         source: () => sourceName,
         checkpoint: checkpoint,

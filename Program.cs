@@ -211,6 +211,7 @@ builder.Services.AddScoped<ArtistSettingsService>();
 builder.Services.AddScoped<DedicationService>();
 builder.Services.AddScoped<TrackMetadataService>();
 builder.Services.AddScoped<TrackUploadService>();
+builder.Services.AddHostedService<AudioVariants>();
 builder.Services.AddScoped<ArtistAccountService>();
 builder.Services.AddScoped<AdminManagementService>();
 builder.Services.AddScoped<AdminContentService>();

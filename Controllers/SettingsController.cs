@@ -18,7 +18,7 @@ public class SettingsController : Controller
     private static readonly string[] ClientKeys =
     {
         "theme", "txt", "dens", "rmot", "hic", "focus", "spin", "lang",
-                "autoplay", "rep", "xfade", "gapless", "norm", "eq", "mono", "showpnl", "keyson", "announce", "priv"
+                "autoplay", "rep", "xfade", "gapless", "norm", "eq", "eqLow", "eqMid", "eqHigh", "saver", "mono", "showpnl", "keyson", "announce", "priv"
     };
 
     private readonly UserSettingsService _settings;

@@ -13,7 +13,7 @@
     var toastEl = document.getElementById('stToast');
     var toastTimer = null;
     var CLIENT = ['txt', 'dens', 'rmot', 'hic', 'focus', 'spin', 'lang', 'priv',
-        'autoplay', 'rep', 'xfade', 'gapless', 'norm', 'eq', 'mono', 'showpnl', 'keyson', 'announce'];
+        'autoplay', 'rep', 'xfade', 'gapless', 'norm', 'eq', 'eqLow', 'eqMid', 'eqHigh', 'saver', 'mono', 'showpnl', 'keyson', 'announce'];
 
     // ---- Toast and requests ----
     function toast(message, isError) {
@@ -130,6 +130,14 @@
         var key = r.getAttribute('data-key');
         if (window.itPrefs && CLIENT.indexOf(key) !== -1) window.itPrefs.set(key, r.value);
         save(key, r.value);
+    });
+
+    document.getElementById('itResetEq')?.addEventListener('click', () => {
+        shell.querySelectorAll('.st-range[data-key^="eq"]').forEach(slider => {
+            slider.value = '0';
+            slider.dispatchEvent(new Event('input', { bubbles: true }));
+            slider.dispatchEvent(new Event('change', { bubbles: true }));
+        });
     });
 
     // Ask before dangerous actions (forms marked with data-confirm)

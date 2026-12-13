@@ -48,7 +48,11 @@ public static class SettingsCatalog
         C("rep", 2, "Default repeat", "What happens when the queue ends", new[] { "Off", "All", "One" }, 0),
 
         // 3 Audio quality
-        C("eq", 3, "Equalizer", "Preset sound profile", new[] { "Flat", "Bass boost", "Vocal", "Acoustic" }, 0),
+        C("eq", 3, "Equalizer", "Preset sound profile", new[] { "Flat", "Bass boost", "Vocal", "Acoustic", "Custom" }, 0),
+        S("eqLow", 3, "Bass", "Custom EQ · 150 Hz", -12, 12, " dB", 0),
+        S("eqMid", 3, "Midrange", "Custom EQ · 1 kHz", -12, 12, " dB", 0),
+        S("eqHigh", 3, "Treble", "Custom EQ · 6 kHz", -12, 12, " dB", 0),
+        T("saver", 3, "Data saver", "Prefer a 96 kbps copy when available, starting with the next song", false),
         T("mono", 3, "Mono audio", "Play the same sound in both ears", false),
 
         // 4 Display

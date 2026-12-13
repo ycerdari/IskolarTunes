@@ -219,3 +219,9 @@ body.it-is-playing #itArtwork[data-style=vinyl] #itFullCover { animation-play-st
     .it-history-entry { display: block; }
     .it-history-entry .it-tool-row { margin: 0 0 .5rem; justify-content: space-between; }
 }
+
+.it-lines { position: relative; max-height: 34vh; overflow: auto; overflow-wrap: anywhere; padding: .5rem 0; }
+.it-lines p { margin: 0 0 .5rem; }
+.it-listening .it-lines button { display: block; width: 100%; border: 1px solid transparent; background: none; text-align: left; }
+.it-listening .it-lines [aria-current] { color: var(--it-bg); background: var(--it-tx); }
+#itLyrics input[type=number] { max-width: 6rem; }

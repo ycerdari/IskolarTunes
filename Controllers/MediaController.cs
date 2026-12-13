@@ -22,7 +22,7 @@ public class MediaController : Controller
     }
 
     [HttpGet("media/audio/{id:int}")]
-    public async Task<IActionResult> Audio(int id)
+    public async Task<IActionResult> Audio(int id, bool saver = false)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var isAdmin = User.IsInRole(RoleNames.Admin);
@@ -34,6 +34,8 @@ public class MediaController : Controller
                     && t.Uploader!.ArtistProfile != null
                     && t.Uploader.ArtistProfile.Status == ArtistStatus.Approved)))
             .Select(t => t.AudioFilePath).FirstOrDefaultAsync();
+        if (saver && fileName != null && AudioVariants.Available(_env, fileName))
+            return ServeFile(AudioVariants.Name(fileName), "variants");
         return ServeFile(fileName, "audio");
     }
 
@@ -51,7 +53,7 @@ public class MediaController : Controller
             using var tags = TagLib.File.Create(path);
             return Json(new { ok = true, message = "", data = new
             {
-                bitrate = tags.Properties.AudioBitrate, sampleRate = tags.Properties.AudioSampleRate
+                saver = AudioVariants.Available(_env, file), bitrate = tags.Properties.AudioBitrate, sampleRate = tags.Properties.AudioSampleRate
             } });
         }
         catch (Exception ex) when (ex is IOException or TagLib.CorruptFileException or TagLib.UnsupportedFormatException)

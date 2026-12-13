@@ -1,0 +1,39 @@
+@model TrackLyrics
+@using IskolarTunes.Services
+@{
+    Layout = "_StudioLayout";
+    ViewData["Title"] = "Lyrics";
+    Track track = ViewBag.Track;
+}
+<section class="it-card mx-auto" style="max-width: 48rem">
+    <a asp-controller="Studio" asp-action="Tracks">← Studio tracks</a>
+    <h1 class="mt-3">Lyrics for @track.Title</h1>
+    <p>Paste plain text or import a UTF-8 file. For timed lines, use <code>[00:12.50] First line</code>. Publish only words you have permission to share.</p>
+    <audio class="w-100" controls preload="metadata" src="@Url.Action("Audio", "Media", new { id = track.Id })"></audio>
+    @if (Model.Revision != Guid.Empty && Model.AudioVersion != track.AudioFilePath)
+    {
+        <p role="alert">The audio changed. Check the timing and save again to publish this sheet.</p>
+    }
+    <p role="status">@TempData["LyricsSaved"]</p>
+    <form asp-action="Edit" asp-route-id="@track.Id" method="post">
+        <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+        <input type="hidden" name="revision" value="@Model.Revision" />
+        <label for="itLyricFile">Import .txt or .lrc</label>
+        <input type="file" accept=".txt,.lrc" id="itLyricFile" class="form-control mb-2" />
+        <label for="itWords">Lyrics · leave blank to remove</label>
+        <textarea class="form-control mb-3" id="itWords" name="lyrics" rows="12" maxlength="32000">@Model.Text</textarea>
+        <button class="it-pill it-pill-ghost" name="preview" value="true">Preview</button>
+        <button class="it-pill" name="preview" value="false">Save lyrics</button>
+    </form>
+    @if (ViewBag.Preview is IReadOnlyList<LyricLine> lines)
+    {
+        <h2 class="mt-3">Preview</h2>
+        @foreach (var line in lines)
+        {
+            <div>@if (line.Milliseconds is int ms) { <button type="button" data-ms="@ms">@(ms / 1000.0)s</button> } @line.Text</div>
+        }
+    }
+</section>
+@section Scripts {
+    <script src="~/js/lyric-editor.js" asp-append-version="true"></script>
+}
