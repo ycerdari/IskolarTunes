@@ -208,7 +208,7 @@ public class ArtistSettingsController : Controller
         var extension = Path.GetExtension(photo.FileName).ToLowerInvariant();
         if (extension == ".jpeg") extension = ".jpg";
         var fileName = Guid.NewGuid().ToString("N") + extension;
-        var folder = Path.Combine(_environment.ContentRootPath, "PrivateUploads", "profile-photos");
+        var folder = Path.Combine(PrivateMediaStorage.Root(_environment), "profile-photos");
         Directory.CreateDirectory(folder);
         var path = Path.Combine(folder, fileName);
         try
@@ -234,7 +234,7 @@ public class ArtistSettingsController : Controller
         var safeName = Path.GetFileName(fileName);
         if (string.IsNullOrWhiteSpace(safeName)) return;
 
-        var path = Path.Combine(_environment.ContentRootPath, "PrivateUploads", folder, safeName);
+        var path = Path.Combine(PrivateMediaStorage.Root(_environment), folder, safeName);
         try
         {
             System.IO.File.Delete(path);
