@@ -1,0 +1,30 @@
+@using IskolarTunes.ViewModels
+@model (HomeTrackViewModel Track, string Activity)
+@{
+    var t = Model.Track;
+    var showCollege = Model.Activity.Length == 0 && !string.IsNullOrWhiteSpace(t.College);
+}
+<button type="button" class="it-shelf" data-play="@t.Id" data-title="@t.Title" data-artist="@t.ArtistName"
+        data-college="@t.College" data-duration="@t.DurationSeconds" data-genre="@t.Genre" data-has-cover="@(t.HasCover ? "true" : "false")">
+    <span class="it-art it-art-sq it-g@(t.Id % 5)">
+        @if (t.HasCover)
+        {
+            <img src="@Url.Content("~/media/cover/" + t.Id)" width="320" height="320" alt="" loading="lazy" />
+        }
+    </span>
+    <span class="ac-credit">
+        <span class="visually-hidden" data-cut-action>Play</span>
+        <span class="it-shelf-title">@t.Title</span>
+        <span class="it-shelf-sub">@t.ArtistName@(showCollege ? " · " + t.College : "")</span>
+        @if (Model.Activity.Length > 0)
+        {
+            <span class="ac-play-count">@Model.Activity</span>
+        }
+    </span>
+    <span class="ac-cue" aria-hidden="true">
+        <svg class="it-icon it-fill" viewBox="0 0 24 24">
+            <path class="ac-start" d="M6 4l14 8-14 8z"></path>
+            <path class="ac-pause" d="M5 4h5v16H5zM14 4h5v16h-5z"></path>
+        </svg>
+    </span>
+</button>
