@@ -13,7 +13,10 @@
         <h1>My tracks</h1>
         <p>@Model.Count.ToString("N0") tracks</p>
     </div>
-    <a class="it-pill" asp-controller="Studio" asp-action="Create">Upload a track</a>
+    @if (Model.Count > 0)
+    {
+        <a class="it-pill" asp-controller="Studio" asp-action="Create">Upload a track</a>
+    }
 </header>
 
 @if (TempData["Success"] is string success)
@@ -25,7 +28,6 @@
     <div class="alert alert-success it-upload-success" role="status">
         <span>@uploadSuccess</span>
         <a asp-controller="Tracks" asp-action="Index">View new releases</a>
-        <a asp-controller="Studio" asp-action="Create">Upload another</a>
     </div>
 }
 
@@ -61,16 +63,19 @@ else
                     <p class="it-studio-audio-details">@(track.OriginalFileName ?? "Audio file") | @track.FileFormat | @durationTexts[track.Id]</p>
                     <audio class="it-studio-saved-audio" controls preload="none" src="@Url.Action("Audio", "Media", new { id = track.Id })" aria-label="Play uploaded audio for @track.Title"></audio>
                     <span class="it-studio-visibility">@track.Visibility</span>
-                    <div>
-                    @if (ViewBag.DraftOnly != true)
-                    {
-                        <a class="it-studio-text-link me-3" asp-controller="Lyrics" asp-action="Edit" asp-route-id="@track.Id">Lyrics</a>
-                    }
-                    <a class="it-studio-text-link" asp-controller="Studio" asp-action="CampusStory" asp-route-id="@track.Id">@(track.CampusLandmarkCode == null ? "Add campus story" : "Edit campus story")</a>
-                    </div>
                 </div>
                 <p class="it-studio-track-plays"><strong>@track.PlayCount.ToString("N0")</strong> plays</p>
                 <div class="it-studio-track-actions">
+                    <a class="it-studio-text-link" asp-controller="Studio" asp-action="Edit" asp-route-id="@track.Id">Edit</a>
+                    @if (!pending)
+                    {
+                        <a class="it-studio-text-link" asp-controller="Lyrics" asp-action="Edit" asp-route-id="@track.Id">Lyrics</a>
+                    }
+                    <a class="it-studio-text-link" asp-controller="Studio" asp-action="CampusStory" asp-route-id="@track.Id">@(track.CampusLandmarkCode == null ? "Add campus story" : "Edit campus story")</a>
+                    @if (!pending)
+                    {
+                        <a class="it-studio-text-link" asp-controller="BehindTheHimig" asp-action="Manage" asp-route-id="@track.Id">Manage song stories</a>
+                    }
                     <form asp-controller="Studio" asp-action="ToggleVisibility" method="post">
                         <input type="hidden" name="id" value="@track.Id" />
                         @if (track.Visibility == TrackVisibility.Public)
@@ -82,11 +87,6 @@ else
                             <button class="it-pill it-pill-ghost" type="submit" disabled="@pending">Publish</button>
                         }
                     </form>
-                    <a class="it-studio-text-link" asp-controller="Studio" asp-action="Edit" asp-route-id="@track.Id">Edit</a>
-                    @if (!pending)
-                    {
-                        <a class="it-studio-text-link" asp-controller="BehindTheHimig" asp-action="Manage" asp-route-id="@track.Id">Manage song stories</a>
-                    }
                     <form asp-controller="Studio" asp-action="Delete" method="post" data-delete-confirm="Deleting “@track.Title” cannot be undone.">
                         <input type="hidden" name="id" value="@track.Id" />
                         <button class="it-studio-delete" type="submit" aria-label="Delete @track.Title">Delete</button>

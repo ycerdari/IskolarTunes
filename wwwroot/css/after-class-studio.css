@@ -85,8 +85,9 @@ body .ac-stage-hero .it-pill-ghost { background: #210e149c; color: #fff6ef; bord
 .it-upload-form .it-upload-dropzone-title { font: 600 clamp(1.1rem,2vw,1.55rem)/1.35 var(--it-font-body); letter-spacing: -.035em; text-transform: none; }
 .it-upload-form .it-upload-dropzone-button { background: var(--ac-brass); color: var(--ac-ink); border: none; border-radius: 32px; box-shadow: var(--ac-bevel); }
 .it-studio-main :is(.form-select,.form-control,.it-upload-field input:not([type=checkbox]),.it-upload-field select,.it-upload-field textarea) {
-    min-width: 0; max-width: 100%; border-radius: 12px; border: var(--studio-edge); background-color: var(--it-bg); color: var(--it-tx);
+    min-width: 0; max-width: 100%; border-radius: 12px; border: 1px solid var(--ac-field-edge); background-color: var(--it-bg); color: var(--it-tx);
 }
+.it-studio-main .it-upload-field :is(.input-validation-error,[aria-invalid=true]) { border-color: var(--ac-danger); }
 .it-studio-main .it-upload-chip:has(input:checked) { background: var(--ac-brass); color: var(--ac-ink); border-color: #e7b550; }
 .it-studio-main .it-upload-actions { flex-wrap: wrap; gap: 8px; }
 .ac-find,.it-studio-main .it-studio-search { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
@@ -127,4 +128,45 @@ body .ac-stage-hero .it-pill-ghost { background: #210e149c; color: #fff6ef; bord
 @media(max-width: 420px) {
     .it-studio-sidebar .it-studio-brand strong { font-size: 1.15rem; }
     .it-studio-sidebar .it-studio-nav { grid-template-columns: 1fr; }
+}
+
+/* Keep the recording, its public status and the matching tools together. */
+.it-studio-main .ac-find { flex-wrap: wrap; }
+.it-studio-main .ac-find input { flex: 1 1 14rem; border-color: var(--ac-field-edge); }
+.it-studio-main .it-studio-track-list { grid-template-columns: minmax(0, 1fr); }
+.it-studio-main .it-studio-track-row:not([hidden]) {
+    display: grid;
+    grid-template-columns: 76px minmax(0,1fr) auto;
+    grid-template-areas: "cover info plays" ". tools tools";
+    gap: 10px 16px;
+    align-items: start;
+    overflow-wrap: anywhere;
+}
+.it-studio-main .it-studio-track-cover { grid-area: cover; }
+.it-studio-main .it-studio-track-info { grid-area: info; }
+.it-studio-main .it-studio-track-plays { grid-area: plays; }
+.it-studio-main .it-studio-track-actions {
+    grid-area: tools;
+    max-width: none;
+    padding: 0;
+    justify-content: flex-start;
+}
+.it-studio-main .it-studio-track-actions .it-studio-text-link {
+    padding: 6px;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    color: var(--it-ac);
+    white-space: normal;
+    text-align: left;
+}
+.it-studio-main .it-studio-track-actions .it-studio-text-link:hover { text-decoration: underline; }
+.it-studio-main .it-studio-track-actions form { max-width: 100%; }
+@media (max-width: 700px) {
+    .it-studio-main .it-studio-track-row:not([hidden]) {
+        grid-template-columns: 52px minmax(0,1fr);
+        grid-template-areas: "cover info" "plays info" "tools tools";
+        gap: 8px;
+    }
+    .it-studio-main .it-studio-track-cover { width: 52px; height: 52px; }
 }

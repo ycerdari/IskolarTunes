@@ -26,8 +26,16 @@
             {
                 <div class="it-kicker">Artista ng Bayan</div>
                 <h1 id="heroTitle" class="@(spot.Title.Length > 22 ? "ac-long" : "")">@spot.Title</h1>
-                <p class="it-hero-sub">
-                    <a class="it-link-inline" data-nav="true" asp-controller="Artists" asp-action="Details" asp-route-id="@spot.ArtistId">@spot.ArtistName</a>@(string.IsNullOrEmpty(spotSub) ? "" : " · " + spotSub)
+                <p class="it-hero-sub ac-byline">
+                    <a class="it-link-inline" data-nav="true" asp-controller="Artists" asp-action="Details" asp-route-id="@spot.ArtistId">@spot.ArtistName</a>
+                    @if (!string.IsNullOrEmpty(spotSub))
+                    {
+                        <span>@spotSub</span>
+                    }
+                    @if (spot.DurationSeconds > 0)
+                    {
+                        <span>@(spot.DurationSeconds / 60):@((spot.DurationSeconds % 60).ToString("00"))</span>
+                    }
                 </p>
                 <div class="it-hero-actions">
                     <button type="button" class="it-pill" data-play="@spot.Id" data-title="@spot.Title" data-artist="@spot.ArtistName" data-college="@spot.College" data-duration="@spot.DurationSeconds" data-genre="@spot.Genre" data-has-cover="@(spot.HasCover ? "true" : "false")">

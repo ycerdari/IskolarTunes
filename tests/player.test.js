@@ -783,3 +783,97 @@ test('a solo track gets a destination and survives a partial page refresh', () =
     app.audio.dispatch('durationchange');
     assert.equal(inner.children[0].children[0].style.width, '0%');
 });
+
+// Exercise the same delegated controls used by the persistent player.
+function queueControls() {
+    const app = createPlayer({ queue: tracks });
+    const filter = new FakeElement();
+    filter.ownerDocument = app.document;
+    app.elements.set('itQueueFilter', filter);
+    app.elements.set('itQueueCount', new FakeElement());
+    const rows = () => app.elements.get('itQueue').children[0]?.children || [];
+    const inputs = () => rows().map(row => row.children[1].children[0]);
+    const originalQuery = app.document.querySelectorAll;
+    app.document.querySelectorAll = selector => {
+        if (selector === '#itQueue [data-queue-id]') return rows();
+        if (selector === '#itQueue input:checked') return inputs().filter(input => input.checked);
+        return originalQuery(selector);
+    };
+    return {
+        ...app, filter,
+        order: () => Array.from(app.player.getState().queue, t => t.id),
+        select(...ids) {
+            for (const id of ids) {
+                const input = inputs().find(el => Number(el.value) === id);
+                input.checked = true;
+                input.dispatch('change');
+            }
+        },
+        press(op) {
+            const button = new FakeElement();
+            button.dataset.queueOp = op;
+            button.closest = selector => selector === '[data-queue-op]' ? button : null;
+            app.click(button);
+        }
+    };
+}
+
+test('the queue identifies filtered selections and cancellation keeps them checked', async () => {
+    const app = queueControls();
+    app.filter.value = 'song 2';
+    app.select(2, 4);
+    assert.equal(app.elements.get('itQueueCount').textContent, '1 of 5 shown · 2 selected · 1 hidden');
+    let prompt;
+    app.sandbox.itFeedback = { ask: async (title, text) => { prompt = text; return false; } };
+    app.press('remove');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(prompt, /Song 2.*Song 4/);
+    assert.deepEqual(app.order(), [1,2,3,4,5]);
+    assert.equal(app.document.querySelectorAll('#itQueue input:checked').length, 2);
+    app.press('deselect');
+    assert.equal(app.elements.get('itQueueCount').textContent, '1 of 5 shown');
+    assert.equal(app.document.querySelectorAll('#itQueue input:checked').length, 0);
+});
+
+test('selected removal, full clear and undo respect the scope of the confirmed operation', async () => {
+    const app = queueControls();
+    app.select(2, 4);
+    app.filter.value = 'song 2';
+    const prompts = [];
+    app.sandbox.itFeedback = { ask: async (title, text) => { prompts.push(text); return true; } };
+    app.press('remove');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(app.order(), [1,3,5]);
+    app.press('undo');
+    assert.deepEqual(app.order(), [1,2,3,4,5]);
+    app.press('clear');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(prompts[1], /5 songs/);
+    assert.deepEqual(app.order(), []);
+    app.press('undo');
+    assert.deepEqual(app.order(), [1,2,3,4,5]);
+});
+
+test('a clear confirmation does not delete songs added while the dialog was open', async () => {
+    const app = queueControls();
+    let answer;
+    app.sandbox.itFeedback = { ask: () => new Promise(resolve => { answer = resolve; }) };
+    app.press('clear');
+    app.player.addToQueue({ id: 6, title: 'New song' });
+    answer(true);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(app.order(), [1,2,3,4,5,6]);
+});
+
+test('Play next moves the selected songs and clears selection without replacing playback', () => {
+    const app = queueControls();
+    app.player.playTrack(1);
+    const starts = app.audio.playCalls;
+    app.select(4, 5);
+    app.press('next');
+    assert.deepEqual(app.order(), [1,4,5,2,3]);
+    assert.equal(app.document.querySelectorAll('#itQueue input:checked').length, 0);
+    assert.equal(app.audio.playCalls, starts);
+    app.press('next');
+    assert.deepEqual(app.order(), [1,4,5,2,3]);
+});

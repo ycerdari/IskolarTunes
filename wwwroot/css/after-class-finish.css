@@ -131,7 +131,7 @@ body :is(#itTrackActions, .it-library-dialog, #acConfirm) h2 {
 #itPlaylistFeedback:empty { display: none; }
 #acConfirm .it-icon { color: var(--ac-danger); width: 30px; height: 30px; margin-bottom: 16px; }
 #acConfirm h2 { margin: 0 0 10px; }
-#acConfirmText { color: var(--it-mu); margin: 0 0 24px; }
+#acConfirmText { color: var(--it-mu); margin: 0 0 24px; max-height: 42vh; overflow-y: auto; overscroll-behavior: contain; }
 .ac-confirm-actions, .it-main .it-library-dialog-actions {
     display: flex;
     flex-wrap: wrap;
@@ -304,13 +304,26 @@ body:has(#itPlaybackNotice:not([hidden])) > #acToast {
     #acStudioLinks .it-studio-nav a { min-height: 46px; }
 }
 @media (max-width: 767.98px) {
-    body:has(.it-bottom-nav) { --it-nav-h: calc(62px + env(safe-area-inset-bottom)); }
+    body:has(.it-bottom-nav) { --it-nav-h: var(--ac-nav-height, calc(62px + env(safe-area-inset-bottom))); }
+    .it-bottom-nav {
+        height: auto;
+        min-height: calc(62px + env(safe-area-inset-bottom));
+        /* 30 units divide evenly into five, three or two destinations per row. */
+        grid-template-columns: repeat(30, minmax(0, 1fr));
+        container: ac-navigation / inline-size;
+    }
     .it-bottom-nav { padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -4px 16px #16070b0a; }
     .it-bottom-nav a {
         margin: 0;
         gap: 5px;
         border: 0;
+        grid-column: span 6;
         font-size: clamp(.67rem, 2.85vw, .75rem);
+        padding-block: 5px;
+        line-height: 1.15;
+        min-width: 0;
+        text-align: center;
+        overflow-wrap: anywhere;
     }
     .it-bottom-nav a.active { color: var(--it-ac); }
     .it-bottom-nav a svg { box-sizing: content-box; padding: 3px 13px; border-radius: 30px; stroke-width: 1.8; }
@@ -338,3 +351,11 @@ body:has(#itPlaybackNotice:not([hidden])) > #acToast {
 @keyframes acSaving { to { rotate: 1turn; } }
 @keyframes acLoading { to { background-position: -160% 0; } }
 @keyframes acSave { 0% { scale: .8; } 55% { scale: 1.2; } 100% { scale: 1; } }
+
+
+/* At large text sizes use a second navigation line instead of clipping the fifth link. */
+@container ac-navigation (max-width: 19rem) {
+    .it-bottom-nav a { grid-column: span 10; }
+    .it-bottom-nav a:nth-child(n+4) { grid-column: span 15; flex-direction: row; flex-wrap: wrap; }
+    .it-bottom-nav a svg { padding-inline: 5px; }
+}

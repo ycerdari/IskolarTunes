@@ -5,12 +5,21 @@
     const drawer = document.getElementById('itFeatureDrawer');
     if (!header || !toggle || !drawer) return;
 
-    function syncHeaderHeight() {
-        document.documentElement.style.setProperty('--it-sticky-header-h', header.offsetHeight + 'px');
+    // Measure the actual chrome, including wrapped labels, phone insets and user font size.
+    const navigation = document.querySelector('.it-bottom-nav');
+    const dock = document.querySelector('.it-player-bar');
+    function syncHeights() {
+        const style = document.documentElement.style;
+        style.setProperty('--it-sticky-header-h', header.offsetHeight + 'px');
+        style.setProperty('--ac-nav-height', (navigation?.offsetHeight || 0) + 'px');
+        style.setProperty('--ac-dock-height', (dock?.offsetHeight || 0) + 'px');
     }
-    if (typeof ResizeObserver === 'function') new ResizeObserver(syncHeaderHeight).observe(header);
-    window.addEventListener('resize', syncHeaderHeight);
-    syncHeaderHeight();
+    if (typeof ResizeObserver === 'function') {
+        const observer = new ResizeObserver(syncHeights);
+        [header, navigation, dock].filter(Boolean).forEach(element => observer.observe(element));
+    }
+    window.addEventListener('resize', syncHeights);
+    syncHeights();
 
     function updateCurrent() {
         const current = new URL(location.href);

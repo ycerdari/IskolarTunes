@@ -33,11 +33,14 @@
 
 @if (isOwner)
 {
-    <div class="mb-3">
-        <a data-nav class="btn btn-outline-secondary btn-sm" asp-controller="Sharing" asp-action="Manage" asp-route-id="@Model.Id">Manage access</a>
-        <a data-nav class="btn btn-primary btn-sm" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
-        <a data-nav class="btn btn-outline-danger btn-sm" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
-    </div>
+    <details class="ac-playlist-owner">
+        <summary>Manage playlist</summary>
+        <div class="ac-owner-links">
+            <a data-nav class="btn btn-outline-secondary btn-sm" asp-controller="Sharing" asp-action="Manage" asp-route-id="@Model.Id">Manage access</a>
+            <a data-nav class="btn btn-outline-secondary btn-sm" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
+            <a data-nav class="btn btn-outline-danger btn-sm" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
+        </div>
+    </details>
 }
 
 @if (!Model.PlaylistTracks.Any())
@@ -47,13 +50,20 @@
 else
 {
     <div data-track-list="@Model.Name" data-editor="@Model.Id">
-    <div class="it-tool-row">
+    <div class="it-tool-row ac-list-transport">
         <button type="button" data-bulk="play">Play all</button>
         <button type="button" data-bulk="shuffle">Shuffle</button>
-        <button type="button" data-bulk="next">Play next</button>
-        <button type="button" data-bulk="append">Queue songs</button>
-        <button type="button" data-bulk="save">Copy to playlist</button>
-        <button type="button" data-bulk="share">Share link</button>
+        <details class="ac-list-more">
+            <summary>More actions</summary>
+            <div class="it-tool-row">
+                <button type="button" data-bulk="next">Play next</button>
+                <button type="button" data-bulk="append">Add to queue</button>
+                <button type="button" data-bulk="save">Copy to playlist</button>
+                <button type="button" data-bulk="share">Share playlist link</button>
+            </div>
+        </details>
+    </div>
+    <div class="it-tool-row ac-list-filter">
         <input type="search" placeholder="Find songs" aria-label="Find songs" data-find-song />
         <select aria-label="Sort songs" data-song-sort>
             <option value="order">Playlist order</option>
@@ -62,7 +72,9 @@ else
         </select>
         @if (canEdit) { <button type="button" data-save-order disabled>Save order</button> }
     </div>
-    <p>Check songs to play, queue or copy a selection. Leave all unchecked to use the visible list.</p>
+    <p class="ac-list-help"><output data-selection-count aria-live="polite"></output>
+        Check songs to play, queue or copy them. Only visible songs are included.
+    </p>
     <div class="table-responsive">
         <table class="table align-middle">
             <thead>
@@ -72,7 +84,7 @@ else
                     <th>Artist</th>
                     <th>Likes</th>
                     <th>Play</th>
-                    <th></th>
+                    <th><span class="visually-hidden">Editing</span></th>
                 </tr>
             </thead>
             <tbody>
@@ -92,7 +104,7 @@ else
                                          })" />
                             </div>
                         </td>
-                        <td><button type="button" class="btn btn-sm btn-outline-primary" data-play="@pt.TrackId"
+                        <td><button type="button" class="btn btn-sm btn-outline-primary" aria-label="Play @pt.Track?.Title" data-play="@pt.TrackId"
                                     data-title="@pt.Track?.Title" data-artist="@(pt.Track?.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")"
                                     data-college="@pt.Track?.College" data-duration="@pt.Track?.DurationSeconds" data-genre="@pt.Track?.Genre" data-has-cover="@(!string.IsNullOrEmpty(pt.Track?.CoverImagePath) ? "true" : "false")">
                             Play
@@ -105,7 +117,7 @@ else
                                 <form asp-action="RemoveTrack" method="post" data-remove-song data-nav="true" class="d-inline">
                                     <input type="hidden" name="playlistId" value="@Model.Id" />
                                     <input type="hidden" name="trackId" value="@pt.TrackId" />
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Remove</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Remove @pt.Track?.Title from this playlist">Remove</button>
                                 </form>
                             }
                         </td>

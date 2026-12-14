@@ -110,6 +110,7 @@
     function read(button) { return player.trackFromElement(Number(button.dataset.play), button); }
     function visibleTracks(list) {
         const rows = [...list.querySelectorAll('tr[data-song-id]:not([hidden])')];
+        if (!rows.length && list.hasAttribute('data-editor')) return [];
         const checked = rows.filter(row => row.querySelector('input:checked'));
         const buttons = rows.length ? (checked.length ? checked : rows).map(row => row.querySelector('[data-play]'))
             : list.querySelectorAll('[data-play]:not([hidden] [data-play])');
@@ -168,6 +169,19 @@
         const positions = rows().map(row => row.querySelector('[data-position]').textContent);
         const find = editor.querySelector('[data-find-song]');
         const sort = editor.querySelector('[data-song-sort]');
+        const count = editor.querySelector('[data-selection-count]');
+        const play = editor.querySelector('[data-bulk="play"]');
+        function describeSelection() {
+            const shown = rows().filter(row => !row.hidden);
+            const selected = shown.filter(row => row.querySelector('input:checked')).length;
+            count.textContent = selected ? selected + ' selected' :
+                shown.length ? shown.length + (shown.length === 1 ? ' song' : ' songs') : 'No matching songs';
+            play.textContent = selected ? 'Play selected' : find.value.trim() ? 'Play results' : 'Play all';
+            editor.querySelectorAll('[data-bulk]:not([data-bulk="share"])').forEach(button => {
+                button.disabled = shown.length === 0;
+            });
+        }
+        body.addEventListener('change', describeSelection);
         function update() {
             const term = find.value.toLowerCase().trim();
             rows().forEach((row, i) => {
@@ -179,6 +193,7 @@
                     btn.disabled = !!term || to < 0 || to >= body.rows.length;
                 });
             });
+            describeSelection();
             if (save) save.disabled = saving || ids().join() === original.join();
         }
         find.addEventListener('input', update);
@@ -196,7 +211,8 @@
             if (move.dataset.move === '-1') body.insertBefore(row, row.previousElementSibling);
             else body.insertBefore(row.nextElementSibling, row);
             update();
-            move.focus();
+            const next = move.disabled ? row.querySelector('[data-move]:not(:disabled)') : move;
+            next?.focus();
         });
         editor.addEventListener('submit', e => {
             if (!e.target.matches('[data-remove-song]')) return;
@@ -230,6 +246,12 @@
             more.textContent = '•••';
             more.setAttribute('aria-label', 'Options for ' + button.dataset.title);
             more.addEventListener('click', () => open([read(button)], true));
+            more.setAttribute('aria-haspopup', 'dialog');
+            // Keep Play and My library adjacent in both visual and keyboard order.
+            if (button.parentElement.matches('.ac-spotlight .it-hero-actions')) {
+                button.parentElement.append(more);
+                return;
+            }
             const wrapper = document.createElement('div');
             wrapper.className = button.matches('.it-shelf') ? 'it-song-actions it-song-tile' : 'it-song-actions';
             button.replaceWith(wrapper);

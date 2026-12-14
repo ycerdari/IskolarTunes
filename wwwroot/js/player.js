@@ -612,6 +612,7 @@
         if (!queue.length) return;
         sourceName = name || '';
         if (shuffle) state.shuffle = true;
+        resetQueueTools();
         state.queue = queue;
         state.index = index;
         normalOrder = [];
@@ -819,6 +820,11 @@
         setText('acRouteNumber', 'Stop ' + (state.index + 1) + ' of ' + state.queue.length);
         setText('itDockTitle', t ? t.title : '');
         setText('itDockArtist', t ? t.artist : '');
+        var dockText = document.querySelector('.it-dock-text[data-expand-player]');
+        if (dockText) {
+            dockText.title = t ? t.title + ' — ' + t.artist : '';
+            dockText.setAttribute('aria-label', t ? 'Expand Now Playing: ' + dockText.title : 'Expand Now Playing');
+        }
 
         var duration = t && audio._id === t.id && hasDuration() ? audio.duration : t && t.duration;
         setText('itTickerSub', t ? [t.artist, t.college, duration > 0 ? fmt(duration) : ''].filter(Boolean).join(' · ') : '');
@@ -946,6 +952,17 @@
     }
 
     var undoQueue = null;
+    var queueSelection = new Set();
+    var expandedRow = null;
+
+    function resetQueueTools() {
+        undoQueue = null;
+        queueSelection.clear();
+        expandedRow = null;
+        if ($('itQueueFilter')) $('itQueueFilter').value = '';
+        if ($('itQueueManage')) $('itQueueManage').open = false;
+    }
+
     function rememberQueue() {
         undoQueue = { queue: state.queue.slice(), index: state.index, seconds: checkpoint(),
             name: sourceName, normal: normalOrder.slice(), shuffle: state.shuffle };
@@ -1092,15 +1109,22 @@
         host.appendChild(section);
     }
 
+    // Keep selection independent of the filter and of deferred rendering for long queues.
     function renderQueue() {
         var host = document.getElementById('itQueue');
         if (!host) return;
+
+        if (queueSelection.size || expandedRow !== null) {
+            var ids = new Set(state.queue.map(track => track.id));
+            queueSelection.forEach(id => { if (!ids.has(id)) queueSelection.delete(id); });
+            if (!ids.has(expandedRow)) expandedRow = null;
+        }
 
         // Avoid creating thousands of buttons on every transport action in a closed panel.
         if (state.queue.length > 100 && $('itPanelQueue')?.hidden) { host.textContent = ''; return; }
         var focused = document.activeElement;
         var focusedId = host.contains(focused) && (focused.getAttribute('data-queue-track') || focused.getAttribute('data-row-id'));
-        var selected = new Set(Array.from(host.querySelectorAll('input:checked'), el => Number(el.value)));
+        var focusedAction = focusedId && focused.dataset.queueControl;
         host.textContent = '';
         if (state.queue.length) {
             var list = make('ol');
@@ -1113,11 +1137,13 @@
                 button.type = 'button';
                 button.setAttribute('aria-label', 'Play ' + track.title + ' by ' + track.artist);
                 button.setAttribute('data-queue-track', track.id);
+                if (i === state.index) button.setAttribute('aria-current', 'true');
 
                 var art = make('div', 'it-queue-art it-art it-art-sm');
                 art.dataset.sleeve = String(track.id % 5);
                 if (track.hasCover) {
                     var img = make('img');
+                    img.addEventListener('error', () => img.remove(), { once: true });
                     img.src = coverUrl + track.id;
                     img.alt = '';
                     img.loading = 'lazy';
@@ -1136,36 +1162,64 @@
                 button.appendChild(info);
                 button.addEventListener('click', function () { goTo(i, true); });
                 li.dataset.queueId = String(track.id);
+                li.dataset.search = (track.title + ' ' + track.artist).toLowerCase();
                 li.draggable = true;
                 li.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', String(track.id)));
                 li.addEventListener('dragover', e => e.preventDefault());
                 li.addEventListener('drop', e => { e.preventDefault(); moveTrack(Number(e.dataTransfer.getData('text/plain')), i); });
                 li.appendChild(button);
-                var tools = make('div', 'it-queue-row-tools');
+                var label = make('small', 'ac-queue-position');
+                label.textContent = (i === state.index ? 'Current' : i < state.index ? 'Played' : 'Up next') +
+                    (track.duration ? ' · ' + fmt(track.duration) : '');
+                info.appendChild(label);
+
+                var checkTarget = make('label', 'ac-queue-check');
                 var check = make('input');
                 check.type = 'checkbox';
                 check.value = String(track.id);
-                check.checked = selected.has(track.id);
+                check.checked = queueSelection.has(track.id);
+                check.setAttribute('data-row-id', track.id);
+                check.dataset.queueControl = 'check';
                 check.setAttribute('aria-label', 'Select ' + track.title);
-                tools.appendChild(check);
-                var label = make('small');
-                label.textContent = (i === state.index ? 'Current' : i < state.index ? 'Played' : 'Up next') +
-                    (track.duration ? ' · ' + fmt(track.duration) : '');
-                tools.appendChild(label);
-                function control(text, name, action, disabled) {
+                check.addEventListener('change', function () {
+                    if (check.checked) queueSelection.add(track.id);
+                    else queueSelection.delete(track.id);
+                    filterQueue();
+                });
+                checkTarget.appendChild(check);
+                li.appendChild(checkTarget);
+
+                var tools = make('div', 'it-queue-row-tools');
+                tools.id = 'itQueueTools' + track.id;
+                tools.hidden = expandedRow !== track.id;
+                function control(parent, key, text, name, action, disabled) {
                     var b = make('button');
                     b.type = 'button';
                     b.textContent = text;
                     b.disabled = !!disabled;
+                    b.dataset.queueControl = key;
                     b.setAttribute('data-row-id', track.id);
                     b.setAttribute('aria-label', name + ' ' + track.title);
                     b.addEventListener('click', action);
-                    tools.appendChild(b);
+                    parent.appendChild(b);
+                    return b;
                 }
-                control('↑', 'Move up', () => moveTrack(track.id, i - 1), i === 0);
-                control('↓', 'Move down', () => moveTrack(track.id, i + 1), i === state.queue.length - 1);
-                control('…', 'Options for', () => window.itTrackOptions?.(track));
-                control('×', 'Remove', () => removeTracks([track.id]));
+                var toggle = control(li, 'tools', '•••', 'Actions for', function () {
+                    var previous = $('itQueueTools' + expandedRow);
+                    if (previous && previous !== tools) {
+                        previous.hidden = true;
+                        previous.previousElementSibling.setAttribute('aria-expanded', 'false');
+                    }
+                    tools.hidden = !tools.hidden;
+                    expandedRow = tools.hidden ? null : track.id;
+                    toggle.setAttribute('aria-expanded', String(!tools.hidden));
+                });
+                toggle.setAttribute('aria-controls', tools.id);
+                toggle.setAttribute('aria-expanded', String(!tools.hidden));
+                control(tools, 'up', '↑', 'Move up', () => moveTrack(track.id, i - 1), i === 0);
+                control(tools, 'down', '↓', 'Move down', () => moveTrack(track.id, i + 1), i === state.queue.length - 1);
+                if ($('itTrackActions')) control(tools, 'options', 'Options', 'Options for', () => window.itTrackOptions?.(track));
+                control(tools, 'remove', 'Remove', 'Remove', () => removeTracks([track.id]));
                 li.appendChild(tools);
                 list.appendChild(li);
             });
@@ -1174,31 +1228,94 @@
         renderAvailableTracks(host);
         filterQueue();
         var duration = state.queue.slice(state.index).reduce((total, t) => total + (t.duration || 0), 0);
-        setText('itQueuedTime', state.queue.length + (state.queue.length === 1 ? ' song' : ' songs') +
-            ' · ' + fmt(Math.max(0, duration - Math.floor(checkpoint()))) + ' remaining');
+        setText('itQueuedTime', state.queue.length ? state.queue.length + (state.queue.length === 1 ? ' song' : ' songs') +
+            ' · ' + fmt(Math.max(0, duration - Math.floor(checkpoint()))) + ' remaining' : '');
         if (focusedId) {
-            var replacement = host.querySelector('[data-queue-track="' + focusedId + '"]') || $('itTabQueue');
-            if (replacement) replacement.focus({ preventScroll: true });
+            var selector = '[data-row-id="' + focusedId + '"]';
+            var replacement = focusedAction && host.querySelector(selector + '[data-queue-control="' + focusedAction + '"]');
+            if (replacement?.disabled) replacement = host.querySelector(selector + '[data-queue-control="tools"]');
+            if (!replacement) replacement = host.querySelector('[data-queue-track="' + focusedId + '"]');
+            if (!replacement || replacement.closest('[hidden]')) replacement = $('itQueueFilter') || $('itTabQueue');
+            replacement?.focus({ preventScroll: true });
+            replacement?.scrollIntoView?.({ block: 'nearest' });
         }
     }
 
     function filterQueue() {
         var term = ($('itQueueFilter')?.value || '').toLowerCase().trim();
+        var matches = 0, hidden = 0;
         document.querySelectorAll('#itQueue [data-queue-id]').forEach(row => {
-            row.hidden = !!term && !row.textContent.toLowerCase().includes(term);
+            row.hidden = !!term && !row.dataset.search.includes(term);
+            if (!row.hidden) matches++;
+            else if (queueSelection.has(Number(row.dataset.queueId))) hidden++;
         });
+        var count = queueSelection.size;
+        var status = !state.queue.length ? 'Queue is empty' : term ? matches + ' of ' + state.queue.length + ' shown' : '';
+        if (count) status += (status ? ' · ' : '') + count + ' selected' + (hidden ? ' · ' + hidden + ' hidden' : '');
+        if ($('itQueueCount')?.textContent !== status) setText('itQueueCount', status);
+        var actions = $('itQueueSelection');
+        if (actions) {
+            actions.hidden = !count;
+            actions.querySelector('[data-queue-op="next"]').disabled = count === 1 && queueSelection.has(state.queue[state.index]?.id);
+        }
+        var manage = $('itQueueManage');
+        if (manage) {
+            manage.hidden = !state.queue.length;
+            manage.querySelector('[data-queue-op="played"]').disabled = state.index === 0;
+            manage.querySelector('[data-queue-op="clear"]').textContent = 'Clear entire queue (' + state.queue.length + ')';
+        }
+        var undoButton = document.querySelector('[data-queue-op="undo"]');
+        if (undoButton) undoButton.disabled = !undoQueue;
     }
+
+    function clearSelection() {
+        queueSelection.clear();
+        document.querySelectorAll('#itQueue input:checked').forEach(input => { input.checked = false; });
+        filterQueue();
+        $('itQueueFilter')?.focus();
+    }
+
+    function queueTargets(op) {
+        if (op === 'played') return state.queue.slice(0, state.index);
+        if (op === 'clear' || op === 'save-all') return state.queue;
+        return state.queue.filter(track => queueSelection.has(track.id));
+    }
+
     $('itQueueFilter')?.addEventListener('input', filterQueue);
-    document.addEventListener('click', function (e) {
+    document.addEventListener('click', async function (e) {
         var op = e.target.closest?.('[data-queue-op]')?.dataset.queueOp;
         if (!op) return;
-        var checked = new Set(Array.from(document.querySelectorAll('#itQueue input:checked'), x => Number(x.value)));
-        if (op === 'played') removeTracks(state.queue.slice(0, state.index).map(t => t.id));
-        if (op === 'next') appendTracks(state.queue.filter(t => checked.has(t.id)), true);
-        if (op === 'clear') removeTracks(state.queue.map(t => t.id));
-        if (op === 'undo') undo();
-        if (op === 'remove') removeTracks(Array.from(checked));
-        if (op === 'save') window.itSavePlaylist?.(state.queue.filter(t => !checked.size || checked.has(t.id)));
+        if (op === 'undo') { undo(); $('itQueueFilter')?.focus(); return; }
+        if (op === 'deselect') { clearSelection(); return; }
+        var tracks = queueTargets(op);
+        if (!tracks.length) return;
+        if (op === 'save' || op === 'save-all') { window.itSavePlaylist?.(tracks.slice()); return; }
+        if (op === 'next') {
+            appendTracks(tracks, true);
+            clearSelection();
+            return;
+        }
+        if (!['played', 'clear', 'remove'].includes(op)) return;
+
+        // Snapshot IDs before the dialog. Playback or another queue source can change them.
+        var ids = tracks.map(t => t.id);
+        var total = ids.length + (ids.length === 1 ? ' song' : ' songs');
+        var title = op === 'clear' ? 'Clear the entire queue?' : op === 'played' ? 'Clear played songs?' : 'Remove selected songs?';
+        var message = op === 'clear' ? 'Playback will stop. This removes ' + total + ', including songs outside the filter.'
+            : 'Remove ' + total + ' from the queue? ' + tracks.map(t => t.title + ' — ' + t.artist).join(' • ');
+        var approved = window.itFeedback ? await window.itFeedback.ask(title, message, op === 'clear' ? 'Clear queue' : 'Remove')
+            : window.confirm(title + '\n' + message);
+        if (!approved) return;
+        var current = queueTargets(op);
+        if (ids.length !== current.length || current.some((t, i) => t.id !== ids[i])) {
+            notice('The queue changed. Review the songs and try again.');
+            return;
+        }
+        var manage = $('itQueueManage');
+        if (manage) manage.open = false;
+        removeTracks(ids);
+        $('itQueueFilter')?.focus();
+        window.itAnnounceStatus('Removed ' + total + '. Undo is available.');
     });
 
     function updateNowPlaying() {
@@ -1351,7 +1468,7 @@
         if (!panel || panel.inert) return;
         var returnFocus = panel.contains(document.activeElement);
         var opener = panelOpener || document.querySelector('[data-action="show-panel"][data-panel-tab="queue"]');
-        if (returnFocus && opener) opener.focus({ preventScroll: true });
+        if (returnFocus) (state.queue.length ? opener : $('mainContent'))?.focus({ preventScroll: true });
         document.body.classList.remove('it-panel-open');
         panel.setAttribute('aria-hidden', 'true');
         panel.inert = true;
@@ -1361,11 +1478,25 @@
         panelOpener = null;
     }
 
+    // This drawer is non-modal. If keyboard navigation leaves a full-width
+    // panel, reveal the destination instead of trapping focus behind the panel.
+    document.addEventListener('focusin', function (e) {
+        var panel = $('itPlayerPanel');
+        if (!panel || panel.inert || panel.contains(e.target) || e.target.closest('dialog[open]')) return;
+        if (panel.offsetWidth >= window.innerWidth - 1) closePlayerPanel();
+    });
+
     document.addEventListener('keydown', function (e) {
         var panel = $('itPlayerPanel');
         if (panel && !panel.inert && panel.contains(e.target) && !e.defaultPrevented) {
             if (e.key === 'Escape') {
                 e.preventDefault();
+                var rowTools = $('itQueueTools' + expandedRow);
+                if (rowTools && rowTools.parentElement.contains(e.target)) {
+                    rowTools.previousElementSibling.click();
+                    rowTools.previousElementSibling.focus();
+                    return;
+                }
                 closePlayerPanel();
                 return;
             }
@@ -1384,7 +1515,7 @@
                 return;
             }
         }
-        if (pref('keyson') !== '1') return;
+        if (e.target.closest?.('dialog[open]') || pref('keyson') !== '1') return;
         if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
 
         var t = e.target;
@@ -1414,7 +1545,9 @@
 
     function prefsChanged() {
         prefCache = null;
-        if (privateSession !== (pref('priv') === '1')) undoQueue = null;
+        if (privateSession !== (pref('priv') === '1')) {
+            resetQueueTools();
+        }
         if (privateSession && pref('priv') !== '1') {
             // A private queue must never become the next public snapshot.
             removeTracks(state.queue.map(t => t.id), false);
@@ -1587,6 +1720,7 @@
             if (index < 0 || isPrivate()) throw Error('Song no longer available.');
             state.shuffle = false;
             normalOrder = [];
+            resetQueueTools();
             state.queue = tracks;
             sourceName = name;
             goTo(index, autoplay, position);
