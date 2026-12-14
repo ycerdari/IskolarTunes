@@ -5,7 +5,8 @@
 
 <link rel="stylesheet" href="~/css/playlist-management.css" asp-append-version="true" />
 
-<div class="it-playlist-editor">
+<link rel="stylesheet" href="~/css/after-class-vault.css" asp-append-version="true" />
+<div class="it-playlist-editor vault-form">
     <header class="it-playlist-editor-header">
         <p class="it-library-meta">Playlist settings</p>
         <h1>Edit playlist</h1>
@@ -33,7 +34,7 @@
                     <input asp-for="IsPublic" class="form-check-input" />
                     <label asp-for="IsPublic" class="form-check-label">Public playlist</label>
                 </div>
-                <span class="text-muted">Private playlists are visible only to you.</span>
+                <span class="text-muted">Private playlists are visible to you and people you invite.</span>
             </fieldset>
 
             <div class="it-playlist-editor-actions">

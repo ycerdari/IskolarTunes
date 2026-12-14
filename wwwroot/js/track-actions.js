@@ -235,7 +235,7 @@
         update();
     }
 
-    function init() {
+    function decorateTracks() {
         listVersion++;
         document.querySelectorAll('#content [data-play]').forEach(button => {
             if (button.hasAttribute('data-has-menu') || button.matches('.it-collection-play,.ss-start')) return;
@@ -257,7 +257,13 @@
             button.replaceWith(wrapper);
             wrapper.append(button, more);
         });
-        document.querySelectorAll('[data-editor]').forEach(initEditor);
+    }
+    window.addEventListener('it:vault-refreshed', decorateTracks);
+    function init() {
+        decorateTracks();
+        document.querySelectorAll('[data-editor]').forEach(editor => {
+            if (editor.querySelector('tbody')) initEditor(editor);
+        });
     }
     window.addEventListener('it:init-page', init);
 })();

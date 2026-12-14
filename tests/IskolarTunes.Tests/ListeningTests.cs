@@ -54,6 +54,39 @@ public class ListeningTests
         Assert.Equal(5, await db.TrackPlays.CountAsync());
     }
 
+    [Fact]
+    public async Task PrivatePlaylistArtUsesTheFirstPermittedCoverInPlaylistOrder()
+    {
+        await using var db = Store();
+        var listener = new ApplicationUser { Id = "listener", FullName = "Listener" };
+        var artist = new ApplicationUser { Id = "artist", FullName = "Artist",
+            ArtistProfile = new ArtistProfile { StageName = "Artist", Status = ArtistStatus.Approved } };
+        var playlist = new Playlist { Name = "Train home", Owner = listener, IsPublic = false };
+        Track Song(string title) => new() { Title = title, Uploader = artist, AudioFilePath = title + ".wav",
+            CoverImagePath = title + ".jpg" };
+        var first = Song("First");
+        var draft = Song("Draft");
+        draft.Visibility = TrackVisibility.Draft;
+        var explicitSong = Song("Explicit");
+        explicitSong.IsExplicit = true;
+        db.PlaylistTracks.AddRange(
+            new PlaylistTrack { Playlist = playlist, Position = 4, Track = Song("Last") },
+            new PlaylistTrack { Playlist = playlist, Position = 1, Track = draft },
+            new PlaylistTrack { Playlist = playlist, Position = 2, Track = explicitSong },
+            new PlaylistTrack { Playlist = playlist, Position = 3, Track = first });
+        await db.SaveChangesAsync();
+        var settings = new UserSettingsService(db);
+        await settings.SetAsync(listener.Id, "expl", "0");
+        var library = await new LibraryService(db, settings).GetItemsAsync(listener.Id, "playlists", null, null, null);
+        var item = Assert.Single(library.Items.Where(i => i.Kind == LibraryItemKind.Playlist));
+        Assert.Equal(first.Id, item.CoverTrackId);
+        var service = new CollectionService(db, settings);
+        var page = await service.GetAsync("playlist", playlist.Id, null, null, null, listener.Id);
+        Assert.Equal(first.Id, page!.PlaylistCoverId);
+        Assert.False(page.IsPublicPlaylist);
+        Assert.Null(await service.GetAsync("playlist", playlist.Id, null, null, null, artist.Id));
+    }
+
     [Theory]
     [InlineData("recents")]
     [InlineData("creator")]

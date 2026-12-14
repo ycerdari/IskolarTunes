@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = Model.Title;
     var coverClass = "it-collection-cover-" + ((Model.Id ?? 0) % 5);
+    var personal = Model.Kind is "playlist" or "liked" or "recent" or "most-played" or "unplayed" or "following";
     var firstTrack = Model.Tracks.FirstOrDefault();
 }
 
@@ -13,6 +14,10 @@
 @if (Model.Kind == "release")
 {
     <partial name="_ReleaseEdition" model="Model" />
+}
+else if (personal)
+{
+    <partial name="_VaultCollection" model="Model" />
 }
 else
 {
@@ -153,5 +158,9 @@ else
     @if (Model.Kind == "release")
     {
         <script src="~/js/after-class-artist.js" asp-append-version="true"></script>
+    }
+    else if (personal)
+    {
+        <script src="~/js/after-class-vault.js" asp-append-version="true"></script>
     }
 }

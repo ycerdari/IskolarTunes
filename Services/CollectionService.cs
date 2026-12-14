@@ -46,7 +46,9 @@ public sealed class CollectionService
         string title;
         string creator = string.Empty;
         string label;
-        bool canManagePlaylist = false;
+        bool canManagePlaylist = false, publicPlaylist = false;
+        int? playlistCoverId = null;
+        string? description = null;
         bool canSaveRelease = false;
         bool releaseSaved = false;
         int? releaseYear = null, releaseCoverId = null;
@@ -89,6 +91,7 @@ public sealed class CollectionService
                         item.Name,
                         item.OwnerId,
                         item.IsPublic,
+                        item.Description,
                         Creator = item.Owner!.ArtistProfile != null && item.Owner.ArtistProfile.Status == ArtistStatus.Approved
                             ? item.Owner.ArtistProfile.StageName
                             : item.Owner.FullName
@@ -101,6 +104,14 @@ public sealed class CollectionService
                 creator = playlist.Creator;
                 label = "PLAYLIST";
                 canManagePlaylist = playlist.OwnerId == userId;
+                publicPlaylist = playlist.IsPublic;
+                description = playlist.Description;
+                // The jacket is the first eligible cover in the saved order, even on later pages.
+                var coverIds = PublicTracks().Where(track => track.CoverImagePath != null).Select(track => track.Id);
+                playlistCoverId = await _db.PlaylistTracks.AsNoTracking()
+                    .Where(link => link.PlaylistId == playlist.Id && coverIds.Contains(link.TrackId))
+                    .OrderBy(link => link.Position).ThenBy(link => link.TrackId)
+                    .Select(link => (int?)link.TrackId).FirstOrDefaultAsync();
                 tracks = await ProjectTracks(_db.PlaylistTracks.AsNoTracking()
                     .Where(link => link.PlaylistId == playlist.Id)
                     .OrderBy(link => link.Position).ThenBy(link => link.TrackId)
@@ -272,6 +283,10 @@ public sealed class CollectionService
             ReleaseTypes = Enum.GetNames<ReleaseType>(),
             Tracks = tracks,
             CanManagePlaylist = canManagePlaylist,
+            IsOwnLikes = normalizedKind == "liked" && (string.IsNullOrEmpty(ofUser) || ofUser == userId),
+            PlaylistCoverId = playlistCoverId,
+            IsPublicPlaylist = publicPlaylist,
+            PlaylistDescription = description,
             CanSaveRelease = canSaveRelease,
             ReleaseSaved = releaseSaved,
             ReleaseYear = releaseYear,

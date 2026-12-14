@@ -27,6 +27,10 @@ public sealed class CollectionViewModel
     public string Label { get; init; } = "COLLECTION";
     public string Title { get; init; } = string.Empty;
     public string Creator { get; init; } = string.Empty;
+    public int? PlaylistCoverId { get; init; }
+    public bool IsPublicPlaylist { get; init; }
+    public string? PlaylistDescription { get; init; }
+    public bool IsOwnLikes { get; init; }
     public int? ReleaseYear { get; init; }
     public int? ReleaseCoverId { get; init; }
     public string? ReleaseArtistId { get; init; }
