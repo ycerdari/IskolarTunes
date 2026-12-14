@@ -271,85 +271,21 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("Smtp"));
 builder.Services.AddTransient<IEmailSender, SmtpEmailSender>();
 
+// Azure must start listening even if its serverless database is paused.
+// The explicit flag also permits a disposable local integration test.
+var useOnDemandDatabaseRecovery = !string.IsNullOrWhiteSpace(
+    Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME"))
+    || builder.Configuration.GetValue<bool>("Availability:UseOnDemandRecovery");
+if (useOnDemandDatabaseRecovery)
+    builder.Services.AddSingleton<AzureDatabaseRecovery>();
+
 var app = builder.Build();
 
-await using (var scope = app.Services.CreateAsyncScope())
+// Keep the existing local development initialization behavior by default.
+if (!useOnDemandDatabaseRecovery)
 {
-    var seeder = scope.ServiceProvider
-        .GetRequiredService<DatabaseSeeder>();
-
-    var isAzure = !string.IsNullOrWhiteSpace(
-        Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME"));
-
-    if (!isAzure)
-    {
-        await seeder.SeedAsync();
-    }
-    else
-    {
-        var db = scope.ServiceProvider
-            .GetRequiredService<ApplicationDbContext>();
-
-        var connection = db.Database.GetDbConnection();
-
-        var logger = scope.ServiceProvider
-            .GetRequiredService<ILoggerFactory>()
-            .CreateLogger("AzureSqlStartup");
-
-        using var warmup = new CancellationTokenSource(
-            TimeSpan.FromSeconds(90));
-
-        const int maxAttempts = 6;
-
-        try
-        {
-            for (int attempt = 1; ; attempt++)
-            {
-                try
-                {
-                    warmup.Token.ThrowIfCancellationRequested();
-
-                    logger.LogInformation(
-                        "Opening Azure SQL connection. Attempt {Attempt}.",
-                        attempt);
-
-                    await connection.OpenAsync(warmup.Token);
-
-                    logger.LogInformation(
-                        "Azure SQL connection established.");
-
-                    break;
-                }
-                catch (SqlException ex) when (
-                    attempt < maxAttempts &&
-                    !warmup.IsCancellationRequested &&
-                    (ex.Number is 40613 or 40197 or 40501 or -2))
-                {
-                    var delay = TimeSpan.FromSeconds(
-                        Math.Min(20, 5 * Math.Pow(2, attempt - 1)));
-
-                    logger.LogWarning(
-                        "Temporary Azure SQL error {ErrorNumber}. " +
-                        "Retrying in {DelaySeconds} seconds.",
-                        ex.Number,
-                        delay.TotalSeconds);
-
-                    await connection.CloseAsync();
-
-                    await Task.Delay(delay, warmup.Token);
-                }
-            }
-
-            await seeder.SeedAsync();
-
-            logger.LogInformation(
-                "IskolarTunes database initialization completed.");
-        }
-        finally
-        {
-            await connection.CloseAsync();
-        }
-    }
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<DatabaseSeeder>().SeedAsync();
 }
 
 app.Use(async (context, next) =>
@@ -386,6 +322,10 @@ app.UseStatusCodePagesWithReExecute("/Home/Status/{0}");
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseRateLimiter();
+
+// Before authentication: Identity's security stamp lookup can also require SQL.
+if (useOnDemandDatabaseRecovery)
+    app.UseMiddleware<AzureAvailabilityMiddleware>();
 
 app.UseAuthentication();
 app.UseAuthorization();
