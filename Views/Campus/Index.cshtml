@@ -4,9 +4,12 @@
     var songCount = Model.Stops.First(stop => stop.Landmark.Code == Model.Selected.Code).TrackCount;
     var contextIds = string.Join(",", Model.Tracks.Select(track => track.Id));
 }
+<div class="au-universe au-tour" data-edition="01">
+    <partial name="_UniverseTrail" model='@("Campus soundscape")' />
 <div class="it-stack it-campus">
     <header class="it-campus-hero ac-feature">
-        <div class="it-kicker">PUP MANILA · THE CAMPUS SOUNDTRACK</div>
+        <partial name="_UniverseArt" model="1" />
+        <div class="it-kicker">AFTER CLASS  /  01</div>
         <h1>Himig ng Iskolar</h1>
         <p>Every place has a soundtrack. Discover original songs inspired by familiar campus landmarks, told by the artists who made them.</p>
     </header>
@@ -82,4 +85,5 @@
             }
         }
     </section>
+</div>
 </div>

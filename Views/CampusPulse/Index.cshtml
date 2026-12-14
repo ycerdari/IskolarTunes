@@ -3,9 +3,12 @@
     ViewData["Title"] = "Campus Pulse";
     var contextIds = string.Join(",", Model.Tracks.Select(t => t.Id));
 }
+<div class="au-universe au-club" data-edition="03">
+    <partial name="_UniverseTrail" model='@("Daily vote")' />
 <div class="it-stack it-pulse">
     <header class="it-pulse-hero ac-feature">
-        <div class="it-kicker">PUP MANILA · THE COMMUNITY SOUNDTRACK</div>
+        <partial name="_UniverseArt" model="3" />
+        <div class="it-kicker">AFTER CLASS  /  03</div>
         <h1>Campus Pulse</h1>
         <p>Different iskolar, one campus rhythm. Choose the music vibe you want to hear and help shape today's mix.</p>
         <span class="it-pulse-date">@Model.Day.ToString("MMMM d, yyyy") · Manila time</span>
@@ -95,4 +98,5 @@
         }
     </section>
     <p class="it-pulse-muted">A new listening day starts at midnight in Manila. This is a music preference poll, not a measure of student wellbeing. Previous-day selections stop counting and are cleared on subsequent participation.</p>
+</div>
 </div>

@@ -7,14 +7,16 @@
     string Format(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
 }
 <link rel="stylesheet" href="~/css/semester-soundtrack.css" asp-append-version="true" />
+<div class="au-universe au-tour" data-edition="08">
+    <partial name="_UniverseTrail" model='@("Timed mixes")' />
 <section class="ss-hero ac-feature" aria-labelledby="semesterHeading">
+        <partial name="_UniverseArt" model="8" />
     <div>
-        <p class="ss-kicker">ISKOLARTUNES · BIYAHE / STOP 08</p>
+        <p class="ss-kicker">AFTER CLASS  /  08</p>
         <h1 id="semesterHeading">Soundtrack My Semester</h1>
         <p>From your first line of code to your ride home, discover student music for the time you have.</p>
-        <span class="ss-ticket">YOUR ACTIVITY · YOUR TIME · OUR MUSIC</span>
+        <span class="ss-ticket">Side A · @Model.Minutes min</span>
     </div>
-    <div class="ss-record" aria-hidden="true"><span>08</span></div>
 </section>
 <section class="ss-panel" aria-labelledby="mixBuilderHeading">
     <h2 id="mixBuilderHeading">Build your mix</h2>
@@ -84,3 +86,4 @@
     </section>
 }
 <p class="ss-note">Recommendations use genre tags and stored track lengths, not an analysis of audio or lyrics. Tracks marked explicit, unavailable tracks and tracks of unknown duration are excluded. Save this mix to keep it. Playback preferences such as repeat and shuffle can change the actual listening time.</p>
+</div>

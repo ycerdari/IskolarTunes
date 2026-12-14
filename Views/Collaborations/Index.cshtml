@@ -4,12 +4,14 @@
     ViewData["Title"] = "Tugtog Together";
 }
 <link rel="stylesheet" href="~/css/collaborations.css" asp-append-version="true" />
+<div class="au-universe au-club" data-edition="06">
+    <partial name="_UniverseTrail" model='@("Open projects")' />
 <div class="it-stack it-collab">
     <header class="it-collab-hero ac-feature">
-        <div class="it-collab-kicker">ISKOLARTUNES · BIYAHE / STOP 06</div>
+        <partial name="_UniverseArt" model="6" />
+        <div class="it-collab-kicker">AFTER CLASS  /  06</div>
         <h1>Tugtog Together</h1>
-        <p>Different talents. One original sound.</p>
-        <p>Discover campus music projects and apply for a creative role. Keep participation focused on music; do not share personal contact information.</p>
+        <p>Find a role in a campus music project. Keep personal contact details out of your application.</p>
     </header>
     <nav class="ac-profile-links" aria-label="Collaboration sections">
         <a href="#collab-board">Open projects</a>
@@ -191,4 +193,5 @@
             }
         </section>
     }
+</div>
 </div>

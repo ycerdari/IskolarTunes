@@ -976,3 +976,15 @@ test('settings and native media controls retain their own keyboard input', () =>
     assert.equal(app.key(setting, ' '), false);
     assert.equal(app.audio.playCalls, 0);
 });
+
+test('Express shows the actual upcoming song on narrow routes and handles the final stop', () => {
+    const app = createPlayer({ queue: [{id:1,title:'Main Building'}, {id:2,title:'Lagoon'}] });
+    const label = new FakeElement();
+    app.elements.set('auNextStop', label);
+    app.player.playTrack(1, [1,2]);
+    assert.equal(label.textContent, 'Lagoon');
+    app.player.playTrack(2, [1,2]);
+    assert.equal(label.textContent, 'End of ride');
+    app.player.removeTracks([1,2]);
+    assert.equal(label.textContent, '');
+});

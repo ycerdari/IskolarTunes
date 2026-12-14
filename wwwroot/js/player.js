@@ -77,6 +77,7 @@
         if (flow === 'waiting' && $('itPlaybackMessage')?.textContent === 'Buffering…') notice('');
         flow = next;
         if ($('acRouteStatus')) setText('acRouteStatus', routeStatus());
+        if (route && flow !== 'playing') route.fill.classList.remove('ac-glide');
         window.dispatchEvent(new CustomEvent('player:flow', { detail: next }));
     }
     var listenedSeconds = 0, lastCurrentTime = null;
@@ -825,7 +826,7 @@
             var traveled = (route.departure + percentage / 100) / route.legs;
             // Interpolate ordinary time updates, but never animate across a seek.
             var jump = Math.abs(currentTime - route.seconds) > 0.65;
-            route.fill.classList.toggle('ac-glide', playing && !seeking && !jump);
+            route.fill.classList.toggle('ac-glide', flow === 'playing' && !seeking && !jump);
             route.seconds = currentTime;
             route.fill.style.width = (100 * Math.min(1, traveled)) + '%';
         }
@@ -854,6 +855,14 @@
         updateProgress();
     }
 
+    function renderNextStop() {
+        if (!$('auNextStop')) return;
+        var t = state.queue[state.index];
+        var nextStop = peekNext();
+        setText('auNextStop', !t ? '' : loopEnd !== null ? 'Looping selection'
+            : nextStop < 0 ? 'End of ride' : (state.repeat === '2' ? 'Replay · ' : '') + state.queue[nextStop].title);
+    }
+
     function routeStatus() {
         if (!state.queue.length) return '';
         if (failed || flow === 'error') return 'UNAVAILABLE';
@@ -880,6 +889,7 @@
             }
         }
         setText('acRouteStatus', status);
+        renderNextStop();
         setText('itTicker', ($('acRouteStatus') ? '' : status + ' ► ') + (t ? t.title : ''));
         setText('acRouteNumber', t ? 'Stop ' + (state.index + 1) + ' of ' + state.queue.length : '');
         setText('itDockTitle', t ? t.title : '');
@@ -1769,6 +1779,7 @@
             audio.currentTime = loopStart;
             this.textContent = 'Clear loop';
         } else notice('Move past the start of the loop first.');
+        renderNextStop();
     });
     $('itSleep')?.addEventListener('change', function () {
         clearInterval(sleepTimer);
@@ -1778,6 +1789,7 @@
             loopStart = loopEnd = null;
             setText('itLoop', 'Set loop start');
         }
+        renderNextStop();
         if (Number(this.value) <= 0) return;
         sleepEnd = Date.now() + Number(this.value) * 60000;
         sleepTimer = setInterval(() => {

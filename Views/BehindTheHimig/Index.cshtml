@@ -1,9 +1,12 @@
 @model IReadOnlyList<Track>
 @{ ViewData["Title"] = "Behind the Himig"; }
+<div class="au-universe au-paper" data-edition="10">
+    <partial name="_UniverseTrail" model='@("Song stories")' />
 <section class="it-story-page">
-    <header class="it-story-hero">
-        <p class="it-story-kicker">ISKOLARTUNES · BIYAHE / STOP 10</p>
-        <h1>Behind the Himig.</h1>
+    <header class="it-story-hero ac-feature">
+        <partial name="_UniverseArt" model="10" />
+        <p class="it-story-kicker">AFTER CLASS  /  10</p>
+        <h1>Behind the Himig</h1>
         <p>Every song has a story. Hear the music and discover the moments that inspired it.</p>
         <div class="it-story-actions">
             @if (User.IsInRole(RoleNames.Artist)) { <a class="it-pill" asp-controller="Studio" asp-action="Tracks">Manage my song stories in Studio</a> }
@@ -32,3 +35,4 @@
         }
     </div>
 </section>
+</div>

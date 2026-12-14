@@ -3,6 +3,7 @@
     ViewData["Title"] = "Open Musical Time Capsule";
 }
 <link rel="stylesheet" href="~/css/dedication-capsule.css" asp-append-version="true" />
+<div class="au-universe au-paper au-letter">
 <a class="tc-back" asp-action="Index" data-nav="true">← Your capsules</a>
 <section class="tc-hero ac-feature"><p class="tc-kicker">THE WAIT IS OVER</p><h1>@Model.Label</h1><p>Unlocked on @Model.UnlockOnManila.ToString("MMMM d, yyyy") · Philippine time</p></section>
 <article class="tc-card tc-letter">
@@ -28,3 +29,4 @@
         }
     </div>
 </article>
+</div>

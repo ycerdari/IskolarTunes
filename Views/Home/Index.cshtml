@@ -41,6 +41,10 @@
                         <span data-spot-action>Play now</span>
                     </button>
                     <a class="it-pill it-pill-ghost" data-nav="true" asp-controller="Library" asp-action="Index">My library</a>
+                    @if (queue.Count > 0)
+                    {
+                        <a class="au-ride-link" href="#iskoExpress">Ride Isko Express <span aria-hidden="true">↓</span></a>
+                    }
                 </div>
             }
             else
@@ -143,7 +147,7 @@
 
     @if (queue.Count > 0 && spot != null)
     {
-        <section id="iskoExpress" class="it-card it-journey" aria-label="Isko Express">
+        <section id="iskoExpress" tabindex="-1" data-scene="sunset" class="it-card it-journey" aria-label="Isko Express">
             <div class="ac-route-empty" id="acRouteEmpty" hidden>
                 <h2>Your queue is empty</h2>
                 <div>
@@ -163,7 +167,21 @@
                 </div>
             </div>
 
-            <div class="it-stops" id="itStops" role="group" aria-label="Journey stops"></div>
+            <div class="au-stage">
+                <partial name="_ExpressScene" />
+                <div class="it-stops" id="itStops" role="group" aria-label="Journey stops"></div>
+            </div>
+            <div class="au-route-row">
+                <div class="au-arrival"><small>Up next</small><strong id="auNextStop"></strong></div>
+                <button type="button" data-action="show-panel" data-panel-tab="queue" aria-controls="itPlayerPanel" aria-expanded="false">Queue</button>
+                <label hidden class="au-scene">Scene
+                    <select id="auScene">
+                        <option value="sunset">Golden Dismissal</option>
+                        <option value="night">Manila After Dark</option>
+                        <option value="rain">Rainy Semester</option>
+                    </select>
+                </label>
+            </div>
 
             <div class="it-controls">
                 <button type="button" class="it-ctl" data-action="shuffle" aria-pressed="false" aria-label="Shuffle">
