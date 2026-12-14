@@ -55,7 +55,29 @@
     var followingRoom = false;
     var crossing = false, fadeTimer = null, fadeGuard = null;
     var userVolume = 1, muted = false;
-    var seeking = false, seekPreviewTime = null;
+    var seeking = false, seekPreviewTime = null, draggedRange = null;
+    // Transport intent and actual media flow differ during loading and stalls.
+    var flow = 'paused', queueSeconds = 0, queueKnown = false;
+    function paintBuffer() {
+        const bar = $('itFullSeek');
+        if (!bar) return;
+        let ranges = [];
+        if (hasDuration() && audio.buffered) {
+            for (let i = 0; i < audio.buffered.length; i++) {
+                const a = Math.max(0, 100 * audio.buffered.start(i) / audio.duration);
+                const b = Math.min(100, 100 * audio.buffered.end(i) / audio.duration);
+                ranges.push('transparent ' + a + '%, #fff6 ' + a + '% ' + b + '%, transparent ' + b + '%');
+            }
+        }
+        bar.style.setProperty('--hf-buffer', ranges.length ? 'linear-gradient(90deg,' + ranges.join(',') + ')' : 'none');
+    }
+
+    function setFlow(next) {
+        if (flow === next) return;
+        if (flow === 'waiting' && $('itPlaybackMessage')?.textContent === 'Buffering…') notice('');
+        flow = next;
+        window.dispatchEvent(new CustomEvent('player:flow', { detail: next }));
+    }
     var listenedSeconds = 0, lastCurrentTime = null;
 
     // ===== Settings =====
@@ -312,6 +334,7 @@
         sequence++;
         lastCurrentTime = null;
         audio._id = track.id;
+        setFlow(resume ? 'loading' : 'paused');
         audio._backing = id;
         audio.src = audioUrl + (id || track.id);
         resumeAt = position;
@@ -419,6 +442,7 @@
         var host = $('itPlaybackNotice');
         if (!host) return;
         setText('itFullStatus', message || '');
+        if ($('hfRetry')) $('hfRetry').hidden = !retry;
         host.hidden = !message;
         setText('itPlaybackMessage', message || '');
         var button = host.querySelector('[data-action="retry"]');
@@ -427,6 +451,9 @@
     }
 
     function resetTransition() {
+        draggedRange = seekPreviewTime = null;
+        seeking = false;
+        setFlow('paused');
         sequence++;
         resumeAt = 0;
         loopStart = loopEnd = null;
@@ -459,6 +486,7 @@
         cancelFade();
         playing = false;
         failed = true;
+        setFlow('error');
         render();
         if (window.navigator && window.navigator.onLine === false) {
             waitingOnline = true;
@@ -493,6 +521,7 @@
                 if (marker !== sequence || target !== audio || (err && err.name === 'AbortError')) return;
                 if (err && err.name === 'NotAllowedError') {
                     playing = false;
+                    setFlow('paused');
                     notice('Press Play to resume playback.', false, true);
                     render();
                 } else handleFailure();
@@ -721,7 +750,12 @@
     }
 
     function trackPlaybackTime() {
-        if (lastCurrentTime !== null && !audio.paused) {
+        if (audio.seeking || flow === 'seeking') {
+            lastCurrentTime = null;
+            updateProgress();
+            return;
+        }
+        if (lastCurrentTime !== null && !audio.paused && flow === 'playing') {
             var delta = audio.currentTime - lastCurrentTime;
             if (delta > 0 && delta < 2) listenedSeconds += delta;
             if (listenedSeconds >= 5) { attempts = 0; unavailable.clear(); }
@@ -769,17 +803,19 @@
         var percentage = duration > 0 ? (currentTime / duration) * 100 : 0;
         var seek = document.getElementById('itSeek');
         if (seek) {
+            seek.disabled = duration <= 0;
             if (!seeking) seek.value = String(percentage);
             seek.style.setProperty('--p', percentage + '%');
             seek.setAttribute('aria-valuetext', fmt(currentTime) + ' of ' + fmt(duration));
         }
         var expandedSeek = $('itFullSeek');
         if (expandedSeek) {
-            expandedSeek.value = String(percentage);
+            expandedSeek.disabled = duration <= 0;
+            if (draggedRange !== expandedSeek) expandedSeek.value = String(percentage);
             expandedSeek.style.setProperty('--p', percentage + '%');
             expandedSeek.setAttribute('aria-valuetext', fmt(currentTime) + ' of ' + fmt(duration));
             setText('itFullTime', fmt(currentTime));
-            setText('itRemaining', '−' + fmt(Math.max(0, duration - currentTime)));
+            setText('itRemaining', duration ? '−' + fmt(Math.max(0, duration - currentTime)) : '—');
         }
         setText('itTime', fmt(currentTime));
         setText('acRouteClock', fmt(currentTime) + ' / ' + fmt(duration));
@@ -792,8 +828,12 @@
             route.seconds = currentTime;
             route.fill.style.width = (100 * Math.min(1, traveled)) + '%';
         }
-        setText('itDur', fmt(duration));
+        setText('itDur', duration ? fmt(duration) : '—');
+        if ($('itPlayerPanel')?.inert === false && !$('itPanelQueue')?.hidden) updateQueueTime();
         window.dispatchEvent(new CustomEvent('player:progress', { detail: playbackPosition() }));
+        if (seeking && draggedRange) {
+            window.dispatchEvent(new CustomEvent('player:scrub', { detail: percentage / 100 }));
+        }
     }
 
     function seekToValue(value) {
@@ -802,6 +842,7 @@
         if (!Number.isFinite(percentage)) return;
         seekPreviewTime = audio.duration * Math.max(0, Math.min(100, percentage)) / 100;
         seeking = true;
+        lastCurrentTime = null;
         try { audio.currentTime = seekPreviewTime; } catch (error) { seeking = false; seekPreviewTime = null; return; }
         updateProgress();
     }
@@ -851,6 +892,7 @@
         document.body.classList.toggle('it-is-playing', playing);
         document.body.classList.toggle('it-has-player', state.queue.length > 0);
         renderStops();
+        paintBuffer();
         renderQueue();
         updateNowPlaying();
         updateProgress();
@@ -1121,7 +1163,7 @@
         }
 
         // Avoid creating thousands of buttons on every transport action in a closed panel.
-        if (state.queue.length > 100 && $('itPanelQueue')?.hidden) { host.textContent = ''; return; }
+        if (state.queue.length > 100 && ($('itPanelQueue')?.hidden || $('itPlayerPanel')?.inert)) { host.textContent = ''; return; }
         var focused = document.activeElement;
         var focusedId = host.contains(focused) && (focused.getAttribute('data-queue-track') || focused.getAttribute('data-row-id'));
         var focusedAction = focusedId && focused.dataset.queueControl;
@@ -1227,9 +1269,10 @@
         }
         renderAvailableTracks(host);
         filterQueue();
-        var duration = state.queue.slice(state.index).reduce((total, t) => total + (t.duration || 0), 0);
-        setText('itQueuedTime', state.queue.length ? state.queue.length + (state.queue.length === 1 ? ' song' : ' songs') +
-            ' · ' + fmt(Math.max(0, duration - Math.floor(checkpoint()))) + ' remaining' : '');
+        const pending = state.queue.slice(state.index);
+        queueKnown = pending.every(t => t.duration > 0);
+        queueSeconds = pending.reduce((sum, t) => sum + (Number(t.duration) || 0), 0);
+        updateQueueTime();
         if (focusedId) {
             var selector = '[data-row-id="' + focusedId + '"]';
             var replacement = focusedAction && host.querySelector(selector + '[data-queue-control="' + focusedAction + '"]');
@@ -1333,6 +1376,7 @@
             var img = make('img');
             img.src = coverUrl + t.id;
             img.alt = '';
+            img.onerror = () => { img.hidden = true; };
             art.appendChild(img);
         }
 
@@ -1363,9 +1407,11 @@
 
     // ===== Events =====
     players.forEach(function (a) {
-        a.addEventListener('play', function () { if (a !== audio) return; playing = true; failed = false; render(); });
+        a.addEventListener('play', function () { if (a !== audio) return; playing = true; failed = false; setFlow('loading'); render(); });
         a.addEventListener('playing', function () {
             if (a !== audio) return;
+            if (a.paused) return;
+            setFlow('playing');
             yielded = false;
             window.dispatchEvent(new CustomEvent('player:audible'));
             saveState();
@@ -1382,10 +1428,11 @@
             }
             preloadNext();
         });
-        a.addEventListener('pause', function () { if (a !== audio || !a.paused) return; cancelFade(); playing = false; lastCurrentTime = null; saveState(); render(); });
-        a.addEventListener('ended', function () { if (a !== audio) return; advance(); });
+        a.addEventListener('pause', function () { if (a !== audio || !a.paused) return; if (!failed) setFlow('paused'); cancelFade(); playing = false; lastCurrentTime = null; saveState(); render(); });
+        a.addEventListener('ended', function () { if (a !== audio) return; setFlow('ended'); advance(); });
         a.addEventListener('timeupdate', function () { if (a !== audio) return; trackPlaybackTime(); });
-        a.addEventListener('durationchange', function () { if (a !== audio) return; updateProgress(); });
+        a.addEventListener('progress', function () { if (a === audio) paintBuffer(); });
+        a.addEventListener('durationchange', function () { if (a !== audio) return; paintBuffer(); updateProgress(); });
         a.addEventListener('loadedmetadata', function () {
             if (a !== audio) return;
             if (resumeAt && hasDuration() && resumeAt < audio.duration - 0.5) audio.currentTime = resumeAt;
@@ -1393,7 +1440,22 @@
             render();
         });
         a.addEventListener('waiting', function () {
-            if (a === audio && !failed && !a.paused) notice('Buffering…', false, true);
+            if (a !== audio || failed || a.paused) return;
+            lastCurrentTime = null;
+            setFlow('waiting');
+            notice('Buffering…', false, true);
+        });
+        a.addEventListener('seeking', function () {
+            if (a !== audio || failed) return;
+            lastCurrentTime = null;
+            setFlow('seeking');
+        });
+        a.addEventListener('seeked', function () {
+            if (a !== audio || failed || a.seeking) return;
+            lastCurrentTime = a.currentTime;
+            if (a.paused) setFlow('paused');
+            else if (a.readyState >= 3) setFlow('playing');
+            updateProgress();
         });
         a.addEventListener('error', function () { if (a === audio) handleFailure(); });
     });
@@ -1437,6 +1499,13 @@
         }
     });
 
+    function updateQueueTime() {
+        const count = state.queue.length;
+        const label = count + (count === 1 ? ' song' : ' songs');
+        const time = queueKnown ? ' · ' + fmt(Math.max(0, queueSeconds - Math.floor(checkpoint()))) + ' remaining' : '';
+        setText('itQueuedTime', count ? label + time : '');
+    }
+
     function showPlayerPanel(tab, focusTab) {
         var panel = document.getElementById('itPlayerPanel');
         var selected = tab === 'queue' ? 'queue' : 'now';
@@ -1461,6 +1530,7 @@
             body.hidden = !active;
         });
         if (selected === 'queue' && state.queue.length > 100) renderQueue();
+        else if (selected === 'queue') updateQueueTime();
     }
 
     function closePlayerPanel() {
@@ -1468,6 +1538,7 @@
         if (!panel || panel.inert) return;
         var returnFocus = panel.contains(document.activeElement);
         var opener = panelOpener || document.querySelector('[data-action="show-panel"][data-panel-tab="queue"]');
+        if (opener?.offsetWidth === 0) opener = document.querySelector('.hf-open') || opener;
         if (returnFocus) (state.queue.length ? opener : $('mainContent'))?.focus({ preventScroll: true });
         document.body.classList.remove('it-panel-open');
         panel.setAttribute('aria-hidden', 'true');
@@ -1476,6 +1547,7 @@
             button.setAttribute('aria-expanded', 'false');
         });
         panelOpener = null;
+        if ($('hfReturn')) $('hfReturn').hidden = true;
     }
 
     // This drawer is non-modal. If keyboard navigation leaves a full-width
@@ -1573,14 +1645,35 @@
         if (e.key === storageKey && !playing) yielded = true;
     });
 
-    var seek = document.getElementById('itSeek');
-    if (seek) {
-        seek.addEventListener('input', function () { seekToValue(seek.value); });
-        seek.addEventListener('change', finishSeeking);
-        seek.addEventListener('blur', finishSeeking);
-        seek.addEventListener('pointerup', finishSeeking);
-        seek.addEventListener('pointercancel', finishSeeking);
+    // Keep pointer previews local. Keyboard and assistive input commit immediately.
+    function bindRange(range) {
+        if (!range) return;
+        range.addEventListener('pointerdown', e => {
+            if (e.button > 0 || !hasDuration()) return;
+            draggedRange = range;
+            range.setPointerCapture?.(e.pointerId);
+        });
+        range.addEventListener('input', () => {
+            if (draggedRange !== range) {
+                seekToValue(range.value);
+                finishSeeking();
+                return;
+            }
+            if (!hasDuration()) return;
+            seeking = true;
+            seekPreviewTime = audio.duration * Number(range.value) / 100;
+            updateProgress();
+        });
+        function complete(event) {
+            if (draggedRange !== range) return;
+            draggedRange = null;
+            if (seeking && event.type !== 'pointercancel') seekToValue(range.value);
+            finishSeeking();
+        }
+        ['change', 'pointerup', 'pointercancel', 'lostpointercapture', 'blur'].forEach(name => range.addEventListener(name, complete));
     }
+    bindRange($('itSeek'));
+    bindRange($('itFullSeek'));
 
     var volume = document.getElementById('itVolume');
     if (volume) {
@@ -1632,7 +1725,6 @@
     }
 
     // Expanded controls use the same active audio element through crossfades.
-    $('itFullSeek')?.addEventListener('input', function () { seekToValue(this.value); finishSeeking(); });
     $('itFullVolume')?.addEventListener('input', function () { setVolume(Number(this.value)); });
     $('itSpeed')?.addEventListener('change', function () {
         speed = Number(this.value);
@@ -1759,6 +1851,7 @@
         getState: function () { return JSON.parse(JSON.stringify(state)); },
         isPlaying: function () { return playing; },
         getCurrentTrack: function () { return state.queue[state.index] || null; },
+        getPlaybackFlow: () => flow,
         getPlaybackPosition: playbackPosition
     };
 

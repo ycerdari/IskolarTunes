@@ -9,19 +9,134 @@
     const lyrics = $('itLyrics'), lyricsToggle = $('acLyricsToggle');
     const dock = document.querySelector('.ac-dock-art');
     const thumb = dock.querySelector('img');
+    // The app text preference can change CSS zoom without a viewport resize.
+    const bar = dock.closest('.it-player-bar');
+    function fitPlayer() {
+        const w = bar.offsetWidth;
+        bar.classList.toggle('hf-compact', w < 768);
+        bar.classList.toggle('hf-narrow', w < 360);
+        bar.classList.toggle('hf-tiny', w < 280);
+        if (box.open) box.classList.toggle('hf-tight', box.clientWidth < 280 || (innerWidth > 767 && box.clientWidth < 768));
+    }
+    if (typeof ResizeObserver === 'function') {
+        let fitFrame;
+        const measure = new ResizeObserver(() => {
+            cancelAnimationFrame(fitFrame);
+            fitFrame = requestAnimationFrame(fitPlayer);
+        });
+        measure.observe(bar);
+        measure.observe(box);
+    } else window.addEventListener('resize', fitPlayer);
+    fitPlayer();
     let current, technical = '', frame, touch, lastTap = 0;
+
+    // The two designs share the existing persistent controller. These bindings
+    // change presentation only, including during a gapless handoff.
+    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    const reduced = () => media.matches || document.documentElement.hasAttribute('data-it-rmot');
+    const visible = () => box.open && !document.hidden && !lyrics.open;
+    const press = sleeve.querySelector('.hf-press');
+    const stateLabels = { playing: 'Now playing', paused: 'Paused', waiting: 'Buffering', seeking: 'Seeking',
+        loading: 'Loading', ended: 'Finished', error: 'Unavailable' };
+    let rotor, ramp, targetRate = 0, reveal;
+    function spin(rate, duration) {
+        if (!press.animate) return;
+        if (!rotor && rate) {
+            rotor = press.animate([{ transform: 'rotate(0turn)' }, { transform: 'rotate(1turn)' }],
+                { duration: 1800, iterations: Infinity });
+            rotor.playbackRate = 0;
+        }
+        if (!rotor || (targetRate === rate && duration)) return;
+        cancelAnimationFrame(ramp);
+        targetRate = rate;
+        const from = rotor.playbackRate;
+        const start = performance.now();
+        if (rate) rotor.play();
+        function adjust(time) {
+            const t = duration ? Math.min(1, Math.max(0, time - start) / duration) : 1;
+            rotor.playbackRate = from + (rate - from) * t * t * (3 - 2 * t);
+            if (t < 1) ramp = requestAnimationFrame(adjust);
+            else if (!rate) rotor.pause();
+        }
+        adjust(start);
+    }
+    function position(progress) {
+        // Pivot (456,86), center (244,250), stylus length 250 in the SVG viewBox.
+        const d = Math.hypot(212, 164);
+        const r = 188 - 88 * Math.max(0, Math.min(1, progress));
+        const angle = Math.atan2(164, -212) - Math.acos((d*d + 250*250 - r*r) / (500*d));
+        sleeve.style.setProperty('--hf-angle', angle + 'rad');
+    }
+    function follow(pos) {
+        if (!visible() || sleeve.dataset.style !== 'vinyl') return;
+        const state = player.getPlaybackFlow();
+        if (!pos.duration || pos.trackId !== current || state === 'ended' || state === 'error') {
+            sleeve.style.removeProperty('--hf-angle');
+        } else position(pos.seconds / pos.duration);
+    }
+    function motion() {
+        const flow = player.getPlaybackFlow();
+        box.dataset.flow = flow;
+        $('hfState').textContent = stateLabels[flow] || 'Now playing';
+        const enabled = visible() && !reduced() && document.documentElement.dataset.itSpin !== '0'
+            && (sleeve.dataset.style === 'vinyl' || (box.dataset.room === 'cinema' && sleeve.dataset.style === 'cover'));
+        spin(enabled && flow === 'playing' ? 1 : 0,
+            !enabled ? 0 : flow === 'playing' ? 820 : flow === 'paused' ? 560 : 0);
+        follow(player.getPlaybackPosition());
+        paint();
+    }
+    function showArtwork() {
+        reveal?.cancel();
+        if (visible() && !reduced() && sleeve.animate) {
+            reveal = sleeve.animate([{ opacity: .35, transform: 'translateY(10px) scale(.965)' },
+                { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,.76,.2,1)' });
+        }
+    }
+    function room(value) {
+        const design = value === 'cinema' ? 'cinema' : 'midnight';
+        box.dataset.room = design;
+        box.querySelectorAll('[data-room-choice]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.roomChoice === design)));
+        artwork(design === 'cinema' ? 'cover' : 'vinyl');
+    }
+    const preview = $('hfPreview');
+    const range = $('itFullSeek');
+    range.addEventListener('pointermove', event => {
+        const { duration } = player.getPlaybackPosition();
+        if (!duration || event.pointerType === 'touch') { preview.hidden = true; return; }
+        const rect = range.getBoundingClientRect();
+        const part = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+        const sec = Math.floor(part * duration);
+        preview.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+        preview.style.left = (part * 100) + '%';
+        preview.hidden = false;
+    });
+    range.addEventListener('pointerleave', () => { preview.hidden = true; });
+    $('hfVisualizer').addEventListener('change', e => artwork(e.target.value));
+    $('hfReturn').addEventListener('click', () => {
+        $('itPlayerPanel').querySelector('[data-action="close-panel"]').click();
+        dock.click();
+        $('itFullQueue').focus();
+    });
+    window.addEventListener('player:flow', motion);
+    window.addEventListener('player:progress', e => follow(e.detail));
+    window.addEventListener('player:scrub', e => { if (visible()) position(e.detail); });
+    media.addEventListener?.('change', motion);
+    let savedRoom;
+    try { savedRoom = localStorage.getItem('it:after-class:player-room'); } catch (_) { /* Storage is optional. */ }
+    room(savedRoom);
+
 
     function paint() {
         cancelAnimationFrame(frame);
-        if (!box.open || lyrics.open || canvas.hidden || document.hidden) return;
+        if (!visible() || canvas.hidden || player.getPlaybackFlow() !== 'playing') return;
         const analyser = player.spectrum();
         if (!analyser) { player.notice('Visualizer unavailable on this device.'); artwork('cover'); return; }
         const bins = new Uint8Array(analyser.frequencyBinCount);
         const context = canvas.getContext('2d');
+        const accent = getComputedStyle(box).getPropertyValue('--it-gold').trim();
         function draw() {
             analyser.getByteFrequencyData(bins);
             context.clearRect(0, 0, 600, 600);
-            const accent = getComputedStyle(box).getPropertyValue('--it-gold').trim();
             if (sleeve.dataset.style === 'wave') {
                 analyser.getByteTimeDomainData(bins);
                 context.beginPath();
@@ -53,14 +168,17 @@
         canvas.hidden = !['spectrum', 'wave', 'ring'].includes(mode);
         cover.hidden = !canvas.hidden;
         box.querySelectorAll('[data-art]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.art === mode)));
-        paint();
+        $('hfVisualizer').value = canvas.hidden ? '' : mode;
+        motion();
+        showArtwork();
     }
 
     function link(node, base, id, label) {
         node.textContent = label || '';
         if (!id) { node.removeAttribute('href'); return; }
-        const url = new URL(base, document.baseURI);
-        url.searchParams.set('id', id);
+        const template = base.includes('__artist__');
+        const url = new URL(base.replace('__artist__', encodeURIComponent(id)), document.baseURI);
+        if (!template) url.searchParams.set('id', id);
         node.href = url.href;
     }
 
@@ -86,6 +204,7 @@
         const id = track?.id;
         const key = String(Math.abs(Number(id) || 0) % 5);
         dock.dataset.sleeve = box.dataset.sleeve = key;
+        box.style.setProperty('--hf-tint', String((Number(id) || 0) * 47 % 360));
         const src = track?.hasCover ? $('itPersistentPlayer').dataset.coverUrl + id : '';
         if (lastSource === src) return;
         lastSource = src;
@@ -111,7 +230,7 @@
     lyricsToggle.addEventListener('click', () => {
         lyrics.open = !lyrics.open;
         lyricsToggle.setAttribute('aria-expanded', String(lyrics.open));
-        paint();
+        motion();
     });
     function update() {
         const t = player.getCurrentTrack();
@@ -121,6 +240,9 @@
         if (current !== t.id) {
             current = t.id;
             technical = '';
+            preview.hidden = true;
+            showArtwork();
+            follow(player.getPlaybackPosition());
             metadata(t.id);
         }
         $('itSource').textContent = player.source() || 'IskolarTunes';
@@ -136,9 +258,10 @@
     document.addEventListener('click', e => {
         if (e.target.closest('[data-expand-player]') && player.getCurrentTrack()) {
             box.showModal();
+            fitPlayer();
             box.scrollTop = 0;
             update();
-            paint();
+            motion();
         }
     });
     box.addEventListener('click', e => {
@@ -147,17 +270,27 @@
         if (b.matches('[data-collapse-player],a')) box.close();
         if (b.dataset.skip) player.seekBy(Number(b.dataset.skip));
         if (b.dataset.art) artwork(b.dataset.art);
+        if (b.dataset.roomChoice) {
+            if (lyrics.open) lyricsToggle.click();
+            room(b.dataset.roomChoice);
+            try { localStorage.setItem('it:after-class:player-room', box.dataset.room); } catch (_) { /* Keep in memory. */ }
+        }
         if (b.id === 'itFullQueue') {
             box.close();
             document.querySelector('.it-player-bar [data-panel-tab="queue"]').click();
+            $('hfReturn').hidden = false;
         }
         if (b.id === 'itFullSave') window.itSavePlaylist([player.getCurrentTrack()]);
         if (b.id === 'itFullMore') window.itTrackOptions(player.getCurrentTrack());
     });
-    box.addEventListener('close', () => { cancelAnimationFrame(frame); current = null; });
+    box.addEventListener('close', () => {
+        if (box.open) return;
+        current = null;
+        motion();
+    });
     $('itTrackDetails').addEventListener('click', () => box.close());
-    document.addEventListener('visibilitychange', paint);
-    window.addEventListener('it-prefs', paint);
+    document.addEventListener('visibilitychange', motion);
+    window.addEventListener('it-prefs', motion);
     window.addEventListener('player:changed', update);
     sleeve.addEventListener('pointerdown', e => { touch = [e.clientX, e.clientY]; });
     sleeve.addEventListener('pointercancel', () => { touch = null; });

@@ -877,3 +877,64 @@ test('Play next moves the selected songs and clears selection without replacing 
     app.press('next');
     assert.deepEqual(app.order(), [1,4,5,2,3]);
 });
+
+test('turntable follows the active media and clears a stalled notice on pause', () => {
+    const app = createPlayer({ queue: [{ id: 7 }] });
+    const { elements, audio, player } = app;
+    elements.set('itPlaybackNotice', new FakeElement());
+    elements.set('itPlaybackMessage', new FakeElement());
+    player.playTrack(7, [7]);
+    assert.equal(player.getPlaybackFlow(), 'loading');
+    audio.dispatch('playing');
+    assert.equal(player.getPlaybackFlow(), 'playing');
+    audio.dispatch('waiting');
+    assert.equal(player.getPlaybackFlow(), 'waiting');
+    assert.equal(elements.get('itPlaybackMessage').textContent, 'Buffering…');
+    player.pause();
+    assert.equal(player.getPlaybackFlow(), 'paused');
+    assert.equal(elements.get('itPlaybackMessage').textContent, '');
+    audio.dispatch('playing');
+    assert.equal(player.getPlaybackFlow(), 'paused');
+});
+
+test('seeks alone cannot record a play and real listening can still record once', () => {
+    const { player, audio, playRequests } = createPlayer({ queue: [{ id: 1 }] });
+    player.playTrack(1, [1]);
+    audio.readyState = 4;
+    audio.dispatch('playing');
+    for (let i = 0; i < 31; i++) {
+        audio.dispatch('seeking');
+        audio.currentTime++;
+        audio.dispatch('timeupdate');
+        audio.dispatch('seeked');
+    }
+    assert.equal(playRequests(), 0);
+    for (let i = 0; i < 40; i++) {
+        audio.currentTime++;
+        audio.dispatch('timeupdate');
+    }
+    assert.equal(playRequests(), 1);
+});
+
+test('drag previews, cancel, commit and unknown duration preserve one transport', () => {
+    const { player, audio, elements } = createPlayer({ queue: [{ id: 1 }] });
+    player.playTrack(1, [1]);
+    const range = elements.get('itSeek');
+    range.dispatch('pointerdown');
+    range.value = '50';
+    range.dispatch('input');
+    assert.equal(elements.get('itTime').textContent, '1:30');
+    assert.equal(audio.currentTime, 0);
+    range.dispatch('pointercancel', { type: 'pointercancel' });
+    assert.equal(audio.currentTime, 0);
+    range.dispatch('pointerdown');
+    range.value = '25';
+    range.dispatch('input');
+    range.dispatch('pointerup');
+    assert.equal(audio.currentTime, 45);
+    assert.equal(audio.playCalls, 1);
+    audio.duration = NaN;
+    audio.dispatch('durationchange');
+    assert.equal(range.disabled, true);
+    assert.equal(elements.get('itDur').textContent, '—');
+});
