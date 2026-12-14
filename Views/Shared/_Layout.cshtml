@@ -45,6 +45,10 @@
     <link rel="stylesheet" href="~/css/after-class-discovery.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/after-class-community.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/after-class-finish.css" asp-append-version="true" />
+    @if (ctrl != "admin" && ctrl != "settings" && ctrl != "artistsettings")
+    {
+        <link rel="stylesheet" href="~/css/after-class-prestige.css" asp-append-version="true" />
+    }
 </head>
 <body>
     <a class="it-skip-link" href="#mainContent">Skip to main content</a>
