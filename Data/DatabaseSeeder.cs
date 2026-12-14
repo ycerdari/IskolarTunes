@@ -66,7 +66,7 @@ public sealed class DatabaseSeeder
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
-        await EnsureRolesAsync();
+        await EnsureRolesAsync(cancellationToken);
         await EnsureGenresAsync(cancellationToken);
         await EnsureAdminAsync(cancellationToken);
 
@@ -74,12 +74,12 @@ public sealed class DatabaseSeeder
             await EnsureDevelopmentSamplesAsync(cancellationToken);
     }
 
-    private async Task EnsureRolesAsync()
+    private async Task EnsureRolesAsync(CancellationToken cancellationToken)
     {
         var existingRoles = await _roles.Roles.AsNoTracking()
             .Where(role => role.Name != null && RequiredRoles.Contains(role.Name))
             .Select(role => role.Name!)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
         var existing = existingRoles.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         foreach (var roleName in RequiredRoles)
