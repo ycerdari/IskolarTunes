@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using IskolarTunes.Services;
 using Microsoft.AspNetCore.Identity.UI.Services;
@@ -274,8 +275,81 @@ var app = builder.Build();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
-    var seeder = scope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
-    await seeder.SeedAsync();
+    var seeder = scope.ServiceProvider
+        .GetRequiredService<DatabaseSeeder>();
+
+    var isAzure = !string.IsNullOrWhiteSpace(
+        Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME"));
+
+    if (!isAzure)
+    {
+        await seeder.SeedAsync();
+    }
+    else
+    {
+        var db = scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+
+        var connection = db.Database.GetDbConnection();
+
+        var logger = scope.ServiceProvider
+            .GetRequiredService<ILoggerFactory>()
+            .CreateLogger("AzureSqlStartup");
+
+        using var warmup = new CancellationTokenSource(
+            TimeSpan.FromSeconds(90));
+
+        const int maxAttempts = 6;
+
+        try
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    warmup.Token.ThrowIfCancellationRequested();
+
+                    logger.LogInformation(
+                        "Opening Azure SQL connection. Attempt {Attempt}.",
+                        attempt);
+
+                    await connection.OpenAsync(warmup.Token);
+
+                    logger.LogInformation(
+                        "Azure SQL connection established.");
+
+                    break;
+                }
+                catch (SqlException ex) when (
+                    attempt < maxAttempts &&
+                    !warmup.IsCancellationRequested &&
+                    (ex.Number is 40613 or 40197 or 40501 or -2))
+                {
+                    var delay = TimeSpan.FromSeconds(
+                        Math.Min(20, 5 * Math.Pow(2, attempt - 1)));
+
+                    logger.LogWarning(
+                        "Temporary Azure SQL error {ErrorNumber}. " +
+                        "Retrying in {DelaySeconds} seconds.",
+                        ex.Number,
+                        delay.TotalSeconds);
+
+                    await connection.CloseAsync();
+
+                    await Task.Delay(delay, warmup.Token);
+                }
+            }
+
+            await seeder.SeedAsync();
+
+            logger.LogInformation(
+                "IskolarTunes database initialization completed.");
+        }
+        finally
+        {
+            await connection.CloseAsync();
+        }
+    }
 }
 
 app.Use(async (context, next) =>
