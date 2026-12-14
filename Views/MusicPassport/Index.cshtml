@@ -10,9 +10,12 @@
     }).ToList();
 }
 <link rel="stylesheet" href="~/css/music-passport.css" asp-append-version="true" />
-<section class="mp-hero" aria-labelledby="passportTitle">
-    <p class="mp-eyebrow">ISKOLARTUNES · BIYAHE / STOP 04</p>
-    <h1 id="passportTitle">Isko Music Passport.</h1>
+<div class="au-universe au-paper" data-edition="04">
+    <partial name="_UniverseTrail" model='@("College stamps")' />
+<section class="mp-hero ac-feature" aria-labelledby="passportTitle">
+        <partial name="_UniverseArt" model="4" />
+    <p class="mp-eyebrow">AFTER CLASS  /  04</p>
+    <h1 id="passportTitle">Isko Music Passport</h1>
     <p>Every college has a sound. Discover yours, then explore another.</p>
     <div class="mp-progress">
         <div><strong>@Model.EarnedCount / @Model.Stops.Count</strong> college stamps</div>
@@ -58,7 +61,7 @@
         {
             <p class="mp-empty">No eligible songs by other artists at this stop yet.</p>
         }
-        <a class="mp-link" data-nav="true" asp-controller="Home" asp-action="Index" asp-route-college="@card.Stop.Stamp.College">Discover @card.Stop.Stamp.College music <span aria-hidden="true">→</span></a>
+        <a class="mp-link" data-nav="true" asp-controller="Home" asp-action="Index" asp-route-college="@card.Stop.Stamp.College" asp-fragment="shelf">Discover @card.Stop.Stamp.College music <span aria-hidden="true">→</span></a>
     </article>
 }
 </div>
@@ -69,3 +72,4 @@
     <article><h3>Campus Explorer</h3><p>Explore all supported campus stops.</p><strong>@(Model.Stops.Count > 0 && Model.EarnedCount == Model.Stops.Count ? "Earned" : "Not yet earned")</strong></article>
 </div>
 <p class="mp-note">Progress is calculated when the page loads. <a asp-controller="MusicPassport" asp-action="Index" data-nav="true">Refresh passport</a> after discovering a song; the existing player normally records a play after 30 seconds of listening.</p>
+</div>

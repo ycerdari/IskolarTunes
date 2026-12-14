@@ -1,7 +1,11 @@
-﻿(function () {
+﻿(function register(mount) {
+    window.addEventListener('it:init-page', mount);
+    if (document.currentScript?.dataset.partialPage !== 'true') mount();
+})(function mount() {
     'use strict';
-
-    if (!document.querySelector('.st-shell')) return;
+    var frame = document.querySelector('.st-frame');
+    if (!frame || frame.dataset.languageReady) return;
+    frame.dataset.languageReady = 'true';
 
     var FIL = {
         // Page frame
@@ -348,13 +352,13 @@
         var want = String(code) === '1';
         if (want === active) return;
         active = want;
-        document.documentElement.setAttribute('lang', want ? 'fil' : 'en');
+        frame.setAttribute('lang', want ? 'fil' : 'en');
 
         if (want) {
-            translateTree(document.body);
+            translateTree(frame);
             document.title = originalTitle.replace('Settings', 'Mga Setting');
             refreshSearch();
-            observer.observe(document.body, { childList: true, subtree: true });
+            observer.observe(frame, { childList: true, subtree: true });
         } else {
             observer.disconnect();
             restoreAll();
@@ -366,5 +370,10 @@
     }
 
     setLang(current());
-    window.addEventListener('it-prefs', function () { setLang(current()); });
-})();
+    function syncLanguage() { setLang(current()); }
+    window.addEventListener('it-prefs', syncLanguage);
+    window.addEventListener('it:before-swap', function () {
+        observer.disconnect();
+        window.removeEventListener('it-prefs', syncLanguage);
+    }, { once: true });
+});

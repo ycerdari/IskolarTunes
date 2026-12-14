@@ -1,0 +1,128 @@
+@model IskolarTunes.ViewModels.CollectionViewModel
+@{
+    var first = Model.Tracks.FirstOrDefault();
+    var paged = Model.HasMore || Model.Page > 1;
+    var save = Model.ReleaseSaved ? "Remove from Library" : "Save to Library";
+}
+<link rel="stylesheet" href="~/css/after-class-release.css" asp-append-version="true" />
+<div class="it-collection ac-edition" data-artist-edition data-track-list="@Model.Title" data-paged="@paged.ToString().ToLowerInvariant()">
+    <header class="edition-hero" aria-labelledby="editionName">
+        <div class="edition-jacket" aria-hidden="true">
+            <div class="edition-vinyl">
+                <span class="edition-center">
+                    @if (Model.ReleaseCoverId is int labelId)
+                    {
+                        <img src="@Url.Action("Cover", "Media", new { id = labelId })" alt="" />
+                    }
+                </span>
+            </div>
+            <div class="edition-print it-g@((Model.Id ?? 0) % 5)">
+                <span class="edition-initial">@System.Globalization.StringInfo.GetNextTextElement(Model.Title)</span>
+                @if (Model.ReleaseCoverId is int coverId)
+                {
+                    <img src="@Url.Action("Cover", "Media", new { id = coverId })" alt="" fetchpriority="high" />
+                }
+            </div>
+        </div>
+        <div class="edition-copy">
+            <p class="edition-type">@Model.Label
+                @if (Model.ReleaseYear is int year)
+                {
+                    <span> · @year</span>
+                }
+            </p>
+            <h1 id="editionName">@Model.Title</h1>
+            @if (!string.IsNullOrWhiteSpace(Model.Creator))
+            {
+                <p class="edition-credit">
+                    @if (Model.ReleaseArtistId is string artistId)
+                    {
+                        <a data-nav asp-controller="Artists" asp-action="Details" asp-route-id="@artistId">@Model.Creator</a>
+                    }
+                    else
+                    {
+                        @Model.Creator
+                    }
+                </p>
+            }
+            <p class="edition-length">@(paged ? "On this page · " : "")@Model.Summary</p>
+            <div class="edition-commands" role="group" aria-label="Release actions">
+                @if (first is not null)
+                {
+                    <button type="button" class="it-collection-play" data-play="@first.Id"
+                            data-context-ids="@string.Join(",", first.QueueTrackIds)"
+                            data-title="@first.Title" data-artist="@first.ArtistName" data-genre="@first.Genre"
+                            data-college="@first.College" data-duration="@first.DurationSeconds" data-has-cover="@first.HasCover.ToString().ToLowerInvariant()">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>
+                        Play
+                    </button>
+                    <button type="button" data-bulk="shuffle" aria-label="Shuffle release" title="Shuffle">
+                        <svg class="ac-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                    </button>
+                }
+                @if (Model.CanSaveRelease && Model.Id is int releaseId)
+                {
+                    <form asp-controller="Library" asp-action="SaveRelease" asp-route-id="@releaseId" method="post" data-nav="true">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="save" value="@(!Model.ReleaseSaved ? "true" : "false")" />
+                        <button type="submit" class="edition-save" aria-pressed="@Model.ReleaseSaved.ToString().ToLowerInvariant()" aria-label="@save" title="@save">
+                            <svg class="ac-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4Z"/></svg>
+                            <span>@(Model.ReleaseSaved ? "Saved" : "Save")</span>
+                        </button>
+                    </form>
+                }
+                @if (first is not null)
+                {
+                    <details class="edition-more">
+                        <summary aria-label="More release actions" title="More release actions">
+                            <svg class="ac-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="4"/></svg>
+                        </summary>
+                        <div>
+                            <button type="button" data-bulk="append">Add all to queue</button>
+                            <button type="button" data-bulk="save">Save to playlist</button>
+                            <button type="button" data-bulk="share">Share link</button>
+                            <button type="button" data-pin="@Model.Title" aria-pressed="false" hidden>Pin on this device</button>
+                        </div>
+                    </details>
+                }
+            </div>
+        </div>
+    </header>
+    @if (first is null)
+    {
+        <section class="it-collection-empty" aria-live="polite">@Model.EmptyMessage</section>
+    }
+    else
+    {
+        <h2 class="edition-heading">Track list</h2>
+        <ol class="edition-tracks">
+            @foreach (var track in Model.Tracks)
+            {
+                <li>
+                    <span class="edition-position" aria-hidden="true">@track.Position.ToString("00")</span>
+                    <a class="edition-title" data-nav asp-controller="Tracks" asp-action="Details" asp-route-id="@track.Id">
+                        <span class="edition-thumb" aria-hidden="true">
+                            @if (track.HasCover)
+                            {
+                                <img src="@Url.Action("Cover", "Media", new { id = track.Id })" loading="lazy" alt="" />
+                            }
+                        </span>
+                        <span><strong>@track.Title</strong><small>@track.ArtistName</small></span>
+                    </a>
+                    <span class="edition-time">@(track.DurationSeconds > 0 ? $"{track.DurationSeconds / 60}:{track.DurationSeconds % 60:00}" : "—")</span>
+                    <div class="tt">
+                        <partial name="~/Views/Tracks/_LikeButton.cshtml" model="@(new IskolarTunes.ViewModels.LikeButtonViewModel
+                            { TrackId = track.Id, Liked = track.LikedByMe, Count = track.LikeCount })" />
+                    </div>
+                    <button type="button" class="edition-play" aria-label="Play @track.Title" data-play="@track.Id"
+                            data-context-ids="@string.Join(",", track.QueueTrackIds)" data-title="@track.Title" data-artist="@track.ArtistName"
+                            data-college="@track.College" data-duration="@track.DurationSeconds" data-genre="@track.Genre" data-has-cover="@track.HasCover.ToString().ToLowerInvariant()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>
+                    </button>
+                </li>
+            }
+        </ol>
+    }
+    <partial name="_MusicPages" model="@((Model.Page, Model.HasMore))" />
+    <a class="it-collection-back" data-nav asp-controller="Library" asp-action="Index">Back to Library</a>
+</div>

@@ -64,7 +64,7 @@ public class PlaylistsController : Controller
         var userId = _userManager.GetUserId(User);
         var allowExplicit = await _settings.AllowsExplicitAsync(userId);
 
-        var playlist = await _context.Playlists
+        var playlist = await _context.Playlists.AsNoTracking()
             .Include(p => p.Owner)
                   .ThenInclude(o => o!.ArtistProfile)
             .Include(p => p.PlaylistTracks
@@ -85,7 +85,10 @@ public class PlaylistsController : Controller
         if (!playlist.IsPublic && !canEdit && !await PlaylistSharing.Invited(_context, playlist.Id, userId)) return NotFound();
         ViewData["CanEditTracks"] = canEdit;
 
-        var trackIds = playlist.PlaylistTracks.Select(pt => pt.TrackId).ToList();
+        // Keep membership and visibility in SQL even for large or empty playlists.
+        var membership = _context.PlaylistTracks.Where(pt => pt.PlaylistId == playlist.Id);
+        var trackIds = _context.Tracks.PublicTracks(allowExplicit)
+            .Where(track => membership.Any(pt => pt.TrackId == track.Id)).Select(track => track.Id);
 
         ViewData["LikeCounts"] = await _context.TrackLikes
             .Where(l => trackIds.Contains(l.TrackId))
@@ -100,10 +103,9 @@ public class PlaylistsController : Controller
 
         if (canEdit)
         {
-            var existingIds = playlist.PlaylistTracks.Select(pt => pt.TrackId).ToList();
             var available = await _context.Tracks
                 .PublicTracks(allowExplicit)
-                .Where(t => !existingIds.Contains(t.Id))
+                .Where(t => !membership.Any(pt => pt.TrackId == t.Id))
                 .OrderBy(t => t.Title)
                 .Select(t => new { t.Id, t.Title })
                 .ToListAsync();

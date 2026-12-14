@@ -18,11 +18,37 @@
     const genreLimit = form.querySelector('[data-genre-limit]');
     const genreChoices = [...form.querySelectorAll('[data-genre-choice]')];
     const visibilityChoices = [...form.querySelectorAll('[data-visibility]')];
-    let objectUrl;
+    const summary = form.querySelector('[data-release-summary]');
+    const hint = form.querySelector('[data-visibility-hint]');
+    const proofTitle = form.querySelector('[data-proof-title]');
+    const audioClear = form.querySelector('[data-clear-audio]');
+    const coverClear = form.querySelector('[data-clear-cover]');
+    const coverInput = form.querySelector('[data-cover-file]');
+    const jacket = form.querySelector('[data-cover-proof]');
+    const label = form.querySelector('[data-cover-label]');
+    const info = form.querySelector('[data-cover-info]');
+    const savedCover = jacket?.getAttribute('src');
+    const savedAudio = audioMeta?.textContent.trim();
+    const genreSearch = form.querySelector('[data-find-genre]');
+    const genreResults = form.querySelector('[data-genre-results]');
+    let objectUrl, coverUrl, pendingCover;
+    let typedTitle = useExistingRelease?.checked ? '' : releaseTitle?.value || '';
+
+    const updateProof = () => {
+        if (proofTitle) proofTitle.textContent = titleInput?.value.trim() || 'Untitled track';
+    };
+    titleInput?.addEventListener('input', updateProof);
 
     const updateSubmitLabel = () => {
         const selected = visibilityChoices.find(choice => choice.checked);
         if (!selected || !submitButton) return;
+        const help = {
+            Public: 'Listeners can find this track in Browse and Search.',
+            Unlisted: 'This track stays out of Browse and Search.',
+            Draft: 'Saved in Studio. Listeners cannot play a draft.'
+        }[selected.value];
+        if (hint) hint.textContent = help;
+        if (summary) summary.textContent = selected.value + ' · ' + help;
         submitButton.textContent = selected.value === 'Public'
             ? 'Publish track'
             : selected.value === 'Unlisted' ? 'Save as unlisted' : 'Save draft';
@@ -38,7 +64,7 @@
         if (selected?.hidden) existingRelease.value = '';
         if (useExistingRelease?.checked && releaseTitle) {
             const current = existingRelease.selectedOptions[0];
-            releaseTitle.value = current?.dataset.releaseTitle || current?.textContent.trim() || '';
+            releaseTitle.value = current?.value ? current.dataset.releaseTitle || current.textContent.trim() : '';
         }
     };
 
@@ -52,50 +78,165 @@
         if (existingRelease) {
             existingRelease.hidden = !enabled;
             existingRelease.disabled = !enabled;
+            existingRelease.required = enabled;
         }
-        if (releaseTitle) releaseTitle.readOnly = enabled;
+        if (releaseTitle) {
+            if (enabled && !releaseTitle.readOnly) typedTitle = releaseTitle.value;
+            if (!enabled && releaseTitle.readOnly) releaseTitle.value = typedTitle;
+            releaseTitle.readOnly = enabled;
+            releaseTitle.required = !enabled;
+        }
         updateExistingReleases();
     };
 
     const updateGenreState = () => {
         const selected = genreChoices.filter(choice => choice.checked);
         if (genreCount) genreCount.textContent = String(selected.length);
+        const term = genreSearch?.value.trim().toLocaleLowerCase() || '';
+        let matches = 0;
+        for (const choice of genreChoices) {
+            const chip = choice.closest('label');
+            const match = chip.textContent.toLocaleLowerCase().includes(term);
+            chip.hidden = !match && !choice.checked;
+            if (match) matches++;
+        }
+        if (genreResults) genreResults.textContent = term
+            ? (matches ? matches + (matches === 1 ? ' match' : ' matches') : 'No matches. Try another genre.')
+            : 'Pick 1 to 5 genres.';
         if (customGenre) customGenre.hidden = !selected.some(choice => choice.dataset.otherGenre === 'true');
     };
 
-    const updateAudioMeta = file => {
-        if (!audioMeta || !file || !audioPreview) return;
-        const extension = file.name.includes('.') ? file.name.split('.').pop().toUpperCase() : 'Unknown';
-        const currentUrl = URL.createObjectURL(file);
-        if (objectUrl) URL.revokeObjectURL(objectUrl);
-        objectUrl = currentUrl;
-        audioMeta.textContent = `${file.name} | Format: ${extension} | Length: Reading...`;
-        audioPreview.hidden = false;
-        audioPreview.src = currentUrl;
-        audioPreview.addEventListener('loadedmetadata', () => {
-            if (objectUrl !== currentUrl) return;
-            const duration = Number.isFinite(audioPreview.duration) ? Math.ceil(audioPreview.duration) : 0;
-            const minutes = Math.floor(duration / 60);
-            const seconds = String(duration % 60).padStart(2, '0');
-            audioMeta.textContent = `${file.name} | Format: ${extension} | Length: ${duration > 0 ? `${minutes}:${seconds}` : 'Unknown'}`;
-        }, { once: true });
-        audioPreview.addEventListener('error', () => {
-            if (objectUrl === currentUrl) audioMeta.textContent = `${file.name} | Format: ${extension} | Length: Unknown`;
-        }, { once: true });
-        audioPreview.load();
-    };
+    if (genreSearch) {
+        genreSearch.parentElement.hidden = false;
+        genreSearch.addEventListener('input', updateGenreState);
+        genreSearch.addEventListener('keydown', event => {
+            if (event.key === 'Enter') event.preventDefault();
+        });
+    }
 
-    audioInput?.addEventListener('change', () => {
+    // Preview only local files. The server remains responsible for content validation.
+    function checkFile(input, file) {
+        const max = Number(input.dataset.maxBytes);
+        const extensions = input.accept.toLowerCase().split(',');
+        let message = '';
+        if (file && !extensions.some(ext => file.name.toLowerCase().endsWith(ext)))
+            message = 'Choose one of the supported formats listed here.';
+        else if (file && max > 0 && file.size > max)
+            message = 'This file exceeds the size limit shown here.';
+        input.setCustomValidity(message);
+        input.setAttribute('aria-invalid', String(!!message));
+        return message;
+    }
+
+    function displayCover(source) {
+        for (const image of [jacket, label]) {
+            if (!image) continue;
+            image.hidden = !source;
+            if (source) image.src = source;
+            else image.removeAttribute('src');
+        }
+    }
+
+    function clearCover() {
+        pendingCover = null;
+        if (coverUrl) URL.revokeObjectURL(coverUrl);
+        coverUrl = null;
+    }
+
+    function previewCover() {
+        const file = coverInput.files?.[0];
+        clearCover();
+        displayCover(savedCover);
+        coverClear.hidden = !file;
+        const error = checkFile(coverInput, file);
+        if (error || !file) {
+            info.textContent = error || (savedCover ? 'Saved cover' : 'No image selected');
+            return;
+        }
+        const probe = pendingCover = new Image();
+        coverUrl = URL.createObjectURL(file);
+        info.textContent = 'Opening cover…';
+        probe.onload = () => {
+            if (probe !== pendingCover) return;
+            displayCover(coverUrl);
+            info.textContent = file.name + ' · ' + probe.naturalWidth + ' × ' + probe.naturalHeight;
+            pendingCover = null;
+        };
+        probe.onerror = () => {
+            if (probe !== pendingCover) return;
+            clearCover();
+            info.textContent = 'Could not preview this image. Check it before saving.';
+        };
+        probe.src = coverUrl;
+    }
+    coverInput?.addEventListener('change', previewCover);
+    coverClear?.addEventListener('click', () => {
+        coverInput.value = '';
+        previewCover();
+        coverInput.focus();
+    });
+
+    function clearAudio() {
+        if (!audioPreview) return;
+        audioPreview.onloadedmetadata = audioPreview.onerror = null;
+        audioPreview.pause();
+        audioPreview.removeAttribute('src');
+        audioPreview.hidden = true;
+        audioPreview.load();
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = null;
+    }
+
+    function previewAudio() {
         const file = audioInput.files?.[0];
-        if (!file) return;
+        clearAudio();
+        audioClear.hidden = !file;
+        const error = checkFile(audioInput, file);
+        if (!file || error) {
+            audioMeta.textContent = error || savedAudio;
+            return;
+        }
         if (titleInput && !titleInput.value.trim()) {
             titleInput.value = file.name.replace(/\.[^.]+$/, '').slice(0, 80);
+            updateProof();
         }
-        updateAudioMeta(file);
+        const current = objectUrl = URL.createObjectURL(file);
+        const description = file.name + ' · ' + (file.size / 1048576).toFixed(2) + ' MB';
+        audioMeta.textContent = description + ' · Reading length…';
+        audioPreview.hidden = false;
+        audioPreview.onloadedmetadata = () => {
+            if (current !== objectUrl) return;
+            const length = Number.isFinite(audioPreview.duration) ? Math.ceil(audioPreview.duration) : 0;
+            const seconds = String(length % 60).padStart(2, '0');
+            audioMeta.textContent = description + (length ? ' · ' + Math.floor(length / 60) + ':' + seconds : '');
+        };
+        audioPreview.onerror = () => {
+            if (current === objectUrl) audioMeta.textContent = description + ' · Preview unavailable in this browser.';
+        };
+        audioPreview.src = current;
+        audioPreview.load();
+    }
+    audioInput?.addEventListener('change', previewAudio);
+    audioClear?.addEventListener('click', () => {
+        audioInput.value = '';
+        previewAudio();
+        audioInput.focus();
     });
-    window.addEventListener('beforeunload', () => {
-        if (objectUrl) URL.revokeObjectURL(objectUrl);
+    window.addEventListener('pagehide', event => {
+        if (event.persisted) return;
+        clearCover();
+        clearAudio();
     });
+
+    // Native preview controls remain the only source of playback state.
+    const syncPreview = () => {
+        const moving = [...form.querySelectorAll('audio')].some(audio =>
+            !audio.paused && !audio.ended && audio.readyState >= 3);
+        form.classList.toggle('previewing', moving && !document.hidden);
+    };
+    for (const event of ['playing', 'pause', 'ended', 'waiting', 'emptied', 'error'])
+        form.addEventListener(event, syncPreview, true);
+    document.addEventListener('visibilitychange', syncPreview);
 
     const dropzone = form.querySelector('[data-dropzone]');
     dropzone?.addEventListener('dragover', event => {
@@ -113,13 +254,6 @@
         audioInput.files = transfer.files;
         audioInput.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    dropzone?.addEventListener('keydown', event => {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            audioInput?.click();
-        }
-    });
-
     genreChoices.forEach(choice => choice.addEventListener('change', () => {
         const selected = genreChoices.filter(item => item.checked);
         if (selected.length > 5) {
@@ -136,7 +270,12 @@
     useExistingRelease?.addEventListener('change', updateExistingReleaseState);
     existingRelease?.addEventListener('change', updateExistingReleases);
     visibilityChoices.forEach(choice => choice.addEventListener('change', updateSubmitLabel));
-    form.addEventListener('submit', () => {
+    form.addEventListener('submit', event => {
+        if (event.defaultPrevented) return;
+        if (submitButton?.disabled) {
+            event.preventDefault();
+            return;
+        }
         if (submitButton) submitButton.disabled = true;
         if (progress) progress.hidden = false;
     });
@@ -147,8 +286,10 @@
         if (progress) progress.hidden = true;
     });
 
-    updateReleaseType();
     updateExistingReleaseState();
+    updateReleaseType();
+    updateProof();
+    form.querySelector('.it-upload-errors')?.focus();
     updateGenreState();
     updateSubmitLabel();
 })();

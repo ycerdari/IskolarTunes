@@ -3,9 +3,12 @@
     ViewData["Title"] = "Campus Pulse";
     var contextIds = string.Join(",", Model.Tracks.Select(t => t.Id));
 }
+<div class="au-universe au-club" data-edition="03">
+    <partial name="_UniverseTrail" model='@("Daily vote")' />
 <div class="it-stack it-pulse">
-    <header class="it-pulse-hero">
-        <div class="it-kicker">PUP MANILA · THE COMMUNITY SOUNDTRACK</div>
+    <header class="it-pulse-hero ac-feature">
+        <partial name="_UniverseArt" model="3" />
+        <div class="it-kicker">AFTER CLASS  /  03</div>
         <h1>Campus Pulse</h1>
         <p>Different iskolar, one campus rhythm. Choose the music vibe you want to hear and help shape today's mix.</p>
         <span class="it-pulse-date">@Model.Day.ToString("MMMM d, yyyy") · Manila time</span>
@@ -17,22 +20,24 @@
     <section class="it-card" aria-labelledby="pulseVoteTitle">
         <h2 id="pulseVoteTitle">What's your listening vibe today?</h2>
         <p class="it-pulse-muted">Optional. Choose one, change it anytime, or withdraw. Your choice is linked to your account to prevent duplicate votes, but never shown to other listeners individually.</p>
-        <form method="post" asp-controller="CampusPulse" asp-action="Vote">
+        <form id="pulseVote" method="post" data-nav asp-controller="CampusPulse" asp-action="Vote">
             <fieldset class="it-pulse-choices">
                 <legend class="visually-hidden">Listening vibe</legend>
                 @foreach (var vibe in CampusPulse.Vibes)
                 {
-                    <label class="it-pulse-choice">
+                    <label class="it-pulse-choice" data-mood="@vibe.Code">
                         <input type="radio" name="vibe" value="@vibe.Code" checked="@(Model.MyVibe == vibe.Code)" required />
                         <span><strong>@vibe.Label</strong><small>@vibe.Description</small></span>
                     </label>
                 }
             </fieldset>
-            <button type="submit" class="it-pill">@(Model.MyVibe == null ? "Cast my vibe" : "Update my vibe")</button>
         </form>
-        <form method="post" asp-controller="CampusPulse" asp-action="Withdraw" class="it-pulse-withdraw">
-            <button type="submit" class="it-pill it-pill-ghost">Clear my saved selection</button>
-        </form>
+        <div class="ac-vote-actions">
+            <button type="submit" form="pulseVote" class="it-pill">@(Model.MyVibe == null ? "Cast my vibe" : "Update my vibe")</button>
+            <form method="post" data-nav asp-controller="CampusPulse" asp-action="Withdraw">
+                <button type="submit" class="it-pill it-pill-ghost" title="Clear my saved selection">Clear vote</button>
+            </form>
+        </div>
     </section>
     <section class="it-card" aria-labelledby="pulseStatsTitle">
         <h2 id="pulseStatsTitle">Today's campus rhythm</h2>
@@ -93,4 +98,5 @@
         }
     </section>
     <p class="it-pulse-muted">A new listening day starts at midnight in Manila. This is a music preference poll, not a measure of student wellbeing. Previous-day selections stop counting and are cleared on subsequent participation.</p>
+</div>
 </div>

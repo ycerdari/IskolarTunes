@@ -1,10 +1,13 @@
-(function () {
+(function register(mount) {
+    window.addEventListener('it:init-page', mount);
+    if (document.currentScript?.dataset.partialPage !== 'true') mount();
+})(function mount() {
     'use strict';
-
     var root = document.getElementById('itAsLinks');
     var template = document.getElementById('itAsLinkTemplate');
     var add = document.getElementById('itAsAddLink');
-    if (!root || !template || !add) return;
+    if (!root || !template || !add || root.dataset.artistReady) return;
+    root.dataset.artistReady = 'true';
 
     var maxLinks = 5;
     var photoInput = document.getElementById('Profile_ProfilePhoto');
@@ -76,4 +79,4 @@
     }
 
     reindex();
-})();
+});

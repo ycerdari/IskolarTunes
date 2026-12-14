@@ -15,7 +15,7 @@
             const entries = JSON.parse(localStorage.getItem(key) || '[]');
             return entries.filter(item => typeof item?.title === 'string' && typeof item.href === 'string'
                 && new URL(item.href, location.origin).origin === location.origin
-                && /^\/collections\//i.test(item.href));
+                && /^\/(?:collections\/|playlists\/details\/\d+(?:[?#]|$))/i.test(item.href));
         } catch (_) { return []; }
     }
     function save(entries) {
@@ -39,9 +39,10 @@
                 : [{ title: button.dataset.pin, href }, ...entries]);
         }
         if (!section) return;
-        section.hidden = !entries.length;
+        section.hidden = player.isPrivate() || !entries.length;
         const host = section.querySelector('.it-tool-row');
         host.replaceChildren();
+        if (section.hidden) return;
         for (const entry of entries) {
             const group = document.createElement('span');
             const link = document.createElement('a');
@@ -68,8 +69,11 @@
         resume.onclick = player.play;
     }
     document.addEventListener('submit', e => {
-        if (e.target.matches('[data-remove-play]') && !window.confirm('Remove this play from history, charts and listening summaries?'))
-            e.preventDefault();
+        if (!e.target.matches('[data-remove-play]')) return;
+        const title = 'Remove this play from history?';
+        const text = 'It will also be removed from charts and listening summaries.';
+        if (window.itFeedback) window.itFeedback.confirmSubmit(e, title, text, 'Remove play');
+        else if (!window.confirm(title + ' ' + text)) e.preventDefault();
     });
     window.addEventListener('it:init-page', () => { pins(); updateResume(); });
     window.addEventListener('player:changed', updateResume);

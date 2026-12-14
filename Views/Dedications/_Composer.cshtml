@@ -58,9 +58,11 @@
             <p class="it-muted">There are no songs available to dedicate yet.</p>
         }
 
+        <p class="sig-public-note" id="dedicationAudience"><strong>Public dedication</strong>
+            People who can see the wall can read this message, even when you send it anonymously.</p>
         <div class="it-dialog-actions">
             <button type="button" class="it-pill it-pill-ghost" data-close-dialog>Cancel</button>
-            <button type="submit" class="it-pill" disabled="@(Model.Tracks.Count == 0 ? "disabled" : null)">Post dedication</button>
+            <button type="submit" aria-describedby="dedicationAudience" class="it-pill" disabled="@(Model.Tracks.Count == 0 ? "disabled" : null)">Post dedication</button>
         </div>
     </form>
 </dialog>

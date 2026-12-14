@@ -9,31 +9,35 @@
         (Value: "playlists", Label: "Playlists"),
         (Value: "albums", Label: "Albums"),
         (Value: "singles", Label: "Singles"),
-        (Value: "extended-plays", Label: "Extended plays"),
+        (Value: "extended-plays", Label: "EPs"),
         (Value: "mixtapes", Label: "Mixtapes"),
         (Value: "artists", Label: "Artists")
     };
-    var showLikedTracks = Model.Filter is "all" or "playlists" && Model.Query.Length == 0;
-    var noContent = Model.Items.Count == 0
-        || !Model.Items.Any(item => item.Kind != LibraryItemKind.LikedSongs || item.Count > 0);
+    var showLikedTracks = (Model.Filter is "all" or "playlists") && Model.Query.Length == 0;
+    var featureLikes = showLikedTracks && Model.LikedTracks.Count > 0;
+    var shelf = Model.Items.Where(item => item.Kind != LibraryItemKind.LikedSongs
+        || (!featureLikes && (item.Count > 0 || Model.HasMore || Model.Page > 1))).ToList();
+    var noContent = shelf.Count == 0 && !featureLikes;
+    var likeCount = Model.LikedCount;
+    var likedUrl = Url.Action("Index", "Collections", new { kind = "liked" });
     string CountText(LibraryItemViewModel item) => item.Kind == LibraryItemKind.Folder
-        ? $"{item.Count} items"
+        ? (item.Count == 1 ? "1 item" : $"{item.Count} items")
         : item.Count == 1 ? "1 song" : $"{item.Count} songs";
 }
 
 <link rel="stylesheet" href="~/css/library.css" asp-append-version="true" />
 
-<div class="it-library">
-    <header class="it-library-heading">
+<div class="vault vault-gallery" data-vault-reload="true">
+    <header class="vault-heading">
         <div>
+            <span class="vault-engrave">Your private collection</span>
             <h1>Your Library</h1>
-            <p>Keep your playlists and folders together.</p>
         </div>
         <div class="dropdown">
-            <button type="button" class="it-library-create" data-bs-toggle="dropdown" aria-expanded="false">+ Create</button>
+            <button type="button" class="vault-gold" aria-expanded="false" data-bs-toggle="dropdown">+ Create</button>
             <ul class="dropdown-menu dropdown-menu-end">
-                <li><button type="button" class="dropdown-item" data-library-dialog="newPlaylistDialog">Playlist</button></li>
-                <li><button type="button" class="dropdown-item" data-library-dialog="newFolderDialog">Folder</button></li>
+                <li><button type="button" class="dropdown-item" data-library-dialog="newPlaylistDialog"><svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h10M3 10h7m-7 5h5m10 2V6l4-1M18 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0" /></svg>Playlist</button></li>
+                <li><button type="button" class="dropdown-item" data-library-dialog="newFolderDialog"><svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7l2 3h9v11H3z" /></svg>Folder</button></li>
             </ul>
         </div>
     </header>
@@ -47,203 +51,285 @@
         <p class="it-library-error" role="alert">@error</p>
     }
 
-    <div class="it-tool-row" aria-label="Listening shortcuts">
+    <div class="vault-shortcuts">
         <button type="button" id="itContinue" hidden>Continue listening</button>
-        <a data-nav asp-controller="Together" asp-action="Index">Listen together</a>
-        <a href="~/device/index.html">On this device</a>
-        <a data-nav asp-controller="Mixes" asp-action="Index">Smart mixes</a>
-        <a data-nav asp-controller="ListeningHistory" asp-action="Index">Listening history</a>
-        <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="recent">Recently played</a>
-        <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="most-played">Most played</a>
-        <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="unplayed">Not played yet</a>
-        <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="following">From artists you follow</a>
-        <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="newest">New releases</a>
-        <a data-nav asp-controller="Search" asp-action="History">Search history</a>
+        <a data-nav asp-controller="ListeningHistory" asp-action="Index">
+            <svg class="ac-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 5v5h5m4-3v5l3 2"/></svg>Listening history
+        </a>
+        <details class="vault-menu">
+            <summary>More shortcuts</summary>
+            <div>
+                <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="recent">Recently played</a>
+                <a data-nav asp-controller="Mixes" asp-action="Index">Smart mixes</a>
+                <a data-nav asp-controller="Together" asp-action="Index">Listen together</a>
+                <a href="~/device/index.html">On this device</a>
+                <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="most-played">Most played</a>
+                <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="unplayed">Not played yet</a>
+                <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="following">From artists you follow</a>
+                <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="newest">New releases</a>
+                <a data-nav asp-controller="Search" asp-action="History">Search history</a>
+            </div>
+        </details>
     </div>
     <section id="itPins" hidden>
         <h2>Pinned on this device</h2>
         <div class="it-tool-row"></div>
     </section>
 
-    <nav class="it-library-filters" aria-label="Filter your library">
-        @foreach (var filter in filters)
-        {
-            var active = Model.Filter == filter.Value;
-            <a class="it-library-filter@(active ? " active" : string.Empty)"
-               data-nav="true"
-               aria-current="@(active ? "page" : null)"
-               href="@Url.Action("Index", "Library", new { filter = filter.Value, sort = Model.Sort, view = Model.View, q = Model.Query })">@filter.Label</a>
-        }
-    </nav>
+    <div class="vault-bar" role="group" aria-label="Library controls">
+        <nav class="vault-cats" aria-label="Filter your library">
+            @foreach (var filter in filters)
+            {
+                var active = Model.Filter == filter.Value;
+                <a class="vault-cat@(active ? " active" : string.Empty)"
+                   data-nav="true"
+                   aria-current="@(active ? "page" : null)"
+                   href="@Url.Action("Index", "Library", new { filter = filter.Value, sort = Model.Sort, view = Model.View, q = Model.Query })">@filter.Label</a>
+            }
+        </nav>
 
-    <div class="it-library-controls">
-        <form class="it-library-search" asp-controller="Library" asp-action="Index" method="get" data-nav="true">
-            <input type="hidden" name="filter" value="@Model.Filter" />
-            <input type="hidden" name="sort" value="@Model.Sort" />
-            <input type="hidden" name="view" value="@Model.View" />
-            <label class="visually-hidden" for="libraryQuery">Search in your library</label>
-            <input id="libraryQuery" class="form-control" type="search" name="q" value="@Model.Query" maxlength="100" placeholder="Search in your library" />
-            <button type="submit" class="it-library-search-button">Search</button>
-        </form>
+        <div class="vault-tools">
+            <form class="vault-search" role="search" aria-label="Your Library" asp-controller="Library" asp-action="Index" method="get" data-nav="true">
+                <input type="hidden" name="filter" value="@Model.Filter" />
+                <input type="hidden" name="sort" value="@Model.Sort" />
+                <input type="hidden" name="view" value="@Model.View" />
+                <label class="visually-hidden" for="libraryQuery">Search in your library</label>
+                <input id="libraryQuery" class="form-control" type="search" name="q" value="@Model.Query" maxlength="100" placeholder="Search library" />
+                <button type="submit" aria-label="Search library">
+                    <svg class="ac-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                </button>
+            </form>
 
-        <form class="it-library-select" asp-controller="Library" asp-action="Index" method="get" data-nav="true" data-library-auto-submit>
-            <input type="hidden" name="filter" value="@Model.Filter" />
-            <input type="hidden" name="q" value="@Model.Query" />
-            <input type="hidden" name="view" value="@Model.View" />
-            <label for="librarySort">Sort by</label>
-            <select id="librarySort" class="form-select" name="sort">
-                <option value="recents" selected="@(Model.Sort == "recents" ? "selected" : null)">Recents</option>
-                <option value="recently-added" selected="@(Model.Sort == "recently-added" ? "selected" : null)">Recently added</option>
-                <option value="release-date" selected="@(Model.Sort == "release-date" ? "selected" : null)">Release date</option>
-                <option value="alphabetical" selected="@(Model.Sort == "alphabetical" ? "selected" : null)">Alphabetical</option>
-                <option value="creator" selected="@(Model.Sort == "creator" ? "selected" : null)">Creator</option>
-            </select>
-        </form>
+            <details class="vault-menu vault-filters">
+                <summary aria-label="Filter, sort and change layout">
+                    <svg class="ac-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m5 0h8M3 17h10m5 0h3M8 5h5v4H8zM13 15h5v4h-5z"/></svg>
+                    <span>@filters.First(f => f.Value == Model.Filter).Label</span><b>Sort &amp; view</b>
+                </summary>
+                <div>
+                    <form method="get" asp-action="Index" data-nav data-library-auto-submit class="vault-mobile-filter">
+                        <input type="hidden" name="sort" value="@Model.Sort" />
+                        <input type="hidden" name="view" value="@Model.View" />
+                        <input type="hidden" name="q" value="@Model.Query" />
+                        <label for="vaultCategory">Category</label>
+                        <select name="filter" id="vaultCategory" class="form-select">
+                            @foreach (var option in filters)
+                            {
+                                <option value="@option.Value" selected="@(Model.Filter == option.Value)">@option.Label</option>
+                            }
+                        </select>
+                    </form>
+                    <form class="vault-sort" asp-controller="Library" asp-action="Index" method="get" data-nav="true" data-library-auto-submit>
+                        <input type="hidden" name="filter" value="@Model.Filter" />
+                        <input type="hidden" name="q" value="@Model.Query" />
+                        <input type="hidden" name="view" value="@Model.View" />
+                        <label for="librarySort">Sort by</label>
+                        <select id="librarySort" class="form-select" name="sort">
+                            <option value="recents" selected="@(Model.Sort == "recents" ? "selected" : null)">Recents</option>
+                            <option value="recently-added" selected="@(Model.Sort == "recently-added" ? "selected" : null)">Recently added</option>
+                            <option value="release-date" selected="@(Model.Sort == "release-date" ? "selected" : null)">Release date</option>
+                            <option value="alphabetical" selected="@(Model.Sort == "alphabetical" ? "selected" : null)">Alphabetical</option>
+                            <option value="creator" selected="@(Model.Sort == "creator" ? "selected" : null)">Creator</option>
+                        </select>
+                    </form>
 
-        <form class="it-library-select" asp-controller="Library" asp-action="Index" method="get" data-nav="true" data-library-auto-submit>
-            <input type="hidden" name="filter" value="@Model.Filter" />
-            <input type="hidden" name="q" value="@Model.Query" />
-            <input type="hidden" name="sort" value="@Model.Sort" />
-            <label for="libraryView">View as</label>
-            <select id="libraryView" class="form-select" name="view">
-                <option value="default-list" selected="@(Model.View == "default-list" ? "selected" : null)">Default list</option>
-                <option value="compact-list" selected="@(Model.View == "compact-list" ? "selected" : null)">Compact list</option>
-                <option value="compact-grid" selected="@(Model.View == "compact-grid" ? "selected" : null)">Compact grid</option>
-                <option value="default-grid" selected="@(Model.View == "default-grid" ? "selected" : null)">Default grid</option>
-            </select>
-        </form>
+                    <form class="vault-sort" asp-controller="Library" asp-action="Index" method="get" data-nav="true" data-library-auto-submit>
+                        <input type="hidden" name="filter" value="@Model.Filter" />
+                        <input type="hidden" name="q" value="@Model.Query" />
+                        <input type="hidden" name="sort" value="@Model.Sort" />
+                        <label for="libraryView">View as</label>
+                        <select id="libraryView" class="form-select" name="view">
+                            <option value="default-list" selected="@(Model.View == "default-list" ? "selected" : null)">Default list</option>
+                            <option value="compact-list" selected="@(Model.View == "compact-list" ? "selected" : null)">Compact list</option>
+                            <option value="compact-grid" selected="@(Model.View == "compact-grid" ? "selected" : null)">Compact grid</option>
+                            <option value="default-grid" selected="@(Model.View == "default-grid" ? "selected" : null)">Default grid</option>
+                        </select>
+                    </form>
+                </div>
+            </details>
+            <a class="vault-switch" data-nav aria-label="@(Model.View.EndsWith("grid") ? "Show list" : "Show grid")"
+               asp-action="Index" asp-route-view="@(Model.View.EndsWith("grid") ? Model.View.Replace("grid", "list") : Model.View.Replace("list", "grid"))"
+               asp-route-sort="@Model.Sort" asp-route-q="@Model.Query" asp-route-filter="@Model.Filter">
+                <svg class="ac-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    @if (Model.View.EndsWith("grid"))
+                    {
+                        <path d="M3 5h2m3 0h13M3 12h2m3 0h13M3 19h2m3 0h13"/>
+                    }
+                    else
+                    {
+                        <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>
+                    }
+                </svg>
+            </a>
+        </div>
     </div>
 
-    <p class="it-library-count" aria-live="polite">@Model.ResultCount @(Model.ResultCount == 1 ? "item" : "items") @(Model.Page > 1 || Model.HasMore ? "on this page" : "")</p>
-
-    @if (Model.Items.Count > 0)
+    @if (Model.Query.Length > 0 || Model.Filter != "all")
     {
-        <div class="it-library-items it-library-view-@Model.View">
-            @foreach (var item in Model.Items)
-            {
-                <article class="it-library-card">
-                    <div class="it-library-card-art it-library-art-@(item.Kind.ToString().ToLowerInvariant()) @(item.Kind == LibraryItemKind.Artist ? "it-library-artist-art" : "")" aria-hidden="true">@(item.Kind == LibraryItemKind.Artist ? item.Name[..1] : item.Kind == LibraryItemKind.Folder ? "Folder" : item.KindLabel)</div>
-                    <div class="it-library-card-content">
-                        @if (item.Kind == LibraryItemKind.Playlist)
-                        {
-                            <h2><a data-nav="true" href="@Url.Action("Index", "Collections", new { kind = "playlist", id = item.Id })">@item.Name</a></h2>
-                        }
-                        else if (item.Kind == LibraryItemKind.LikedSongs)
-                        {
-                            <h2><a data-nav="true" href="@Url.Action("Index", "Collections", new { kind = "liked" })">@item.Name</a></h2>
-                        }
-                        else if (item.Kind == LibraryItemKind.Folder)
-                        {
-                            <h2><a data-nav="true" href="@Url.Action("Folder", "Library", new { id = item.Id })">@item.Name</a></h2>
-                        }
-                        else if (item.Kind == LibraryItemKind.Album || item.Kind == LibraryItemKind.Single
-                            || item.Kind == LibraryItemKind.ExtendedPlay || item.Kind == LibraryItemKind.Mixtape)
-                        {
-                            <h2><a data-nav="true" href="@Url.Action("Index", "Collections", new { kind = "release", id = item.Id })">@item.Name</a></h2>
-                        }
-                        else if (item.Kind == LibraryItemKind.Artist)
-                        {
-                            <h2><a data-nav="true" href="@Url.Action("Details", "Artists", new { id = item.ArtistUserId })">@item.Name</a></h2>
-                        }
-                        else
-                        {
-                            <h2>@item.Name</h2>
-                        }
-                        <p class="it-library-meta">@item.KindLabel &middot; @item.Creator</p>
-                        <p class="it-library-item-count">@CountText(item)</p>
+        <a data-nav class="vault-clear" asp-action="Index" asp-route-sort="@Model.Sort" asp-route-view="@Model.View">Clear search and filters</a>
+    }
+
+    <div data-vault-results tabindex="-1">
+        @if (featureLikes)
+        {
+            <section class="vault-hero" data-track-list="Liked songs" data-list-url="@likedUrl" data-paged="true">
+                <partial name="_VaultRecord" model="@((true, (int?)null, 0))" />
+                <div class="vault-copy">
+                    <div class="vault-engrave">Heart collection</div>
+                    <h2><a href="@likedUrl" data-nav>Liked Songs</a></h2>
+                    <p>@likeCount.ToString("N0") @(likeCount == 1 ? "song" : "songs") · Saved by you</p>
+                    <div class="vault-actions">
+                        <button type="button" class="vault-gold" data-bulk="play">
+                            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M6 3v18l15-9Z"/></svg>Play
+                        </button>
+                        <button type="button" data-bulk="shuffle">Shuffle</button>
+                        <a data-nav href="@likedUrl">Open collection</a>
+                    </div>
+                </div>
+            </section>
+        }
+        @if (featureLikes && Model.LikedFirst)
+        {
+            <partial name="_VaultLikes" model="Model" />
+        }
+        @if (shelf.Count > 0)
+        {
+            <div class="vault-heading">
+                <h2>@(Model.Query.Length > 0 ? "Search results" : "On your shelf")</h2>
+                <span role="status">@shelf.Count @(shelf.Count == 1 ? "item" : "items") @(Model.HasMore || Model.Page > 1 ? "on this page" : "")</span>
+            </div>
+            <div class="vault-items @Model.View">
+                @foreach (var item in shelf)
+                {
+                    var url = item.Kind switch
+                    {
+                        LibraryItemKind.LikedSongs => likedUrl,
+                        LibraryItemKind.Playlist => Url.Action("Details", "Playlists", new { id = item.Id }),
+                        LibraryItemKind.Folder => Url.Action("Folder", "Library", new { id = item.Id }),
+                        LibraryItemKind.Artist => Url.Action("Details", "Artists", new { id = item.ArtistUserId }),
+                        _ => Url.Action("Index", "Collections", new { kind = "release", id = item.Id })
+                    };
+                    <article class="vault-item">
+                        <a class="vault-entry" data-nav href="@url">
+                            <span class="vault-print vault-@item.Kind vault-tint-@(item.Id % 5)" aria-hidden="true">
+                                <i>@(string.IsNullOrWhiteSpace(item.Name) ? "♪" : System.Globalization.StringInfo.GetNextTextElement(item.Name))</i>
+                                @if (item.CoverTrackId is int artId)
+                                {
+                                    <img loading="lazy" decoding="async" src="@Url.Action("Cover", "Media", new { id = artId })" alt="" />
+                                }
+                                else if (item.HasPortrait)
+                                {
+                                    <img loading="lazy" src="@Url.Action("ArtistPhoto", "Media", new { userId = item.ArtistUserId })" alt="" />
+                                }
+                            </span>
+                            <span class="vault-caption">
+                                <strong>@item.Name</strong>
+                                <small>@item.KindLabel · @CountText(item)</small>
+                                @if (item.Kind == LibraryItemKind.Playlist)
+                                {
+                                    <small>@(item.IsPublicPlaylist ? "Public" : "Private") · @item.Creator</small>
+                                }
+                                else if (item.Kind == LibraryItemKind.Artist)
+                                {
+                                    <small>@(item.IsSavedArtist ? (item.IsFollowedArtist ? "Saved · Following" : "Saved") : "Following") @item.Creator</small>
+                                }
+                                else if (item.ReleaseYear.HasValue)
+                                {
+                                    <small>@item.Creator · @item.ReleaseYear</small>
+                                }
+                            </span>
+                        </a>
                         @if (item.AddedAt > DateTime.MinValue)
                         {
-                            <time class="it-library-date" datetime="@item.AddedAt.ToString("O")">Added @TimeHelper.Ago(item.AddedAt)</time>
+                            <time datetime="@item.AddedAt.ToString("O")">Added @TimeHelper.Ago(item.AddedAt)</time>
                         }
-                    </div>
-                    @if (item.Kind == LibraryItemKind.Playlist)
-                    {
-                        <div class="it-library-actions" aria-label="Actions for @item.Name">
-                            <a class="it-library-action" data-nav="true" asp-controller="Playlists" asp-action="Edit" asp-route-id="@item.Id">Edit</a>
-                            <a class="it-library-action it-library-action-danger" data-nav="true" asp-controller="Playlists" asp-action="Delete" asp-route-id="@item.Id">Delete</a>
-                        </div>
-                    }
-                    else if (item.Kind == LibraryItemKind.Folder)
-                    {
-                        <div class="it-library-actions" aria-label="Actions for @item.Name">
-                            <a class="it-library-action" data-nav="true" href="@Url.Action("Folder", "Library", new { id = item.Id })">Edit</a>
-                            <form asp-controller="Library" asp-action="DeleteFolder" asp-route-id="@item.Id" method="post" data-nav="true" data-library-delete-folder>
-                                @Html.AntiForgeryToken()
-                                <button class="it-library-action it-library-action-danger" type="submit">Delete</button>
-                            </form>
-                        </div>
-                    }
-                    else if (item.Kind == LibraryItemKind.Album || item.Kind == LibraryItemKind.Single
-                        || item.Kind == LibraryItemKind.ExtendedPlay || item.Kind == LibraryItemKind.Mixtape)
-                    {
-                        <div class="it-library-actions" aria-label="Actions for @item.Name">
-                            <form asp-controller="Library" asp-action="SaveRelease" asp-route-id="@item.Id" method="post" data-nav="true">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="save" value="false" />
-                                <button class="it-library-action it-library-action-danger" type="submit">Remove</button>
-                            </form>
-                        </div>
-                    }
-                    else if (item.Kind == LibraryItemKind.Artist)
-                    {
-                        <div class="it-library-actions" aria-label="Actions for @item.Name">
-                            @if (item.IsFollowedArtist)
-                            {
-                                <a class="it-library-action" data-nav="true" asp-controller="Artists" asp-action="Details" asp-route-id="@item.ArtistUserId">Following</a>
-                            }
-                            @if (item.IsSavedArtist)
-                            {
-                                <form asp-controller="Library" asp-action="SaveArtist" asp-route-id="@item.Id" method="post" data-nav="true">
-                                    <input type="hidden" name="save" value="false" />
-                                    <button class="it-library-action it-library-action-danger" type="submit">Remove saved artist</button>
-                                </form>
-                            }
-                        </div>
-                    }
-                </article>
-            }
-        </div>
-    }
-
-    @if (noContent)
-    {
-        <section class="it-library-empty" aria-labelledby="libraryEmptyTitle">
-            <h2 id="libraryEmptyTitle">Nothing here yet</h2>
-            <p>Try a different filter or search, or create a playlist or folder.</p>
-        </section>
-    }
-
-    <partial name="_MusicPages" model="@((Model.Page, Model.HasMore))" />
-
-    @if (showLikedTracks && Model.LikedTracks.Count > 0)
-    {
-        <section id="likedSongs" class="it-library-liked" data-track-list="Liked songs"
-                 data-paged="@(Model.LikedTracks.Count == 60 ? "true" : "false")" data-list-url="@Url.Action("Index", "Collections", new { kind = "liked" })" aria-labelledby="likedSongsTitle">
-            <div class="it-tool-row">
-                <h2 id="likedSongsTitle">Liked songs</h2>
-                <button type="button" data-bulk="play">Play all</button>
-                <a asp-controller="Collections" asp-action="Index" asp-route-kind="liked" data-nav>View all</a>
-            </div>
-            <div class="it-library-liked-list">
-                @foreach (var track in Model.LikedTracks)
-                {
-                    <button type="button" class="it-library-liked-row" data-play="@track.Id"
-                            data-context-ids="@string.Join(",", track.QueueTrackIds)"
-                            data-title="@track.Title" data-artist="@track.ArtistName" data-college="@track.College" data-duration="@track.DurationSeconds" data-liked="1" data-has-cover="@track.HasCover.ToString().ToLowerInvariant()">
-                        <span class="it-library-track-art" aria-hidden="true">♪</span>
-                        <span><strong>@track.Title</strong><small>@track.ArtistName</small></span>
-                        <span class="visually-hidden">Play @track.Title</span>
-                    </button>
+                        @if (item.Kind != LibraryItemKind.LikedSongs)
+                        {
+                            <details class="vault-menu vault-manage">
+                                <summary aria-label="Actions for @item.Name">•••</summary>
+                                <div>
+                                    @if (item.Kind == LibraryItemKind.Playlist)
+                                    {
+                                        <div>
+                                            <a class="vault-action" data-nav asp-controller="Sharing" asp-action="Manage" asp-route-id="@item.Id">Manage access</a>
+                                            <a class="vault-action" data-nav asp-controller="Playlists" asp-action="Edit" asp-route-id="@item.Id">Edit playlist</a>
+                                            <a class="vault-danger" data-nav="true" asp-controller="Playlists" asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                                        </div>
+                                    }
+                                    else if (item.Kind == LibraryItemKind.Folder)
+                                    {
+                                        <div>
+                                            <a class="vault-action" data-nav="true" href="@url">Open folder</a>
+                                            <form asp-controller="Library" asp-action="DeleteFolder" asp-route-id="@item.Id" method="post" data-nav="true" data-library-delete-folder>
+                                                @Html.AntiForgeryToken()
+                                                <button class="vault-danger" type="submit">Delete</button>
+                                            </form>
+                                        </div>
+                                    }
+                                    else if (item.Kind == LibraryItemKind.Album || item.Kind == LibraryItemKind.Single
+                                        || item.Kind == LibraryItemKind.ExtendedPlay || item.Kind == LibraryItemKind.Mixtape)
+                                    {
+                                        <div>
+                                            <form asp-controller="Library" asp-action="SaveRelease" asp-route-id="@item.Id" method="post" data-nav="true">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="save" value="false" />
+                                                <button class="vault-danger" type="submit">Remove from Library</button>
+                                            </form>
+                                        </div>
+                                    }
+                                    else if (item.Kind == LibraryItemKind.Artist)
+                                    {
+                                        <div>
+                                            @if (item.IsFollowedArtist)
+                                            {
+                                                <a class="vault-action" data-nav="true" asp-controller="Artists" asp-action="Details" asp-route-id="@item.ArtistUserId">Following</a>
+                                            }
+                                            @if (item.IsSavedArtist)
+                                            {
+                                                <form asp-controller="Library" asp-action="SaveArtist" asp-route-id="@item.Id" method="post" data-nav="true">
+                                                    <input type="hidden" name="save" value="false" />
+                                                    <button class="vault-danger" type="submit">Remove saved artist</button>
+                                                </form>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            </details>
+                        }
+                    </article>
                 }
             </div>
-        </section>
-    }
+        }
+
+        @if (noContent && TempData.Peek("LibraryError") is null)
+        {
+            <section class="vault-empty" aria-labelledby="libraryEmptyTitle">
+                @if (Model.Query.Length > 0 || Model.Filter != "all")
+                {
+                    <h2 id="libraryEmptyTitle">No matches in your library</h2>
+                    <p>Try another search or <a asp-action="Index" data-nav>clear the filters</a>.</p>
+                }
+                else
+                {
+                    <h2 id="libraryEmptyTitle">Start your collection</h2>
+                    <p>Tap the heart on a song to save it here.</p>
+                    <a class="it-pill" asp-controller="Tracks" asp-action="Index" data-nav>Explore tracks</a>
+                }
+            </section>
+        }
+
+        <partial name="_MusicPages" model="@((Model.Page, Model.HasMore))" />
+
+        @if (featureLikes && !Model.LikedFirst)
+        {
+            <partial name="_VaultLikes" model="Model" />
+        }
+    </div>
 </div>
 
 <dialog id="newPlaylistDialog" class="it-library-dialog" aria-labelledby="newPlaylistTitle">
     <form asp-controller="Library" asp-action="CreatePlaylist" method="post" data-nav="true" data-library-create>
         @Html.AntiForgeryToken()
-        <h2 id="newPlaylistTitle">New playlist</h2>
+        <h2 id="newPlaylistTitle">New private playlist</h2>
         <label for="newPlaylistName">Playlist name</label>
         <input id="newPlaylistName" class="form-control" name="name" type="text" placeholder="My playlist" maxlength="40" required data-library-name />
         <div class="it-library-dialog-actions">
@@ -258,7 +344,7 @@
         @Html.AntiForgeryToken()
         <h2 id="newFolderTitle">New folder</h2>
         <label for="newFolderName">Folder name</label>
-        <input id="newFolderName" class="form-control" name="name" type="text" placeholder="My playlist" maxlength="40" required data-library-name />
+        <input id="newFolderName" class="form-control" name="name" type="text" placeholder="My folder" maxlength="40" required data-library-name />
         <div class="it-library-dialog-actions">
             <button type="button" class="it-library-cancel" data-library-close>Cancel</button>
             <button type="submit" class="it-library-create" disabled>Create</button>
@@ -267,5 +353,6 @@
 </dialog>
 
 @section Scripts {
+    <script src="~/js/after-class-vault.js" asp-append-version="true"></script>
     <script src="~/js/library.js" asp-append-version="true"></script>
 }

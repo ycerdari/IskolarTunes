@@ -3,20 +3,20 @@
 @inject IActionDescriptorCollectionProvider FeatureActions
 @{
     // A single registry; no references to feature types, so branches can compile independently.
-    var features = new (string Name, string Controller)[]
+    var features = new (string Group, string Name, string Controller, int Stop, string Task)[]
     {
-        ("Himig ng Iskolar", "Campus"),
-        ("Unheard", "Unheard"),
-        ("Campus Pulse", "CampusPulse"),
-        ("Isko Music Passport", "MusicPassport"),
-        ("Musical Time Capsule", "DedicationCapsule"),
-        ("Tugtog Together", "Collaborations"),
-        ("Isko Rewind", "IskoRewind"),
-        ("Soundtrack My Semester", "SemesterSoundtrack"),
-        ("Isko Sessions", "IskoSessions"),
-        ("Behind the Himig", "BehindTheHimig"),
-        ("Smart mixes", "Mixes"),
-        ("Listen together", "Together")
+        ("Listen", "Unheard", "Unheard", 2, "Listen before the artist reveal"),
+        ("Listen", "Smart mixes", "Mixes", 11, "Save rules for your own mixes"),
+        ("Listen", "Listen together", "Together", 12, "Host or join a listening room"),
+        ("Campus", "Himig ng Iskolar", "Campus", 1, "Hear songs by campus landmark"),
+        ("Campus", "Campus Pulse", "CampusPulse", 3, "Vote for today’s campus mix"),
+        ("Campus", "Behind the Himig", "BehindTheHimig", 10, "Read the story behind a song"),
+        ("Memories", "Isko Music Passport", "MusicPassport", 4, "Collect college stamps"),
+        ("Memories", "Musical Time Capsule", "DedicationCapsule", 5, "Write to your future self"),
+        ("Memories", "Isko Rewind", "IskoRewind", 7, "Revisit your listening history"),
+        ("Memories", "Soundtrack My Semester", "SemesterSoundtrack", 8, "Build a timed study or commute mix"),
+        ("Artist opportunities", "Tugtog Together", "Collaborations", 6, "Find collaborators"),
+        ("Artist opportunities", "Isko Sessions", "IskoSessions", 9, "Audition for a campus event")
     };
     var actions = FeatureActions.ActionDescriptors.Items.OfType<ControllerActionDescriptor>()
         .Where(a => a.ActionName == "Index" && (!a.RouteValues.TryGetValue("area", out var area) || string.IsNullOrEmpty(area)))
@@ -26,31 +26,41 @@
     <div class="it-feature-drawer-inner">
         <header class="it-feature-drawer-head">
             <div>
-                <p class="it-feature-kicker">ISKOLARTUNES · EXPLORE</p>
-                <h2 id="itFeatureDrawerTitle">Your next stop</h2>
+                <p class="it-feature-kicker">ISKOLARTUNES · AFTER CLASS</p>
+                <h2 id="itFeatureDrawerTitle">Explore</h2>
             </div>
             <button type="button" class="it-icon-btn" data-feature-close aria-label="Close feature menu" autofocus>
                 <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
         </header>
+        <div class="au-order" role="group" aria-label="Arrange Explore" hidden>
+            <button type="button" data-order="group" aria-pressed="true">By category</button>
+            <button type="button" data-order="number" aria-pressed="false">By number</button>
+        </div>
         <nav aria-label="IskolarTunes features" class="it-feature-drawer-body">
-            <ul class="it-feature-list">
-                @for (var i = 0; i < features.Length; i++)
-                {
-                    var feature = features[i];
-                    var url = actions.Contains(feature.Controller) ? Url.Action("Index", feature.Controller, new { area = "" }) : null;
-                    <li>
-                        @if (url != null)
-                        {
-                            <a href="@url" class="it-feature-item" data-nav="true"><span class="it-feature-number">@((i + 1).ToString("00"))</span><span class="it-feature-label">@feature.Name</span><svg class="it-icon it-feature-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></a>
-                        }
-                        else
-                        {
-                            <span class="it-feature-item it-feature-unavailable"><span class="it-feature-number">@((i + 1).ToString("00"))</span><span class="it-feature-label">@feature.Name <small>Coming soon</small></span></span>
-                        }
-                    </li>
-                }
-            </ul>
+            <div data-categories>
+            @foreach (var sectionGroup in features.GroupBy(f => f.Group))
+            {
+                <h3 class="ac-feature-group">@sectionGroup.Key</h3>
+                <ul class="it-feature-list">
+                    @foreach (var feature in sectionGroup)
+                    {
+                        var url = actions.Contains(feature.Controller) ? Url.Action("Index", feature.Controller, new { area = "" }) : null;
+                        <li data-stop="@feature.Stop">
+                            @if (url != null)
+                            {
+                                <a href="@url" class="it-feature-item" data-nav="true"><span class="it-feature-number">@feature.Stop.ToString("00")</span><span class="it-feature-label">@feature.Name<small>@feature.Task</small></span><svg class="it-icon it-feature-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></a>
+                            }
+                            else
+                            {
+                                <span class="it-feature-item it-feature-unavailable"><span class="it-feature-number">@feature.Stop.ToString("00")</span><span class="it-feature-label">@feature.Name <small>Coming soon</small></span></span>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+            </div>
+            <ol class="it-feature-list" data-numbers aria-label="Destinations in number order" hidden></ol>
         </nav>
         <footer class="it-feature-drawer-foot">Every Iskolar has a soundtrack.</footer>
     </div>

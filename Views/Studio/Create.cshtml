@@ -3,8 +3,9 @@
     ViewData["Title"] = "Upload a track";
 }
 <div class="it-studio-upload-head">
+    <span class="records-kicker">Artist Studio · @ViewData["ArtistStageName"]</span>
     <h1>Upload a track</h1>
-    <p>Share original music. Public tracks appear in Browse and Search right away.</p>
+    <p>@(ViewData["DraftOnly"] is true ? "Save your music as a draft while your account is under review." : "Choose who can hear your music before you publish.")</p>
 </div>
 <partial name="~/Views/Tracks/_UploadForm.cshtml" model="Model" />
 @section Scripts {

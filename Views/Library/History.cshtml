@@ -3,15 +3,18 @@
     ViewData["Title"] = "Listening history";
 }
 <link rel="stylesheet" href="~/css/likes.css" asp-append-version="true" />
-<section class="it-search-page" aria-labelledby="historyTitle">
-    <a class="it-pill" asp-controller="Library" asp-action="Index" data-nav>Back to Library</a>
+<section class="ac-listens vault-archive" aria-labelledby="historyTitle">
+    <header class="ac-history-head">
+    <a class="vault-back" asp-controller="Library" asp-action="Index" data-nav>← Your Library</a>
+    <div class="vault-engrave">Personal archive · Manila time</div>
     <h1 id="historyTitle">Listening history</h1>
-    <p>Recorded plays in Manila time. Private sessions and short listens are excluded.</p>
+    <p>Find a song you played before. Private sessions and short listens stay off this list.</p>
+    </header>
     @if (TempData["HistoryNotice"] is string message)
     {
         <p role="status">@message</p>
     }
-    <form method="get" asp-action="Index" data-nav class="it-tool-row it-history-filter">
+    <form role="search" aria-label="Listening history" method="get" asp-action="Index" data-nav class="it-tool-row it-history-filter">
         <input class="form-control" name="q" type="search" maxlength="100" value="@Model.Query"
                aria-label="Search listening history" placeholder="Song, artist or genre" />
         <select class="form-select" name="days" aria-label="Time range">
@@ -21,9 +24,16 @@
             }
         </select>
         <button type="submit">Filter</button>
-        <a asp-action="Index" data-nav>Reset</a>
+        @if (Model.Query.Length > 0 || Model.Days != 0)
+        {
+            <a asp-action="Index" data-nav>Reset</a>
+        }
     </form>
-    <p>@Model.Count @(Model.Count == 1 ? "play" : "plays") · @Model.DistinctTracks @(Model.DistinctTracks == 1 ? "song" : "songs") · @Model.DistinctArtists @(Model.DistinctArtists == 1 ? "artist" : "artists")</p>
+    <div class="vault-totals">
+        <span><strong>@Model.Count.ToString("N0")</strong> @(Model.Count == 1 ? "play" : "plays")</span>
+        <span><strong>@Model.DistinctTracks.ToString("N0")</strong> @(Model.DistinctTracks == 1 ? "song" : "songs")</span>
+        <span><strong>@Model.DistinctArtists.ToString("N0")</strong> @(Model.DistinctArtists == 1 ? "artist" : "artists")</span>
+    </div>
     <details class="it-history-options">
         <summary>Manage history</summary>
         <p>Removing plays changes recent activity, charts and listening summaries. Lifetime play counts stay the same.
@@ -36,28 +46,45 @@
     </details>
     @if (Model.Entries.Count == 0)
     {
-        <p class="it-search-empty">No plays to show here yet.</p>
+        <div class="vault-empty">
+            @if (Model.Query.Length > 0 || Model.Days != 0 || Model.Page > 1)
+            {
+                <h2>No plays match this view</h2>
+                <a asp-action="Index" data-nav>Show all history</a>
+            }
+            else
+            {
+                <h2>No listening history yet</h2>
+                <a asp-controller="Home" asp-action="Index" data-nav>Find a song on Discover</a>
+            }
+        </div>
     }
     else
     {
         <div data-track-list="Listening history">
-            <div class="it-tool-row">
-                <button type="button" data-bulk="play">Play songs on this page</button>
+            <div class="it-tool-row vault-history-actions">
+                <button type="button" data-bulk="play">Play this page</button>
                 <button type="button" data-bulk="save">Save songs to playlist</button>
             </div>
             @foreach (var group in Model.Entries.GroupBy(p => TimeHelper.ToManila(p.PlayedAt).Date))
             {
-                <h2>@group.Key.ToString("dddd, MMMM d, yyyy")</h2>
+                <h2 class="vault-day">@group.Key.ToString("dddd, MMMM d, yyyy")</h2>
                 @foreach (var entry in group)
                 {
                     <article class="it-history-entry">
-                        <partial name="_TrackRow" model="entry.Song" />
-                        <div class="it-tool-row">
+                        <partial name="~/Views/Shared/_TrackRow.cshtml" model="entry.Song" />
+                        <div class="vault-play-time">
                             <time datetime="@DateTime.SpecifyKind(entry.PlayedAt, DateTimeKind.Utc).ToString("O")">@TimeHelper.ToManila(entry.PlayedAt).ToString("h:mm tt")</time>
                             @if (entry.PlayedAt < Model.RemovableBefore)
                             {
                                 <form asp-action="Remove" asp-route-id="@entry.Id" method="post" data-nav data-remove-play>
-                                    <button type="submit" aria-label="Remove play of @entry.Song.Title">Remove play</button>
+                                    <input type="hidden" name="q" value="@Model.Query" />
+                                    <input type="hidden" name="days" value="@Model.Days" />
+                                    <input type="hidden" name="page" value="@Model.Page" />
+                                    <input type="hidden" name="lastOnPage" value="@(Model.Entries.Count == 1 ? "true" : "false")" />
+                                    <button type="submit" aria-label="Remove play of @entry.Song.Title" title="Remove this play">
+                                        <svg class="ac-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+                                    </button>
                                 </form>
                             }
                         </div>

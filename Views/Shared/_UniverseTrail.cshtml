@@ -1,0 +1,7 @@
+@model string
+<nav class="au-breadcrumb" aria-label="Explore navigation">
+    <a asp-controller="Home" asp-action="Index" data-nav>Discover</a>
+    <span aria-hidden="true">/</span>
+    <button type="button" data-open-explore aria-haspopup="dialog" aria-controls="itFeatureDrawer">Explore</button>
+    <span aria-hidden="true">/</span><span>@Model</span>
+</nav>

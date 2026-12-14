@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IskolarTunes.Controllers;
 
-[Authorize]
+[Authorize, MusicNavigation]
 [Route("campus-pulse")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class CampusPulseController(ApplicationDbContext db) : Controller

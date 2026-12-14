@@ -16,127 +16,155 @@
     <div class="alert alert-success">@TempData["Success"]</div>
 }
 
-<h1 class="h3">@Model.Name</h1>
 @{
     var ownerProfile = Model.Owner?.ArtistProfile;
-    var ownerName = ownerProfile != null && ownerProfile.Status == ArtistStatus.Approved
-        ? ownerProfile.StageName
-        : Model.Owner?.FullName;
+    var ownerName = ownerProfile?.Status == ArtistStatus.Approved ? ownerProfile.StageName : Model.Owner?.FullName;
+    var jacket = Model.PlaylistTracks.Where(t => !string.IsNullOrEmpty(t.Track?.CoverImagePath))
+        .OrderBy(t => t.Position).ThenBy(t => t.TrackId).Select(t => (int?)t.TrackId).FirstOrDefault();
 }
-<p class="text-muted mb-1">
-    by @ownerName &middot; @(Model.IsPublic ? "Public" : "Private")
-</p>
-<p>@Model.Description</p>
+<div class="vault vault-playlist" data-track-list="@Model.Name" data-editor="@(Model.PlaylistTracks.Any() ? Model.Id : (int?)null)">
+    <a class="vault-back" asp-controller="Library" asp-action="Index" data-nav>← Your Library</a>
+    <header class="vault-hero">
+        <partial name="_VaultRecord" model="@((false, jacket, Model.Id))" />
+        <div class="vault-copy">
+            <div class="vault-engrave">@(Model.IsPublic ? "Public" : "Private") playlist</div>
+            <h1>@Model.Name</h1>
+            <p>By @ownerName · @Model.PlaylistTracks.Count @(Model.PlaylistTracks.Count == 1 ? "song" : "songs")</p>
+            @if (!string.IsNullOrWhiteSpace(Model.Description)) { <p>@Model.Description</p> }
+            @if (Model.PlaylistTracks.Any())
+            {
+                <div class="vault-actions">
+                    <button type="button" class="vault-gold" data-bulk="play">Play all</button>
+                    <button type="button" data-bulk="shuffle">Shuffle</button>
+                    <details class="vault-menu">
+                        <summary>More actions</summary>
+                        <div>
+                            <button type="button" data-bulk="next">Play next</button>
+                            <button type="button" data-bulk="append">Add to queue</button>
+                            <button type="button" data-bulk="save">Copy to playlist</button>
+                            <button type="button" data-bulk="share">Share playlist link</button>
+                            <button type="button" data-pin="@Model.Name" aria-pressed="false">Pin on this device</button>
+                        </div>
+                    </details>
+                </div>
+            }
+        </div>
+    </header>
 
-@if (isOwner)
-{
-    <div class="mb-3">
-        <a data-nav class="btn btn-outline-secondary btn-sm" asp-controller="Sharing" asp-action="Manage" asp-route-id="@Model.Id">Manage access</a>
-        <a data-nav class="btn btn-primary btn-sm" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
-        <a data-nav class="btn btn-outline-danger btn-sm" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
-    </div>
-}
-
-@if (!Model.PlaylistTracks.Any())
-{
-    <p class="text-muted">This playlist has no tracks yet.</p>
-}
-else
-{
-    <div data-track-list="@Model.Name" data-editor="@Model.Id">
-    <div class="it-tool-row">
-        <button type="button" data-bulk="play">Play all</button>
-        <button type="button" data-bulk="shuffle">Shuffle</button>
-        <button type="button" data-bulk="next">Play next</button>
-        <button type="button" data-bulk="append">Queue songs</button>
-        <button type="button" data-bulk="save">Copy to playlist</button>
-        <button type="button" data-bulk="share">Share link</button>
-        <input type="search" placeholder="Find songs" aria-label="Find songs" data-find-song />
-        <select aria-label="Sort songs" data-song-sort>
-            <option value="order">Playlist order</option>
-            <option value="title">Title</option>
-            <option value="artist">Artist</option>
-        </select>
-        @if (canEdit) { <button type="button" data-save-order disabled>Save order</button> }
-    </div>
-    <p>Check songs to play, queue or copy a selection. Leave all unchecked to use the visible list.</p>
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Title</th>
-                    <th>Artist</th>
-                    <th>Likes</th>
-                    <th>Play</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var pt in Model.PlaylistTracks.OrderBy(t => t.Position).ThenBy(t => t.TrackId))
-                {
-                    <tr data-song-id="@pt.TrackId">
-                        <td><input type="checkbox" aria-label="Select @pt.Track?.Title" /> <span data-position>@pt.Position</span></td>
-                        <td><a data-nav="true" asp-controller="Tracks" asp-action="Details" asp-route-id="@pt.TrackId">@pt.Track?.Title</a></td>
-                        <td>@pt.Track?.Uploader?.ArtistProfile?.StageName</td>
-                        <td>
-                            <div class="tt">
-                                <partial name="~/Views/Tracks/_LikeButton.cshtml" model="@(new IskolarTunes.ViewModels.LikeButtonViewModel
-                                         {
-                                             TrackId = pt.TrackId,
-                                             Liked = likedByMe.Contains(pt.TrackId),
-                                             Count = likeCounts.TryGetValue(pt.TrackId, out var c) ? c : 0
-                                         })" />
-                            </div>
-                        </td>
-                        <td><button type="button" class="btn btn-sm btn-outline-primary" data-play="@pt.TrackId"
-                                    data-title="@pt.Track?.Title" data-artist="@(pt.Track?.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")"
-                                    data-college="@pt.Track?.College" data-duration="@pt.Track?.DurationSeconds" data-genre="@pt.Track?.Genre" data-has-cover="@(!string.IsNullOrEmpty(pt.Track?.CoverImagePath) ? "true" : "false")">
-                            Play
-                        </button></td>
-                        <td>
-                            @if (canEdit)
-                            {
-                                <button type="button" class="btn btn-outline-secondary" data-move="-1" aria-label="Move @pt.Track?.Title up">↑</button>
-                                <button type="button" class="btn btn-outline-secondary" data-move="1" aria-label="Move @pt.Track?.Title down">↓</button>
-                                <form asp-action="RemoveTrack" method="post" data-remove-song data-nav="true" class="d-inline">
-                                    <input type="hidden" name="playlistId" value="@Model.Id" />
-                                    <input type="hidden" name="trackId" value="@pt.TrackId" />
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Remove</button>
-                                </form>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-    </div>
-}
-
-@if (canEdit)
-{
-    var available = ViewData["AvailableTracks"] as SelectList;
-    <hr />
-    <h2 class="h5">Add a track</h2>
-    @if (available == null || !available.Any())
+    @if (isOwner)
     {
-        <p class="text-muted">Every track is already in this playlist, or there are no tracks yet.</p>
+        <details class="ac-playlist-owner">
+            <summary>Manage playlist</summary>
+            <div class="ac-owner-links">
+                <a data-nav class="btn btn-outline-secondary btn-sm" asp-controller="Sharing" asp-action="Manage" asp-route-id="@Model.Id">Manage access</a>
+                <a data-nav class="btn btn-outline-secondary btn-sm" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
+                <a data-nav class="btn btn-outline-danger btn-sm" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
+            </div>
+        </details>
+    }
+
+    @if (!Model.PlaylistTracks.Any())
+    {
+        <section class="vault-empty">
+            <h2>No songs yet</h2>
+            <p>@(canEdit ? "Choose the first song below or find one in Discover." : "There are no songs available to play here.")</p>
+            <a data-nav asp-controller="Home" asp-action="Index">Explore Discover</a>
+        </section>
     }
     else
     {
-        <form asp-action="AddTrack" method="post" data-nav="true" class="row g-2">
-            <input type="hidden" name="playlistId" value="@Model.Id" />
-            <div class="col-sm-8 col-md-6">
-                <select name="trackId" class="form-select" asp-items="available"></select>
-            </div>
-            <div class="col-auto">
-                <button type="submit" class="btn btn-primary">Add to playlist</button>
-            </div>
-        </form>
+        <div class="it-tool-row ac-list-filter">
+            <input type="search" placeholder="Find songs" aria-label="Find songs" data-find-song />
+            <select aria-label="Sort songs" data-song-sort>
+                <option value="order">Playlist order</option>
+                <option value="title">Title</option>
+                <option value="artist">Artist</option>
+            </select>
+            @if (canEdit) { <button type="button" data-save-order disabled>Save order</button> }
+        </div>
+        <p class="ac-list-help"><output data-selection-count aria-live="polite"></output>
+            Check songs to play, queue or copy them. Only visible songs are included.
+        </p>
+        <div class="vault-edit-tracks">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Order</th>
+                        <th>Title</th>
+                        <th>Artist</th>
+                        <th>Likes</th>
+                        <th>Play</th>
+                        <th><span class="visually-hidden">Editing</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var pt in Model.PlaylistTracks.OrderBy(t => t.Position).ThenBy(t => t.TrackId))
+                    {
+                        <tr data-song-id="@pt.TrackId">
+                            <td><input type="checkbox" aria-label="Select @pt.Track?.Title" /> <span data-position>@pt.Position</span></td>
+                            <td><a data-nav="true" asp-controller="Tracks" asp-action="Details" asp-route-id="@pt.TrackId">@pt.Track?.Title</a></td>
+                            <td>@pt.Track?.Uploader?.ArtistProfile?.StageName</td>
+                            <td>
+                                <div class="tt">
+                                    <partial name="~/Views/Tracks/_LikeButton.cshtml" model="@(new IskolarTunes.ViewModels.LikeButtonViewModel
+                                             {
+                                                 TrackId = pt.TrackId,
+                                                 Liked = likedByMe.Contains(pt.TrackId),
+                                                 Count = likeCounts.TryGetValue(pt.TrackId, out var c) ? c : 0
+                                             })" />
+                                </div>
+                            </td>
+                            <td><button type="button" class="btn btn-sm btn-outline-primary" aria-label="Play @pt.Track?.Title" data-play="@pt.TrackId"
+                                        data-title="@pt.Track?.Title" data-artist="@(pt.Track?.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")"
+                                        data-college="@pt.Track?.College" data-duration="@pt.Track?.DurationSeconds" data-genre="@pt.Track?.Genre" data-has-cover="@(!string.IsNullOrEmpty(pt.Track?.CoverImagePath) ? "true" : "false")">
+                                Play
+                            </button></td>
+                            <td>
+                                @if (canEdit)
+                                {
+                                    <button type="button" class="btn btn-outline-secondary" data-move="-1" aria-label="Move @pt.Track?.Title up">↑</button>
+                                    <button type="button" class="btn btn-outline-secondary" data-move="1" aria-label="Move @pt.Track?.Title down">↓</button>
+                                    <form asp-action="RemoveTrack" method="post" data-remove-song data-nav="true" class="d-inline">
+                                        <input type="hidden" name="playlistId" value="@Model.Id" />
+                                        <input type="hidden" name="trackId" value="@pt.TrackId" />
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Remove @pt.Track?.Title from this playlist">Remove</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     }
-}
 
-<div class="mt-4">
-    <a data-nav asp-action="Index">Back to playlists</a>
+    @if (canEdit)
+    {
+        var available = ViewData["AvailableTracks"] as SelectList;
+        <hr />
+        <h2 class="h5">Add a song</h2>
+        @if (available == null || !available.Any())
+        {
+            <p class="text-muted">Every track is already in this playlist, or there are no tracks yet.</p>
+        }
+        else
+        {
+            <form asp-action="AddTrack" method="post" data-nav="true" class="row g-2">
+                <input type="hidden" name="playlistId" value="@Model.Id" />
+                <div class="col-sm-8 col-md-6">
+                    <select aria-label="Track to add" name="trackId" class="form-select" asp-items="available"></select>
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">Add to playlist</button>
+                </div>
+            </form>
+        }
+    }
+
+    <div class="mt-4">
+        <a data-nav asp-controller="Library" asp-action="Index">Back to Library</a>
+    </div>
 </div>
+@section Scripts {
+    <script src="~/js/after-class-vault.js" asp-append-version="true"></script>
+}

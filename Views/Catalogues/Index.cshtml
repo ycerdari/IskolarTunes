@@ -25,10 +25,17 @@
     };
 }
 <link rel="stylesheet" href="~/css/catalogues.css" asp-append-version="true" />
-<div class="it-stack it-catalogues">
-    <header>
-        <h1>Browse catalogues</h1>
-        <p>Every way to explore IskolarTunes, in one place.</p>
+<link rel="stylesheet" href="~/css/after-class-listener.css" asp-append-version="true" />
+<div class="it-stack it-catalogues ac-browse">
+    <header class="ac-heading">
+        <span class="ac-label">Campus catalogue</span>
+        <h1>Browse</h1>
+        <nav class="ac-jump" aria-label="Browse sections">
+            @foreach (var group in sections)
+            {
+                <a href="#@group.Id">@group.Title</a>
+            }
+        </nav>
     </header>
     @foreach (var group in sections)
     {
@@ -37,6 +44,10 @@
             @if (group.Id == "artists" && Model.Artists.Count == 0)
             {
                 <p>No artists to browse yet.</p>
+            }
+            else if (!group.Tiles.Any())
+            {
+                <p>No entries yet.</p>
             }
             else
             {

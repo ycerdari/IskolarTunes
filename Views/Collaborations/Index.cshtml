@@ -4,13 +4,20 @@
     ViewData["Title"] = "Tugtog Together";
 }
 <link rel="stylesheet" href="~/css/collaborations.css" asp-append-version="true" />
+<div class="au-universe au-club" data-edition="06">
+    <partial name="_UniverseTrail" model='@("Open projects")' />
 <div class="it-stack it-collab">
-    <header class="it-collab-hero">
-        <div class="it-collab-kicker">ISKOLARTUNES · BIYAHE / STOP 06</div>
-        <h1>Tugtog Together.</h1>
-        <p>Different talents. One original sound.</p>
-        <p>Discover campus music projects and apply for a creative role. Keep participation focused on music; do not share personal contact information.</p>
+    <header class="it-collab-hero ac-feature">
+        <partial name="_UniverseArt" model="6" />
+        <div class="it-collab-kicker">AFTER CLASS  /  06</div>
+        <h1>Tugtog Together</h1>
+        <p>Find a role in a campus music project. Keep personal contact details out of your application.</p>
     </header>
+    <nav class="ac-profile-links" aria-label="Collaboration sections">
+        <a href="#collab-board">Open projects</a>
+        <a href="#collab-mine">My projects</a>
+        <a href="#collab-applications">My applications</a>
+    </nav>
     @if (TempData["CollaborationNotice"] is string notice)
     {
         <p class="it-collab-notice" role="status">@notice</p>
@@ -20,7 +27,7 @@
         <section class="it-card" aria-labelledby="collab-create">
             <h2 id="collab-create">Start a project</h2>
             <p>Choose the role you need. A moderator reviews requests before they appear on the board.</p>
-            <form asp-action="Create" method="post" class="it-collab-form">
+            <form asp-action="Create" method="post" class="it-collab-form" data-nav>
                 <label>Looking for<select name="role" class="form-select" required>
                     <option value="">Choose a role</option>
                     @foreach (var role in CollaborationRules.Roles)
@@ -52,7 +59,7 @@
     }
     <section class="it-card" aria-labelledby="collab-board">
         <h2 id="collab-board">Open collaboration board</h2>
-        <form asp-action="Index" method="get" class="it-collab-form">
+        <form asp-action="Index" method="get" data-nav class="it-collab-form">
             <label>Role<select class="form-select" name="role">
                 <option value="">All roles</option>
                 @foreach (var role in CollaborationRules.Roles)
@@ -67,8 +74,13 @@
                     <option value="@genre" selected="@(Model.Genre == genre)">@genre</option>
                 }
             </select></label>
-            <button type="submit" class="it-collab-secondary">Filter projects</button>
-            <a asp-action="Index" data-nav="true">Clear filters</a>
+            <div class="ac-board-actions">
+                <button type="submit" class="it-collab-secondary">Filter projects</button>
+                @if (!string.IsNullOrEmpty(Model.Role) || !string.IsNullOrEmpty(Model.Genre))
+                {
+                    <a asp-action="Index" data-nav="true">Clear filters</a>
+                }
+            </div>
         </form>
         @if (Model.Board.Count == 0)
         {
@@ -84,7 +96,7 @@
                     <p>By @(project.Owner.ArtistProfile?.StageName ?? "Student artist")</p>
                     @if (Model.IsApprovedArtist && !Model.Mine.Any(r => r.Id == project.Id) && !Model.AppliedIds.Contains(project.Id))
                     {
-                        <form asp-action="Apply" method="post"><input type="hidden" name="id" value="@project.Id" /><button type="submit" class="it-collab-primary">Apply for role</button></form>
+                        <form asp-action="Apply" method="post" data-nav><input type="hidden" name="id" value="@project.Id" /><button type="submit" class="it-collab-primary">Apply for role</button></form>
                     }
                     else if (Model.AppliedIds.Contains(project.Id)) { <p class="it-collab-state">Response recorded</p> }
                     else if (Model.Mine.Any(r => r.Id == project.Id)) { <p class="it-collab-state">Your request</p> }
@@ -109,7 +121,7 @@
                 <p>@project.Genre · Request #@project.Id</p>
                 @if (project.Status is CollaborationStatus.Pending or CollaborationStatus.Open)
                 {
-                    <form asp-action="Close" method="post"><input type="hidden" name="id" value="@project.Id" /><button type="submit" class="it-collab-secondary">Close request</button></form>
+                    <form asp-action="Close" method="post" data-nav data-sig-confirm="Close this project?"><input type="hidden" name="id" value="@project.Id" /><button type="submit" class="it-collab-secondary">Close request</button></form>
                 }
                 <h4>Applications</h4>
                 @if (project.Applications.Count == 0)
@@ -122,7 +134,7 @@
                         <div><strong>@(application.Applicant.ArtistProfile?.StageName ?? "Student artist")</strong><p>@application.Status</p></div>
                         @if (Model.IsApprovedArtist && project.Status == CollaborationStatus.Open && application.Status == CollaborationApplicationStatus.Pending)
                         {
-                            <form asp-action="Decide" method="post" class="it-collab-line">
+                            <form asp-action="Decide" method="post" class="it-collab-line" data-nav>
                                 <input type="hidden" name="id" value="@project.Id" />
                                 <input type="hidden" name="applicantId" value="@application.ApplicantId" />
                                 <button type="submit" name="accept" value="true" class="it-collab-primary">Accept</button>
@@ -147,7 +159,7 @@
                 <p>Application: @application.Status · Project: @application.Request.Status</p>
                 @if (application.Status is CollaborationApplicationStatus.Pending or CollaborationApplicationStatus.Accepted)
                 {
-                    <form asp-action="Withdraw" method="post"><input type="hidden" name="id" value="@application.RequestId" /><button type="submit" class="it-collab-secondary">Withdraw</button></form>
+                    <form asp-action="Withdraw" method="post" data-nav data-sig-confirm="Withdraw this application?"><input type="hidden" name="id" value="@application.RequestId" /><button type="submit" class="it-collab-secondary">Withdraw</button></form>
                 }
             </article>
         }
@@ -181,4 +193,5 @@
             }
         </section>
     }
+</div>
 </div>

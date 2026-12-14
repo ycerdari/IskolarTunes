@@ -314,6 +314,7 @@ public class StudioController : Controller
         }
 
         TempData["UploadSuccess"] = SuccessMessage(track);
+        TempData["PublicUpload"] = track.Visibility == TrackVisibility.Public;
         return RedirectToAction(nameof(Tracks));
     }
 
@@ -410,6 +411,7 @@ public class StudioController : Controller
         if (model.AudioFile != null) DeleteFile(oldAudioFilePath, "audio");
         if (model.CoverImage != null) DeleteFile(oldCoverImagePath, "covers");
         TempData["UploadSuccess"] = SuccessMessage(track);
+        TempData["PublicUpload"] = track.Visibility == TrackVisibility.Public;
         return RedirectToAction(nameof(Tracks));
     }
 
@@ -440,6 +442,8 @@ public class StudioController : Controller
             })
             .Take(60)
             .ToListAsync();
+        ViewData["MaxAudioBytes"] = _maxAudioBytes;
+        ViewData["MaxCoverBytes"] = MaxImageBytes;
         ViewData["ReleaseTypes"] = Enum.GetValues<ReleaseType>();
         if (CurrentArtistStatus == ArtistStatus.Pending)
         {

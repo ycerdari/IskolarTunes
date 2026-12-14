@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IskolarTunes.Controllers;
 
+[MusicNavigation]
 [Authorize, Route("isko-sessions"), AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class IskoSessionsController(ApplicationDbContext db) : Controller

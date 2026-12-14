@@ -1,0 +1,8 @@
+<div class="it-studio-sidebar-bottom">
+    <a asp-controller="ArtistSettings" asp-action="Index"><svg class="ac-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h7m4 0h5M4 17h3m4 0h9M15 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>Artist settings</a>
+    <a asp-controller="Home" asp-action="Index"><svg class="ac-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 16v-4a9 9 0 0 1 18 0v4M3 13h5v8H5l-2-2zM21 13h-5v8h3l2-2z"/></svg>Listener view</a>
+    <button type="button" id="themeToggle" class="it-studio-theme" aria-label="Switch to dark mode" title="Switch to dark mode">Toggle theme</button>
+    <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
+        <button type="submit" class="it-studio-logout">Log out</button>
+    </form>
+</div>

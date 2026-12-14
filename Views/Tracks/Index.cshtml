@@ -9,6 +9,7 @@
 
 <link rel="stylesheet" href="~/css/likes.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/tracks.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/after-class-listener.css" asp-append-version="true" />
 @Html.AntiForgeryToken()
 
 @if (TempData["Success"] != null)
@@ -16,15 +17,17 @@
     <div class="alert alert-success">@TempData["Success"]</div>
 }
 
-<div class="it-tracks-heading">
+<div class="ac-tracks">
+<header class="it-tracks-heading ac-heading">
     <div>
+        <span class="ac-label">Newest first</span>
         <h1>Tracks</h1>
     </div>
     @if (User.IsInRole(RoleNames.Artist))
     {
         <a class="it-pill" asp-controller="Studio" asp-action="Create">Upload track</a>
     }
-</div>
+</header>
 
 <form method="get" class="it-tracks-search" data-nav="true">
     <label class="visually-hidden" for="trackSearch">Search tracks</label>
@@ -34,12 +37,12 @@
 
 @if (!Model.Any())
 {
-    <p class="text-muted">No tracks yet.</p>
+    <p class="it-empty-note">@(string.IsNullOrWhiteSpace(ViewData["Search"] as string) ? "No tracks yet." : "No tracks match this search.") <a asp-controller="Catalogues" asp-action="Index" data-nav="true">Browse the catalogue</a></p>
 }
 else
 {
     <div class="it-tracks-table-wrap" data-track-list="Tracks" data-paged="@(pageNumber > 1 || hasMore ? "true" : "false")">
-        <div class="it-tool-row">
+        <div class="it-tool-row ac-list-transport">
             <button type="button" data-bulk="play">Play all</button>
             <button type="button" data-bulk="shuffle">Shuffle all</button>
             <button type="button" data-bulk="append">Add all to queue</button>
@@ -48,13 +51,13 @@ else
             <table class="table align-middle it-tracks-table">
             <thead>
                 <tr>
-                    <th></th>
+                    <th><span class="visually-hidden">Artwork</span></th>
                     <th>Title</th>
                     <th>Artist</th>
                     <th>Genre</th>
                     <th>Uploaded</th>
                     <th>Likes</th>
-                    <th>Play</th>
+                    <th>Playback</th>
                     <th class="it-tracks-actions-heading">Actions</th>
                 </tr>
             </thead>
@@ -69,11 +72,17 @@ else
                             }
                             else
                             {
-                                <span class="it-tracks-art-placeholder" aria-hidden="true">♪</span>
+                                <span class="it-tracks-art-placeholder ac-cover it-g@(item.Id % 5)" aria-hidden="true"></span>
                             }
                         </td>
-                        <td class="it-tracks-title">@item.Title</td>
-                        <td class="it-tracks-col-artist">@(item.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")</td>
+                        <td class="it-tracks-title"><a data-nav="true" asp-action="Details" asp-route-id="@item.Id">@item.Title</a></td>
+                        <td class="it-tracks-col-artist">
+                            @(item.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")
+                            @if (!string.IsNullOrWhiteSpace(item.College))
+                            {
+                                <small class="ac-college">@item.College</small>
+                            }
+                        </td>
                         <td class="it-tracks-col-genre">@(item.Genre ?? "Genre not set")</td>
                         <td class="it-tracks-col-date it-tracks-meta">@item.UploadedAt.ToString("MMM d, yyyy")</td>
                         <td class="it-tracks-col-likes">
@@ -93,11 +102,11 @@ else
                         </button></td>
                         <td class="it-tracks-col-actions">
                             <div class="it-tracks-actions-cell">
-                                <a class="it-tracks-button it-tracks-button-quiet" data-nav="true" asp-action="Details" asp-route-id="@item.Id">Details</a>
+                                <a class="it-tracks-button it-tracks-button-quiet" data-nav="true" asp-action="Details" asp-route-id="@item.Id" aria-label="Details for @item.Title">Details</a>
                                 @if (item.UploaderId == currentUserId)
                                 {
-                                    <a class="it-tracks-button it-tracks-button-quiet" asp-action="Edit" asp-route-id="@item.Id">Edit</a>
-                                    <a class="it-tracks-button it-tracks-button-danger" asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                                    <a class="it-tracks-button it-tracks-button-quiet" asp-action="Edit" asp-route-id="@item.Id" aria-label="Edit @item.Title">Edit</a>
+                                    <a class="it-tracks-button it-tracks-button-danger" asp-action="Delete" asp-route-id="@item.Id" aria-label="Delete @item.Title">Delete</a>
                                 }
                             </div>
                         </td>
@@ -110,3 +119,4 @@ else
 }
 
 <partial name="_MusicPages" model="@((pageNumber, hasMore))" />
+</div>

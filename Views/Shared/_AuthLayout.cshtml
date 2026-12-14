@@ -8,27 +8,44 @@
     <link rel="icon" type="image/png" sizes="192x192" href="~/images/icon-192.png" />
     <link rel="apple-touch-icon" href="~/images/apple-touch-icon.png" />
     <script src="~/js/theme-init.js" asp-append-version="true"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Caveat:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/IskolarTunes.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/after-class.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/after-class-controls.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/after-class-entry.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/after-class-prestige.css" asp-append-version="true" />
 </head>
+@{
+    var studio = ViewData["ExternalIsArtist"] is true;
+}
 <body>
     <a class="it-skip-link" href="#mainContent">Skip to main content</a>
-    <main class="it-auth" role="main" id="mainContent" tabindex="-1">
-        <button type="button" id="themeToggle" class="it-auth-toggle">
-            <span class="it-theme-moon">Switch to dark mode</span>
-            <span class="it-theme-sun">Switch to light mode</span>
+    <main class="it-auth ac-entry @(studio ? "ac-entry-studio" : "")" role="main" id="mainContent" tabindex="-1">
+        <div class="ac-entry-cover">
+            <a class="it-auth-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                <span class="it-auth-logo" aria-hidden="true"></span>IskolarTunes
+            </a>
+            <div class="ac-entry-sleeve" aria-hidden="true">
+                <span class="ac-entry-place">PUP Manila</span>
+                <span class="ac-entry-album">After <em>Class</em></span>
+                <div class="ac-entry-route"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+        </div>
+        <button type="button" id="themeToggle" class="it-auth-toggle" aria-label="Switch to dark mode" title="Switch to dark mode">
+            <svg class="it-icon it-theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8"></path></svg>
+            <svg class="it-icon it-theme-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"></path></svg>
         </button>
-        @RenderBody()
+        <div class="ac-entry-panel">
+            @RenderBody()
+        </div>
     </main>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/session.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/after-class-entry.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -42,9 +42,12 @@ public sealed class LibraryService
         var search = string.IsNullOrWhiteSpace(query) ? string.Empty : query.Trim();
         if (search.Length > MaxQueryLength) search = search[..MaxQueryLength];
         var pattern = search.Length == 0 ? null : ToLikePattern(search);
+        var coverIds = _db.Tracks.AsNoTracking().PublicTracks(allowExplicit)
+            .Where(track => track.CoverImagePath != null).Select(track => track.Id);
         var includePlaylists = selectedFilter is "all" or "playlists";
         var includeReleases = selectedFilter is "all" or "albums" or "singles" or "extended-plays" or "mixtapes";
         var items = new List<LibraryItemViewModel>();
+        int likedCount = 0;
         var likedTracks = new List<LikedTrackViewModel>();
 
         if (includePlaylists)
@@ -63,6 +66,11 @@ public sealed class LibraryService
                 Kind = LibraryItemKind.Playlist,
                 ReleaseYear = null,
                 Name = playlist.Name,
+                IsPublicPlaylist = playlist.IsPublic,
+                CoverTrackId = playlist.PlaylistTracks
+                    .Where(link => coverIds.Contains(link.TrackId))
+                    .OrderBy(link => link.Position).ThenBy(link => link.TrackId)
+                    .Select(link => (int?)link.TrackId).FirstOrDefault(),
                 Creator = playlist.Owner!.FullName,
                 Count = playlist.PlaylistTracks.Count(link => link.Track != null
                     && link.Track.Visibility == TrackVisibility.Public
@@ -103,7 +111,7 @@ public sealed class LibraryService
                 || userName.Contains(search, StringComparison.OrdinalIgnoreCase))
             {
                 var likes = PublicLikes(userId, allowExplicit);
-                var likedCount = await likes.CountAsync();
+                likedCount = await likes.CountAsync();
                 var latestLike = await likes.Select(like => (DateTime?)like.LikedAt).MaxAsync();
                 items.Add(new LibraryItemViewModel
                 {
@@ -167,6 +175,9 @@ public sealed class LibraryService
                     : item.Release.ReleaseType == ReleaseType.Single ? LibraryItemKind.Single
                     : item.Release.ReleaseType == ReleaseType.EP ? LibraryItemKind.ExtendedPlay : LibraryItemKind.Mixtape,
                 Name = item.Release.Title,
+                CoverTrackId = item.Release.Tracks
+                    .Where(track => coverIds.Contains(track.Id))
+                    .OrderBy(track => track.Id).Select(track => (int?)track.Id).FirstOrDefault(),
                 Creator = item.Release.Owner!.ArtistProfile!.StageName,
                 Count = item.Release.Tracks.Count(track => track.Visibility == TrackVisibility.Public
                     && (allowExplicit || !track.IsExplicit)
@@ -214,6 +225,7 @@ public sealed class LibraryService
                                   Name = artist.StageName,
                                   Creator = item.College ?? string.Empty,
                                   ArtistUserId = artist.UserId,
+                                  HasPortrait = artist.ProfilePhotoPath != null,
                                   IsSavedArtist = saved != null,
                                   IsFollowedArtist = followed != null,
                                   Count = publicTracks.Count(track => track.UploaderId == artist.UserId),
@@ -255,6 +267,7 @@ public sealed class LibraryService
             Items = items.Skip(skip).Take(MaxItems).ToList(),
             Page = page,
             HasMore = items.Count > skip + MaxItems,
+            LikedCount = likedCount,
             LikedTracks = likedTracks,
             Filter = selectedFilter,
             Sort = selectedSort,

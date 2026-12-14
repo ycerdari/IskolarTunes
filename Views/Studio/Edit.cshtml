@@ -3,7 +3,9 @@
     ViewData["Title"] = "Edit track";
 }
 <div class="it-studio-upload-head">
+    <span class="records-kicker">Artist Studio · @ViewData["ArtistStageName"]</span>
     <h1>Edit track</h1>
+    <p>Leave the audio and artwork fields empty to keep the saved files.</p>
 </div>
 <partial name="~/Views/Tracks/_UploadForm.cshtml" model="Model" />
 @section Scripts {

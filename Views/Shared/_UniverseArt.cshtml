@@ -1,0 +1,178 @@
+@* A decorative pressing for each Explore destination. Only the current object is rendered. *@
+@model int
+<svg class="au-piece" viewBox="0 0 400 280" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+        <linearGradient id="au-gold" x2=".46" y2="1">
+            <stop stop-color="#a66727"/><stop offset=".17" stop-color="#fff2bb"/><stop offset=".4" stop-color="#e6b365"/>
+            <stop offset=".62" stop-color="#a95924"/><stop offset=".8" stop-color="#ffeab2"/><stop offset="1" stop-color="#b87831"/>
+        </linearGradient>
+        <linearGradient id="au-silver" x2=".2" y2="1">
+            <stop stop-color="#eef7fd"/><stop offset=".26" stop-color="#8e919f"/><stop offset=".29" stop-color="#ece1dc"/>
+            <stop offset=".75" stop-color="#958791"/><stop offset="1" stop-color="#423543"/>
+        </linearGradient>
+        <linearGradient id="au-wine" x2=".86" y2=".68">
+            <stop stop-color="#491327"/><stop offset=".46" stop-color="#a93547"/><stop offset=".95" stop-color="#520e28"/>
+        </linearGradient>
+        <linearGradient id="au-paper" x2=".9" y2=".64">
+            <stop stop-color="#b88762"/><stop offset=".27" stop-color="#f7d9a9"/><stop offset=".82" stop-color="#fff1ce"/><stop offset="1" stop-color="#ce9b71"/>
+        </linearGradient>
+        <linearGradient id="au-groove" x2=".6" y2="1">
+            <stop stop-color="#080811"/><stop offset=".3" stop-color="#433344"/><stop offset=".52" stop-color="#0b0a10"/>
+            <stop offset=".7" stop-color="#34313c"/><stop offset="1" stop-color="#070611"/>
+        </linearGradient>
+        <path id="au-glint" d="M0-19Q1-1 13 0Q1 1 0 19Q-1 1-13 0Q-1-1 0-19Z" fill="#fff4d1"/>
+        <path id="au-star" d="M0-20L5-6L19-6L8 3L12 17L0 9L-12 17L-8 3L-19-6L-5-6Z"/>
+        <g id="au-disc">
+            <circle r="109" fill="url(#au-groove)" stroke="#0a0710" stroke-width="5"/>
+            <path d="M0 0L-90-60Q-70-90-40-100ZM0 0L91 59Q72 89 42 99Z" fill="#ffe5d7" opacity=".16"/>
+            <circle r="107" fill="none" stroke="url(#au-silver)" stroke-width="1.6"/>
+            <g fill="none" stroke="#e4d6dd" opacity=".24">
+                <circle r="99"/><circle r="95"/><circle r="91"/><circle r="87"/><circle r="81"/><circle r="77"/>
+                <circle r="73"/><circle r="69"/><circle r="63"/><circle r="59"/><circle r="55"/><circle r="51"/>
+            </g>
+            <circle r="42" fill="url(#au-wine)" stroke="url(#au-gold)" stroke-width="4"/>
+            <circle r="34" fill="none" stroke="#ffc371" stroke-dasharray="1 3"/>
+            <circle r="7" fill="#110914" stroke="#ffdd96" stroke-width="3"/>
+        </g>
+        <g id="au-knob">
+            <circle cy="5" r="32" fill="#0a0711"/><circle r="31" fill="url(#au-silver)" stroke="#15111b" stroke-width="2"/>
+            <circle r="27" fill="none" stroke="#4c4653" stroke-width="4" stroke-dasharray="1 2"/>
+            <circle r="24" fill="url(#au-groove)"/><path d="M0-22V-10" stroke="#ffdc82" stroke-width="4"/>
+        </g>
+        <g id="au-film">
+            <rect x="-76" y="-92" width="152" height="184" rx="3" fill="url(#au-paper)" stroke="#ffe9d2"/>
+            <rect x="-65" y="-80" width="130" height="130" fill="url(#au-wine)"/>
+            <circle r="38" cy="-28" fill="url(#au-gold)"/>
+            <path d="M-65 7L-41-23L-8 13L24-21L65 6V50H-65Z" fill="#602233"/>
+            <path d="M-65 23L-9 1L8 20L44-5L65 10V50H-65Z" fill="#261521"/>
+            <path d="M-58 65H-10M-58 72H-26" stroke="#aa7053" stroke-width="2"/>
+        </g>
+        <g id="au-crest">
+            <circle r="46" fill="none" stroke="url(#au-gold)" stroke-width="2"/>
+            <circle r="41" fill="none" stroke="#f1c375" stroke-width="5" stroke-dasharray="1 4"/>
+            <use href="#au-star" fill="url(#au-gold)" transform="scale(1.45)"/>
+        </g>
+    </defs>
+    <g fill="none" stroke="#fff1bd" opacity=".43">
+        <ellipse cx="200" cy="139" rx="193" ry="80" transform="rotate(-22 200 139)"/>
+        <ellipse cx="200" cy="139" rx="185" ry="92" transform="rotate(-22 200 139)" stroke-dasharray="1 6"/>
+    </g>
+    @switch (Model)
+    {
+        case 1:
+            <g transform="rotate(-9 200 140)">
+                <path d="M38 38L150 58L253 32L360 50V239L253 222L150 247L38 229Z" fill="url(#au-paper)" stroke="#ffebc1" stroke-width="3"/>
+                <path d="M150 58L253 32V222L150 247Z" fill="#864737" opacity=".19"/>
+                <path d="M55 113L338 172M55 125L338 184M102 58L78 221M231 47L201 221M288 60L323 223M64 195L331 85" stroke="#ad8661" stroke-width="3" opacity=".6"/>
+                <path d="M70 172Q113 165 130 105T202 151T275 102T327 148" stroke="#982d40" stroke-width="6" fill="none"/>
+                <g fill="#fff1bf" stroke="#81203d" stroke-width="4">
+                    <circle cx="70" cy="172" r="8"/><circle cx="130" cy="105" r="8"/><circle cx="202" cy="151" r="8"/>
+                    <circle cx="275" cy="102" r="8"/><circle cx="327" cy="148" r="8"/>
+                </g>
+                <g transform="translate(102 104)"><path d="M0 0C-110-119 110-119 0 0" fill="url(#au-wine)" stroke="url(#au-gold)" stroke-width="3"/><use href="#au-star" y="-55" fill="url(#au-gold)"/></g>
+                <circle cx="283" cy="209" r="55" fill="#27141f" stroke="url(#au-gold)" stroke-width="7"/>
+                <use href="#au-crest" x="283" y="209"/>
+            </g>
+            break;
+        case 2:
+            <use href="#au-disc" transform="translate(231 132) scale(1.08)"/>
+            <path d="M30 86L151 115L189 248L61 220Z" fill="url(#au-groove)" stroke="url(#au-silver)" stroke-width="2"/>
+            <path d="M46 101L138 123L169 230L72 210Z" fill="none" stroke="#edc693"/>
+            <use href="#au-glint" transform="translate(107 164) scale(1.9)"/>
+            break;
+        case 3:
+            <g transform="rotate(-6 200 140)">
+                <rect x="46" y="48" width="308" height="191" rx="28" fill="#150e1b" stroke="url(#au-silver)" stroke-width="7"/>
+                <rect x="62" y="64" width="276" height="125" rx="15" fill="url(#au-groove)" stroke="#766773"/>
+                <path d="M74 126H100L111 107L126 148L142 88L160 157L177 100L190 127H215L230 79L250 172L268 106L280 142L292 116L306 126H327" fill="none" stroke="#ff9959" stroke-width="13" opacity=".14"/>
+                <path d="M74 126H100L111 107L126 148L142 88L160 157L177 100L190 127H215L230 79L250 172L268 106L280 142L292 116L306 126H327" fill="none" stroke="#ffdb90" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M74 211H198" stroke="url(#au-silver)" stroke-width="9" stroke-dasharray="3 5"/>
+                <circle cx="311" cy="210" r="6" fill="#ffb687"/><circle cx="286" cy="210" r="6" fill="#f6d18d"/>
+            </g>
+            break;
+        case 4:
+            <g transform="rotate(12 206 140)"><rect x="127" y="31" width="181" height="223" rx="13" fill="url(#au-paper)"/></g>
+            <g transform="rotate(-12 200 140)">
+                <rect x="107" y="28" width="181" height="230" rx="13" fill="#330e21" stroke="#310b1b" stroke-width="7"/>
+                <rect x="107" y="21" width="181" height="228" rx="13" fill="url(#au-wine)" stroke="#c27566" stroke-width="2"/>
+                <rect x="123" y="34" width="151" height="202" rx="7" fill="none" stroke="url(#au-gold)" stroke-width="2"/>
+                <path d="M116 25V244M148 61H248M167 71H230M158 206H239M175 215H220" stroke="url(#au-gold)" stroke-width="3"/>
+                <use href="#au-crest" transform="translate(198 137) scale(1.16)"/>
+            </g>
+            break;
+        case 5:
+            <g transform="rotate(-10 200 140)">
+                <path d="M56 93L196 18L346 93V235H56Z" fill="#bd8c62" stroke="#ffe2a5" stroke-width="3"/>
+                <rect x="85" y="56" width="230" height="135" fill="url(#au-paper)"/>
+                <path d="M104 74H161M104 90H275M104 102H287M104 114H217" stroke="#b88d6e" stroke-width="3"/>
+                <path d="M56 92L201 175L346 92V236H56Z" fill="url(#au-paper)" stroke="#c48b64" stroke-width="2"/>
+                <path d="M56 236L192 143Q201 136 210 143L346 236Z" fill="url(#au-paper)" stroke="#c69070" stroke-width="2"/>
+                <circle cx="201" cy="165" r="37" fill="url(#au-wine)" stroke="#752537" stroke-width="5"/>
+                <use href="#au-crest" transform="translate(201 164) scale(.67)"/>
+            </g>
+            break;
+        case 6:
+            <g transform="translate(151 115) rotate(-18) scale(.81)"><use href="#au-disc"/></g>
+            <g transform="translate(250 166) rotate(15) scale(.81)"><use href="#au-disc"/><circle r="42" fill="url(#au-gold)"/><circle r="7" fill="#201017"/></g>
+            <path d="M100 174Q-15 251 180 213T342 67" stroke="#f5cf89" stroke-width="3" fill="none"/>
+            break;
+        case 7:
+            <use href="#au-film" transform="translate(153 132) rotate(-17)"/>
+            <use href="#au-film" transform="translate(240 145) rotate(11)"/>
+            <use href="#au-disc" transform="translate(237 130) scale(.48)"/>
+            break;
+        case 8:
+            <g transform="rotate(-10 200 140)">
+                <rect x="48" y="45" width="304" height="200" rx="16" fill="#120a14" stroke="url(#au-gold)" stroke-width="5"/>
+                <rect x="65" y="61" width="270" height="131" rx="12" fill="url(#au-paper)"/>
+                <path d="M65 153H335" stroke="url(#au-wine)" stroke-width="45"/>
+                <path d="M87 80H234M87 91H310" stroke="#79344a" stroke-width="3"/>
+                <rect x="93" y="104" width="214" height="66" rx="33" fill="url(#au-groove)" stroke="#16101b" stroke-width="4"/>
+                <path d="M166 138H234" stroke="url(#au-silver)" stroke-width="22"/>
+                <g fill="#130911" stroke="#efd4ae" stroke-width="11" stroke-dasharray="13 4"><circle cx="130" cy="137" r="19"/><circle cx="270" cy="137" r="19"/></g>
+                <path d="M103 242L118 207H282L297 242Z" fill="url(#au-groove)" stroke="#70575b" stroke-width="2"/>
+                <path d="M134 225H266" stroke="#af907f" stroke-dasharray="3 12" stroke-width="6"/>
+            </g>
+            break;
+        case 9:
+            <g transform="rotate(-12 200 140)">
+                <path d="M38 65H357V121A20 20 0 0 0 357 161V218H38V161A20 20 0 0 0 38 121Z" fill="url(#au-paper)" stroke="url(#au-gold)" stroke-width="4"/>
+                <path d="M275 65V218" stroke="#873045" stroke-width="3" stroke-dasharray="6 6"/>
+                <path d="M299 88H334" stroke="#561d2e" stroke-width="42" stroke-dasharray="2 3 5 2"/>
+                <path d="M299 138H334M299 150H334M299 162H334M299 174H334M299 192H334" stroke="#883044" stroke-width="5"/>
+                <rect x="69" y="84" width="186" height="115" fill="url(#au-wine)"/>
+                <use href="#au-crest" x="161" y="141"/>
+            </g>
+            break;
+        case 10:
+            <g transform="rotate(-9 200 140)">
+                <path d="M38 47Q114 19 200 54Q286 19 362 47V239Q279 212 200 248Q116 212 38 239Z" fill="url(#au-paper)" stroke="url(#au-wine)" stroke-width="10"/>
+                <path d="M200 54V243M66 128Q116 113 173 131M66 145Q116 130 173 148M66 162Q116 147 173 165M66 179Q116 164 137 175M225 90Q279 73 335 88M225 107Q279 90 335 105M225 124Q279 107 335 122M225 141Q279 124 305 135" fill="none" stroke="#b38369" stroke-width="4"/>
+                <use href="#au-star" x="118" y="84" fill="#7d1d39"/><path d="M292 35L315 36V197L304 182L292 197Z" fill="url(#au-wine)"/>
+            </g>
+            break;
+        case 11:
+            <g transform="rotate(-8 200 140)">
+                <rect x="44" y="42" width="312" height="202" rx="20" fill="url(#au-groove)" stroke="url(#au-silver)" stroke-width="7"/>
+                <path d="M92 68V211M150 68V211M208 68V211" stroke="#0b0811" stroke-width="12"/>
+                <path d="M74 70V213M132 70V213M190 70V213" stroke="#c7afac" stroke-dasharray="2 7" stroke-width="9"/>
+                <g fill="url(#au-gold)" stroke="#0c0913" stroke-width="2">
+                    <rect x="73" y="147" width="38" height="26" rx="4"/><rect x="131" y="86" width="38" height="26" rx="4"/><rect x="189" y="126" width="38" height="26" rx="4"/>
+                </g>
+                <use href="#au-knob" transform="translate(292 104) rotate(-45)"/><use href="#au-knob" transform="translate(292 183) rotate(55)"/>
+            </g>
+            break;
+        case 12:
+            <g transform="rotate(9 200 140)">
+                <path d="M92 182V134A108 108 0 1 1 308 134V182" fill="none" stroke="#170f18" stroke-width="38"/>
+                <path d="M91 170V134A109 109 0 1 1 309 134V170" fill="none" stroke="url(#au-silver)" stroke-width="20"/>
+                <path d="M103 89Q199-41 297 89" stroke="url(#au-gold)" stroke-width="7" fill="none"/>
+                <rect x="70" y="127" width="73" height="120" rx="34" fill="url(#au-groove)" stroke="url(#au-gold)" stroke-width="5"/>
+                <rect x="257" y="127" width="73" height="120" rx="34" fill="url(#au-groove)" stroke="url(#au-gold)" stroke-width="5"/>
+                <path d="M124 145V230M276 145V230" stroke="#806a73" stroke-width="12" stroke-linecap="round"/>
+            </g>
+            break;
+    }
+    <use href="#au-glint" x="55" y="49"/><use href="#au-glint" x="344" y="219"/>
+    <use href="#au-glint" transform="translate(315 37) scale(.55)"/>
+</svg>

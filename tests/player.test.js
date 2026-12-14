@@ -354,13 +354,14 @@ test('journey windows keep absolute stop numbers, progress and keyboard focus', 
         for (const index of [0, Math.floor(length / 2), length - 1]) {
             player.playTrack(index + 1);
             const inner = elements.get('itStops').children[0];
-            const stops = inner.children.at(-1).children;
+            const stops = inner.children.at(-1).children.filter(b => b.getAttribute('data-queue-index') !== null);
             const start = Math.max(0, Math.min(index - 2, length - 5));
             const expected = Array.from({ length: Math.min(5, length) }, (_, i) => start + i);
             assert.deepEqual(stops.map(b => Number(b.getAttribute('data-queue-index'))), expected);
             assert.equal(stops[index - start].getAttribute('aria-current'), 'true');
             assert.match(stops[index - start].getAttribute('aria-label'), new RegExp('Stop ' + (index + 1) + '$'));
-            if (length > 1) assert.equal(inner.children[0].children[0].style.width, (index - start) / (stops.length - 1) * 100 + '%');
+            const legs = stops.length - (start + stops.length === length ? 0 : 1);
+            assert.equal(inner.children[0].children[0].style.width, (index - start) / legs * 100 + '%');
             const first = stops[0];
             first.focus();
             first.dispatch('click');
@@ -734,4 +735,270 @@ test('data saver requests the protected audio route and defaults to the original
     const original = createPlayer({ queue: tracks });
     original.player.play();
     assert.equal(original.audio.src, '/media/audio/1');
+});
+
+test('repeat preserves the After Class icon in every mode', () => {
+    const player = createPlayer({ queue: [{ id: 4, title: 'Track', artist: 'Artist' }] });
+    const repeat = player.elements.get('itRepeat');
+    repeat.setAttribute('data-ac-repeat', '');
+    repeat.closest = selector => selector === '[data-action]' ? repeat : null;
+    const icon = repeat.appendChild(new FakeElement());
+    for (const mode of ['all', 'one', 'off']) {
+        player.click(repeat);
+        assert.equal(repeat.getAttribute('data-repeat-mode'), mode);
+        assert.equal(repeat.children[0], icon);
+    }
+});
+
+test('the jeep and the rail follow playback, paused seeks and the last leg', () => {
+    const { player, elements, audio } = createPlayer({ queue: tracks.slice(0, 5) });
+    const fill = () => elements.get('itStops').children[0].children[0].children[0];
+    player.playTrack(4);
+    audio.currentTime = 90;
+    audio.dispatch('timeupdate');
+    assert.equal(fill().style.width, '70%');
+    assert.equal(fill().children[0].className, 'it-jeep');
+    player.pause();
+    assert.equal(fill().style.width, '70%');
+    player.seekTo(45);
+    assert.equal(fill().style.width, '65%');
+    player.playTrack(5);
+    player.seekTo(135);
+    assert.equal(fill().style.width, '95%');
+    player.seekTo(180);
+    assert.equal(fill().style.width, '100%');
+});
+
+test('a solo track gets a destination and survives a partial page refresh', () => {
+    const app = createPlayer({ queue: [{ id: 22, title: 'Solo' }] });
+    app.player.togglePlay();
+    app.player.seekTo(90);
+    const host = new FakeElement();
+    app.elements.set('itStops', host);
+    app.navigate();
+    const inner = host.children[0];
+    assert.equal(inner.children[0].children[0].style.width, '50%');
+    assert.equal(inner.children[1].children[1].className, 'it-stop ac-terminal');
+    app.audio.duration = NaN;
+    app.audio.dispatch('durationchange');
+    assert.equal(inner.children[0].children[0].style.width, '0%');
+});
+
+// Exercise the same delegated controls used by the persistent player.
+function queueControls() {
+    const app = createPlayer({ queue: tracks });
+    const filter = new FakeElement();
+    filter.ownerDocument = app.document;
+    app.elements.set('itQueueFilter', filter);
+    app.elements.set('itQueueCount', new FakeElement());
+    const rows = () => app.elements.get('itQueue').children[0]?.children || [];
+    const inputs = () => rows().map(row => row.children[1].children[0]);
+    const originalQuery = app.document.querySelectorAll;
+    app.document.querySelectorAll = selector => {
+        if (selector === '#itQueue [data-queue-id]') return rows();
+        if (selector === '#itQueue input:checked') return inputs().filter(input => input.checked);
+        return originalQuery(selector);
+    };
+    return {
+        ...app, filter,
+        order: () => Array.from(app.player.getState().queue, t => t.id),
+        select(...ids) {
+            for (const id of ids) {
+                const input = inputs().find(el => Number(el.value) === id);
+                input.checked = true;
+                input.dispatch('change');
+            }
+        },
+        press(op) {
+            const button = new FakeElement();
+            button.dataset.queueOp = op;
+            button.closest = selector => selector === '[data-queue-op]' ? button : null;
+            app.click(button);
+        }
+    };
+}
+
+test('the queue identifies filtered selections and cancellation keeps them checked', async () => {
+    const app = queueControls();
+    app.filter.value = 'song 2';
+    app.select(2, 4);
+    assert.equal(app.elements.get('itQueueCount').textContent, '1 of 5 shown · 2 selected · 1 hidden');
+    let prompt;
+    app.sandbox.itFeedback = { ask: async (title, text) => { prompt = text; return false; } };
+    app.press('remove');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(prompt, /Song 2.*Song 4/);
+    assert.deepEqual(app.order(), [1,2,3,4,5]);
+    assert.equal(app.document.querySelectorAll('#itQueue input:checked').length, 2);
+    app.press('deselect');
+    assert.equal(app.elements.get('itQueueCount').textContent, '1 of 5 shown');
+    assert.equal(app.document.querySelectorAll('#itQueue input:checked').length, 0);
+});
+
+test('selected removal, full clear and undo respect the scope of the confirmed operation', async () => {
+    const app = queueControls();
+    app.select(2, 4);
+    app.filter.value = 'song 2';
+    const prompts = [];
+    app.sandbox.itFeedback = { ask: async (title, text) => { prompts.push(text); return true; } };
+    app.press('remove');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(app.order(), [1,3,5]);
+    app.press('undo');
+    assert.deepEqual(app.order(), [1,2,3,4,5]);
+    app.press('clear');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(prompts[1], /5 songs/);
+    assert.deepEqual(app.order(), []);
+    app.press('undo');
+    assert.deepEqual(app.order(), [1,2,3,4,5]);
+});
+
+test('a clear confirmation does not delete songs added while the dialog was open', async () => {
+    const app = queueControls();
+    let answer;
+    app.sandbox.itFeedback = { ask: () => new Promise(resolve => { answer = resolve; }) };
+    app.press('clear');
+    app.player.addToQueue({ id: 6, title: 'New song' });
+    answer(true);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(app.order(), [1,2,3,4,5,6]);
+});
+
+test('Play next moves the selected songs and clears selection without replacing playback', () => {
+    const app = queueControls();
+    app.player.playTrack(1);
+    const starts = app.audio.playCalls;
+    app.select(4, 5);
+    app.press('next');
+    assert.deepEqual(app.order(), [1,4,5,2,3]);
+    assert.equal(app.document.querySelectorAll('#itQueue input:checked').length, 0);
+    assert.equal(app.audio.playCalls, starts);
+    app.press('next');
+    assert.deepEqual(app.order(), [1,4,5,2,3]);
+});
+
+test('turntable follows the active media and clears a stalled notice on pause', () => {
+    const app = createPlayer({ queue: [{ id: 7 }] });
+    const { elements, audio, player } = app;
+    elements.set('itPlaybackNotice', new FakeElement());
+    elements.set('itPlaybackMessage', new FakeElement());
+    player.playTrack(7, [7]);
+    assert.equal(player.getPlaybackFlow(), 'loading');
+    audio.dispatch('playing');
+    assert.equal(player.getPlaybackFlow(), 'playing');
+    audio.dispatch('waiting');
+    assert.equal(player.getPlaybackFlow(), 'waiting');
+    assert.equal(elements.get('itPlaybackMessage').textContent, 'Buffering…');
+    player.pause();
+    assert.equal(player.getPlaybackFlow(), 'paused');
+    assert.equal(elements.get('itPlaybackMessage').textContent, '');
+    audio.dispatch('playing');
+    assert.equal(player.getPlaybackFlow(), 'paused');
+});
+
+test('seeks alone cannot record a play and real listening can still record once', () => {
+    const { player, audio, playRequests } = createPlayer({ queue: [{ id: 1 }] });
+    player.playTrack(1, [1]);
+    audio.readyState = 4;
+    audio.dispatch('playing');
+    for (let i = 0; i < 31; i++) {
+        audio.dispatch('seeking');
+        audio.currentTime++;
+        audio.dispatch('timeupdate');
+        audio.dispatch('seeked');
+    }
+    assert.equal(playRequests(), 0);
+    for (let i = 0; i < 40; i++) {
+        audio.currentTime++;
+        audio.dispatch('timeupdate');
+    }
+    assert.equal(playRequests(), 1);
+});
+
+test('drag previews, cancel, commit and unknown duration preserve one transport', () => {
+    const { player, audio, elements } = createPlayer({ queue: [{ id: 1 }] });
+    player.playTrack(1, [1]);
+    const range = elements.get('itSeek');
+    range.dispatch('pointerdown');
+    range.value = '50';
+    range.dispatch('input');
+    assert.equal(elements.get('itTime').textContent, '1:30');
+    assert.equal(audio.currentTime, 0);
+    range.dispatch('pointercancel', { type: 'pointercancel' });
+    assert.equal(audio.currentTime, 0);
+    range.dispatch('pointerdown');
+    range.value = '25';
+    range.dispatch('input');
+    range.dispatch('pointerup');
+    assert.equal(audio.currentTime, 45);
+    assert.equal(audio.playCalls, 1);
+    audio.duration = NaN;
+    audio.dispatch('durationchange');
+    assert.equal(range.disabled, true);
+    assert.equal(elements.get('itDur').textContent, '—');
+});
+
+test('the route announces the media state while the same track buffers and recovers', () => {
+    const { elements, player, audio } = createPlayer({ queue: [{ id: 7 }] });
+    const status = new FakeElement();
+    elements.set('acRouteStatus', status);
+    player.playTrack(7, [7]);
+    assert.equal(status.textContent, 'LOADING…');
+    audio.dispatch('playing');
+    assert.equal(status.textContent, 'NOW PLAYING');
+    audio.dispatch('waiting');
+    assert.equal(status.textContent, 'BUFFERING…');
+    audio.dispatch('playing');
+    assert.equal(status.textContent, 'NOW PLAYING');
+    audio.pause();
+    assert.equal(status.textContent, 'PAUSED');
+});
+
+test('clearing the route removes the false stop count and makes Undo reachable', () => {
+    const { elements, player } = createPlayer({ queue: [{ id: 7 }] });
+    for (const id of ['acRouteStatus', 'iskoExpress', 'acRouteNumber', 'acRouteEmpty', 'acRouteUndo'])
+        elements.set(id, new FakeElement());
+    player.removeTracks([7]);
+    assert.equal(elements.get('acRouteNumber').textContent, '');
+    assert.equal(elements.get('acRouteEmpty').hidden, false);
+    assert.equal(elements.get('acRouteUndo').hidden, false);
+    elements.get('acRouteUndo').onclick();
+    assert.equal(player.getCurrentTrack().id, 7);
+    assert.equal(elements.get('acRouteNumber').textContent, 'Stop 1 of 1');
+    assert.equal(elements.get('acRouteEmpty').hidden, true);
+});
+
+test('settings and native media controls retain their own keyboard input', () => {
+    const app = createPlayer({ queue: [{ id: 7 }], prefs: { keyson: '1' } });
+    for (const tagName of ['AUDIO', 'VIDEO']) assert.equal(app.key({ tagName }, ' '), false);
+    const setting = { tagName: 'DIV', closest: selector => selector.includes('.st-frame') ? {} : null };
+    assert.equal(app.key(setting, ' '), false);
+    assert.equal(app.audio.playCalls, 0);
+});
+
+test('Express shows the actual upcoming song on narrow routes and handles the final stop', () => {
+    const app = createPlayer({ queue: [{id:1,title:'Main Building'}, {id:2,title:'Lagoon'}] });
+    const label = new FakeElement();
+    app.elements.set('auNextStop', label);
+    app.player.playTrack(1, [1,2]);
+    assert.equal(label.textContent, 'Lagoon');
+    app.player.playTrack(2, [1,2]);
+    assert.equal(label.textContent, 'End of ride');
+    app.player.removeTracks([1,2]);
+    assert.equal(label.textContent, '');
+});
+
+test('selection hides destructive whole-queue actions until deselected', () => {
+    const app = queueControls();
+    const manage = new FakeElement();
+    manage.open = true;
+    manage.querySelector = () => new FakeElement();
+    app.elements.set('itQueueManage',manage);
+    app.select(1,3);
+    assert.equal(manage.hidden,true);
+    assert.equal(manage.open,false);
+    app.press('deselect');
+    assert.equal(manage.hidden,false);
+    assert.deepEqual(app.order(),[1,2,3,4,5]);
 });

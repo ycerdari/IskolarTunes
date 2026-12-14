@@ -8,7 +8,10 @@
      data-list-url="@listUrl" data-unread="@Model.UnreadCount">
     @Html.AntiForgeryToken()
     <header class="it-notification-heading">
-        <h1 tabindex="-1">Notifications</h1>
+        <div>
+            <h1 tabindex="-1">Notifications</h1>
+            <p class="ac-unread">@Model.UnreadCount unread</p>
+        </div>
         <button type="button" class="it-notification-link" data-notification-action="readall" disabled="@(Model.UnreadCount == 0)">Mark all as read</button>
     </header>
     <nav class="it-notification-tabs" aria-label="Notification filters">
@@ -46,14 +49,10 @@
                         <span aria-hidden="true"></span>
                     </button>
                     <button type="button" class="it-notification-remove" data-notification-action="remove" aria-label="Remove notification" title="Remove notification">×</button>
-                    @if (item.Type == NotificationType.Follow)
+                    @if (item.Type == NotificationType.Follow && item.CanFollowBack)
                     {
                         <div class="it-notification-follow">
-                            @if (item.CanFollowBack)
-                            {
-                                <button type="button" data-notification-action="followback">Follow back</button>
-                            }
-                            <button type="button" data-notification-action="remove">Dismiss</button>
+                            <button type="button" data-notification-action="followback">Follow back</button>
                         </div>
                     }
                 </li>
