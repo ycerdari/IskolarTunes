@@ -29,7 +29,7 @@
         }
         menu.addEventListener('click', () => showLinks(links.hidden));
         menu.closest('aside').addEventListener('keydown', event => {
-            if (event.key === 'Escape' && compact.matches && !links.hidden) {
+            if (!event.defaultPrevented && event.key === 'Escape' && compact.matches && !links.hidden) {
                 showLinks(false);
                 menu.focus();
             }
@@ -38,7 +38,30 @@
         resize();
     }
 
+    const openMenus = '[data-studio-menu][open]';
+    document.addEventListener('click', event => {
+        document.querySelectorAll(openMenus).forEach(current => {
+            if (!current.contains(event.target)) current.open = false;
+        });
+    });
+    document.addEventListener('keydown', event => {
+        const current = event.target.closest?.(openMenus);
+        if (event.key === 'Escape' && current) {
+            event.preventDefault();
+            current.open = false;
+            current.querySelector('summary').focus();
+        }
+    }, true);
+    document.addEventListener('toggle', event => {
+        if (event.target.matches?.(openMenus)) {
+            document.querySelectorAll(openMenus).forEach(current => {
+                if (event.target !== current) current.open = false;
+            });
+        }
+    }, true);
+
     const search = document.getElementById('acFindTrack');
+    const visibility = document.getElementById('recordStatus');
     if (!search) return;
     const rows = [...document.querySelectorAll('.it-studio-track-row')].map(row => ({
         row,
@@ -50,12 +73,15 @@
         const term = search.value.trim().toLowerCase();
         let count = 0;
         for (const { row, text } of rows) {
-            row.hidden = !text.includes(term);
+            row.hidden = !text.includes(term) || Boolean(visibility?.value
+                && row.querySelector('[data-status]')?.dataset.status !== visibility.value);
+            if (row.hidden) row.querySelector('audio')?.pause();
             if (!row.hidden) count++;
         }
         result.textContent = count ? count + ' of ' + rows.length : 'No matches';
     }
     search.parentElement.hidden = false;
     search.addEventListener('input', filter);
+    visibility?.addEventListener('change', filter);
     filter();
 })();

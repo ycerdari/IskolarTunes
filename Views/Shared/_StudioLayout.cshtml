@@ -1,4 +1,5 @@
 @{
+    var records = ViewContext.RouteData.Values["controller"]?.ToString() is "Studio" or "Lyrics";
     var action = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
     var activeAction = action is "Edit" or "CampusStory" ? "Tracks" : action;
     string Active(string name) => string.Equals(activeAction, name, StringComparison.OrdinalIgnoreCase) ? " is-active" : string.Empty;
@@ -23,8 +24,12 @@
     <link rel="stylesheet" href="~/css/after-class-studio.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/after-class-finish.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/after-class-prestige.css" asp-append-version="true" />
+    @if (records)
+    {
+        <link rel="stylesheet" href="~/css/after-class-records.css" asp-append-version="true" />
+    }
 </head>
-<body class="it-studio-body">
+<body class="it-studio-body@(records ? " records" : "")">
     <a class="it-skip-link" href="#studioMain">Skip to main content</a>
     <div class="it-studio-shell">
         <aside class="it-studio-sidebar" aria-label="Artist workspace">
@@ -34,8 +39,11 @@
             </a>
             <button id="acStudioMenu" type="button" hidden aria-expanded="false" aria-controls="acStudioLinks">Menu</button>
             <div id="acStudioLinks">
-                <p class="it-studio-eyebrow">@ViewData["ArtistStageName"]</p>
-                <p class="it-studio-status">@ViewData["ArtistStatusLabel"]</p>
+                @if (!records)
+                {
+                    <p class="it-studio-eyebrow">@ViewData["ArtistStageName"]</p>
+                    <p class="it-studio-status">@ViewData["ArtistStatusLabel"]</p>
+                }
                 <nav class="it-studio-nav" aria-label="Studio">
                     <a class="@Active("Index")" aria-current="@(activeAction == "Index" ? "page" : null)" asp-controller="Studio" asp-action="Index"><svg class="ac-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v8H3zM14 3h7v5h-7zM3 15h7v6H3zM14 12h7v9h-7z"/></svg>Dashboard</a>
                     <a class="@Active("Create")" aria-current="@(activeAction == "Create" ? "page" : null)" asp-controller="Studio" asp-action="Create"><svg class="ac-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Upload</a>
@@ -43,14 +51,25 @@
                     <a class="@Active("Preview")" aria-current="@(activeAction == "Preview" ? "page" : null)" asp-controller="Studio" asp-action="Preview"><svg class="ac-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12q-10-16-20 0 10 16 20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>Browse preview</a>
                     <a asp-controller="Notifications" asp-action="Index"><svg class="ac-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 20q2 3 4 0"/></svg>Notifications</a>
                 </nav>
-                <div class="it-studio-sidebar-bottom">
-                    <a asp-controller="ArtistSettings" asp-action="Index"><svg class="ac-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h7m4 0h5M4 17h3m4 0h9M15 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>Artist settings</a>
-                    <a asp-controller="Home" asp-action="Index"><svg class="ac-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 16v-4a9 9 0 0 1 18 0v4M3 13h5v8H5l-2-2zM21 13h-5v8h3l2-2z"/></svg>Listener view</a>
-                    <button type="button" id="themeToggle" class="it-studio-theme" aria-label="Switch to dark mode" title="Switch to dark mode">Toggle theme</button>
-                    <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
-                        <button type="submit" class="it-studio-logout">Log out</button>
-                    </form>
-                </div>
+                @if (records)
+                {
+                    <details class="records-account" data-studio-menu>
+                        <summary aria-label="Artist account and theme">
+                            <span>@(ViewData["ArtistStageName"] ?? "Artist account")</span>
+                        </summary>
+                        <div>
+                            @if (ViewData["ArtistStatusLabel"] is string status)
+                            {
+                                <p>@status</p>
+                            }
+                            <partial name="_StudioAccount" />
+                        </div>
+                    </details>
+                }
+                else
+                {
+                    <partial name="_StudioAccount" />
+                }
             </div>
         </aside>
         <main class="it-studio-main" id="studioMain" tabindex="-1">
