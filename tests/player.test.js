@@ -988,3 +988,17 @@ test('Express shows the actual upcoming song on narrow routes and handles the fi
     app.player.removeTracks([1,2]);
     assert.equal(label.textContent, '');
 });
+
+test('selection hides destructive whole-queue actions until deselected', () => {
+    const app = queueControls();
+    const manage = new FakeElement();
+    manage.open = true;
+    manage.querySelector = () => new FakeElement();
+    app.elements.set('itQueueManage',manage);
+    app.select(1,3);
+    assert.equal(manage.hidden,true);
+    assert.equal(manage.open,false);
+    app.press('deselect');
+    assert.equal(manage.hidden,false);
+    assert.deepEqual(app.order(),[1,2,3,4,5]);
+});

@@ -249,7 +249,22 @@
                 <span class="it-shelf-count">@Model.Shelf.Count @Plural(Model.Shelf.Count, "song", "songs")</span>
                 @if (Model.Filtered)
                 {
-                    <a class="it-chip" data-nav="true" asp-controller="Home" asp-action="Index" asp-fragment="browse">Clear filters</a>
+                    <div class="sig-filters" role="group" aria-label="Active filters">
+                        @if (!string.IsNullOrEmpty(Model.College))
+                        {
+                            <a data-nav asp-controller="Home" asp-action="Index" asp-route-genre="@Model.Genre" asp-fragment="shelf"
+                               aria-label="Remove college filter @Model.College">@Model.College <span aria-hidden="true">×</span></a>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.Genre))
+                        {
+                            <a data-nav asp-controller="Home" asp-action="Index" asp-route-college="@Model.College" asp-fragment="shelf"
+                               aria-label="Remove genre filter @Model.Genre">@Model.Genre <span aria-hidden="true">×</span></a>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.College) && !string.IsNullOrEmpty(Model.Genre))
+                        {
+                            <a data-nav asp-controller="Home" asp-action="Index" asp-fragment="shelf">Clear both</a>
+                        }
+                    </div>
                     <a class="it-link" data-nav="true" asp-controller="Collections" asp-action="Index" asp-route-kind="filter"
                        asp-route-college="@Model.College" asp-route-genre="@Model.Genre">Open collection</a>
                 }

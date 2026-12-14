@@ -121,3 +121,81 @@ test('a capsule search refreshes songs alone, keeping the selected track and dra
     assert.equal(button.disabled, false);
     assert.match(result.textContent, /1 matching song/);
 });
+
+function recoveryBanner() {
+    const retry = {}, message = {}, dismiss = {};
+    const banner = { hidden: true, focus() { this.focused = true; },
+        querySelector: key => ({ '[data-retry]': retry, '[data-dismiss]': dismiss, '#sigMessage': message })[key] };
+    return { banner, retry, message, dismiss };
+}
+
+test('failed page reads leave the current view intact and retry the original destination', async () => {
+    const { banner, retry } = recoveryBanner();
+    const calls = [];
+    const { app, visits } = navigation(async (url, opts) => {
+        calls.push([url, opts.method]);
+        if (calls.length === 1) return { ok:false, status:503 };
+        return { ok:true, headers:new Map(), text:async () => '' };
+    }, { getElementById: () => ({childNodes:['recovered']}), querySelectorAll:()=>[] }, {sigRecovery:banner});
+    app.itNavigate('/library/history?days=7');
+    await settle();
+    assert.equal(banner.hidden,false);
+    assert.equal(retry.hidden,false);
+    assert.equal(visits.length,0);
+    retry.onclick();
+    await settle();
+    assert.deepEqual(calls, Array(2).fill(['https://example.test/library/history?days=7','GET']));
+    assert.deepEqual(visits,[['recovered']]);
+    assert.equal(banner.hidden,true);
+});
+
+test('a missing private playlist does not expose a retry or a previous server response', async () => {
+    const { banner, message, retry } = recoveryBanner();
+    const { app, visits } = navigation(async () => ({ status:404, ok:false }), null, {sigRecovery:banner});
+    app.itNavigate('/Playlists/Details/42');
+    await settle();
+    assert.equal(retry.hidden,true);
+    assert.match(message.textContent, /unavailable/);
+    assert.equal(visits.length,0);
+});
+
+test('an uncertain write has no retry and a named decision is sent exactly once', async () => {
+    const { banner, message, retry } = recoveryBanner();
+    const writes = [];
+    const { events, form, visits } = navigation(async (url,opts) => {
+        writes.push([url,opts.method,opts.body.get('accept'),opts.body.get('id')]);
+        return {ok:false,status:503};
+    }, null, {sigRecovery:banner});
+    Object.assign(form, {method:'post', action:'/collaborations/decide', matches:()=>true,
+        data:new URLSearchParams('id=8'),dataset:{}});
+    const submitter = {name:'accept', value:'false', disabled:false, getAttribute:()=>null,
+        setAttribute(){}, removeAttribute(){}};
+    events.submit({target:form,submitter,preventDefault(){}});
+    assert.equal(submitter.disabled,true);
+    await settle();
+    assert.equal(submitter.disabled,false);
+    assert.deepEqual(writes,[['https://example.test/collaborations/decide','POST','false','8']]);
+    assert.equal(visits.length,0);
+    assert.equal(retry.hidden,true);
+    assert.equal(retry.onclick,null);
+    assert.match(message.textContent,/confirm this change/);
+});
+
+test('native chapter navigation does not rebuild the page or clear forms', async () => {
+    const { events, location, visits } = navigation(async () => { throw Error('unexpected fetch'); });
+    location.hash = '#auRank';
+    events.popstate();
+    events.hashchange();
+    location.hash = '';
+    events.popstate();
+    await settle();
+    assert.equal(visits.length,0);
+});
+
+test('navigation destinations outside the app are not fetched as partial pages', async () => {
+    let count=0;
+    const {app}=navigation(async()=>{ count++; });
+    app.itNavigate('https://external.example/path');
+    await settle();
+    assert.equal(count,0);
+});

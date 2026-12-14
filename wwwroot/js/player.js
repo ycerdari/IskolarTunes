@@ -76,6 +76,7 @@
         if (flow === next) return;
         if (flow === 'waiting' && $('itPlaybackMessage')?.textContent === 'Buffering…') notice('');
         flow = next;
+        if ($('sigDock')) $('sigDock').dataset.flow = next;
         if ($('acRouteStatus')) setText('acRouteStatus', routeStatus());
         if (route && flow !== 'playing') route.fill.classList.remove('ac-glide');
         window.dispatchEvent(new CustomEvent('player:flow', { detail: next }));
@@ -1318,8 +1319,15 @@
         }
     }
 
+    $('sigResetFilter')?.addEventListener('click', function () {
+        var input = $('itQueueFilter');
+        input.value = '';
+        filterQueue();
+        input.focus();
+    });
     function filterQueue() {
         var term = ($('itQueueFilter')?.value || '').toLowerCase().trim();
+        if ($('sigResetFilter')) $('sigResetFilter').hidden = !term;
         var matches = 0, hidden = 0;
         document.querySelectorAll('#itQueue [data-queue-id]').forEach(row => {
             row.hidden = !!term && !row.dataset.search.includes(term);
@@ -1327,7 +1335,8 @@
             else if (queueSelection.has(Number(row.dataset.queueId))) hidden++;
         });
         var count = queueSelection.size;
-        var status = !state.queue.length ? 'Queue is empty' : term ? matches + ' of ' + state.queue.length + ' shown' : '';
+        var status = !state.queue.length ? 'Queue is empty' : term
+            ? (matches ? matches + ' of ' + state.queue.length + ' shown' : 'No matching songs') : '';
         if (count) status += (status ? ' · ' : '') + count + ' selected' + (hidden ? ' · ' + hidden + ' hidden' : '');
         if ($('itQueueCount')?.textContent !== status) setText('itQueueCount', status);
         var actions = $('itQueueSelection');
@@ -1337,7 +1346,8 @@
         }
         var manage = $('itQueueManage');
         if (manage) {
-            manage.hidden = !state.queue.length;
+            manage.hidden = !state.queue.length || count > 0;
+            if (count > 0) manage.open = false;
             manage.querySelector('[data-queue-op="played"]').disabled = state.index === 0;
             manage.querySelector('[data-queue-op="clear"]').textContent = 'Clear entire queue (' + state.queue.length + ')';
         }

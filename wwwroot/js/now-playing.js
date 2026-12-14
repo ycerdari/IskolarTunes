@@ -133,6 +133,7 @@
         if (!analyser) { player.notice('Visualizer unavailable on this device.'); artwork('cover'); return; }
         const bins = new Uint8Array(analyser.frequencyBinCount);
         const context = canvas.getContext('2d');
+        if (!context) { artwork('cover'); return; }
         const accent = getComputedStyle(box).getPropertyValue('--it-gold').trim();
         function draw() {
             analyser.getByteFrequencyData(bins);
@@ -158,8 +159,8 @@
                 context.fillStyle = i % 4 === 0 ? '#fff' : accent || '#f2b705';
                 context.fillRect(15 + i * 12, 300 - h / 2, 8, h);
             }
-            if (box.open && !canvas.hidden && document.documentElement.dataset.itRmot === undefined
-                && !matchMedia('(prefers-reduced-motion: reduce)').matches) frame = requestAnimationFrame(draw);
+            if (visible() && !canvas.hidden && !reduced() && player.getPlaybackFlow() === 'playing')
+                frame = requestAnimationFrame(draw);
         }
         draw();
     }

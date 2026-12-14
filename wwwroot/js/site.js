@@ -15,6 +15,28 @@ window.itAnnounceStatus = function (message) {
 (function () {
     var navigating = false;
     var pendingRead = null;
+    var currentPage = new URL(window.location.href);
+    var recovery = document.getElementById('sigRecovery');
+
+    function recover(message, retry, previousFocus) {
+        if (!recovery) {
+            if (window.itFeedback) window.itFeedback.notify(message, 'error');
+            else window.itAnnounceStatus(message);
+            return;
+        }
+        var button = recovery.querySelector('[data-retry]');
+        button.hidden = !retry;
+        button.onclick = retry || null;
+        recovery.querySelector('#sigMessage').textContent = message;
+        recovery.querySelector('[data-dismiss]').onclick = function () {
+            recovery.hidden = true;
+            button.onclick = null;
+            if (previousFocus?.isConnected) previousFocus.focus();
+            else document.getElementById('mainContent')?.focus();
+        };
+        recovery.hidden = false;
+        recovery.focus();
+    }
     var focusable = 'a[href],button:not(:disabled),input:not([type=hidden]),select,textarea,summary';
 
     function rememberPosition(content) {
@@ -126,6 +148,11 @@ window.itAnnounceStatus = function (message) {
             if (!options || !options.method || options.method === 'GET') pendingRead = [url, options, addHistory, redirectCount];
             return;
         }
+        var previousFocus = document.activeElement;
+        if (recovery) {
+            recovery.hidden = true;
+            recovery.querySelector('[data-retry]').onclick = null;
+        }
         navigating = true;
         var target = new URL(url, window.location.href);
         var requestOptions = Object.assign({
@@ -135,10 +162,16 @@ window.itAnnounceStatus = function (message) {
         }, options || {});
         requestOptions.headers = Object.assign({}, requestOptions.headers, { 'X-Partial': '1', 'Accept': 'text/html' });
 
+        if (target.origin !== window.location.origin) {
+            navigating = false;
+            return;
+        }
+        var delegated = false;
         // A redirect chain shares its first loading indicator.
         var finishLoading = redirectCount ? null : window.itFeedback?.startLoading();
         try {
             var response = await fetch(target.href, requestOptions);
+            if (pendingRead && requestOptions.method === 'GET') return;
             if (window.itCheckSessionExpired && window.itCheckSessionExpired(response)) {
                 window.location.href = target.href;
                 return;
@@ -156,6 +189,7 @@ window.itAnnounceStatus = function (message) {
                     return;
                 }
                 if ((redirectCount || 0) >= 3) throw new Error('Too many partial-navigation redirects.');
+                delegated = true;
                 navigating = false;
                 await navigate(destination.href, { method: 'GET', headers: { 'X-Partial': '1', 'Accept': 'text/html' } }, addHistory, (redirectCount || 0) + 1);
                 return;
@@ -175,6 +209,7 @@ window.itAnnounceStatus = function (message) {
                 var destinationUrl = (await response.json()).data?.location;
                 if (!destinationUrl || new URL(destinationUrl, target).origin !== target.origin || redirectCount >= 3)
                     throw new Error('Invalid navigation destination.');
+                delegated = true;
                 navigating = false;
                 await navigate(destinationUrl, { method: 'GET' }, addHistory, (redirectCount || 0) + 1);
                 return;
@@ -197,6 +232,7 @@ window.itAnnounceStatus = function (message) {
             await loadPageScripts(parsed);
             if (addHistory === 'replace') window.history.replaceState({ partial: true }, '', target.href);
             else if (addHistory) window.history.pushState({ partial: true }, '', target.href);
+            currentPage = new URL(target.href);
             updateNavigationState();
             window.initPage();
             enterPage(content, target, addHistory === false, keepSearch);
@@ -209,12 +245,26 @@ window.itAnnounceStatus = function (message) {
                     ? 'This playlist is unavailable or you no longer have access.'
                     : 'Could not open the playlist. Check your connection and try again.';
             }
-            if (window.itFeedback) window.itFeedback.notify(message, 'error');
-            else window.itAnnounceStatus(message);
+            if (pendingRead && requestOptions.method === 'GET') return;
+            // Retry a read only. Never retain or replay a failed POST body.
+            if (requestOptions.method === 'GET') {
+                var canRetry = !response || response.status >= 500 || response.status === 408
+                    || response.status === 429 || response.ok;
+                if (!canRetry && response.status === 404 && !/playlist/i.test(target.pathname))
+                    message = 'That page is no longer available.';
+                recover(message, canRetry ? function () {
+                    void navigate(target.href, { method: 'GET' }, addHistory, 0);
+                } : null, previousFocus);
+            } else {
+                recover(response && response.status < 500
+                    ? 'This change was not accepted. Check the current details before trying again.'
+                    : 'We couldn’t confirm this change. Check the saved version before submitting again.',
+                    null, previousFocus);
+            }
         } finally {
             finishLoading?.();
-            navigating = false;
-            if (pendingRead) {
+            if (!delegated) navigating = false;
+            if (!delegated && pendingRead) {
                 var later = pendingRead;
                 pendingRead = null;
                 void navigate(...later);
@@ -238,16 +288,28 @@ window.itAnnounceStatus = function (message) {
         if (event.defaultPrevented || !(form instanceof HTMLFormElement)) return;
         var playingSearch = form.id === 'itSearchForm' && window.itPlayer?.isPlaying();
         if (!form.matches('form[data-nav]') && !playingSearch) return;
-        event.preventDefault();
-        var method = (form.method || 'get').toUpperCase();
         var submitter = event.submitter;
+        var method = (submitter?.getAttribute('formmethod') || form.method || 'get').toUpperCase();
         var url = new URL(submitter?.getAttribute('formaction') || form.action, window.location.href);
         if (url.origin !== window.location.origin) return;
+        if (form.dataset?.sigConfirm && window.itFeedback) {
+            window.itFeedback.confirmSubmit(event, form.dataset.sigConfirm,
+                'This action can’t be undone.', submitter?.textContent.trim() || 'Confirm');
+            if (event.defaultPrevented) return;
+        }
+        event.preventDefault();
+        if (navigating && method !== 'GET') {
+            window.itAnnounceStatus('Please wait for the current request to finish.');
+            return;
+        }
         var options = { method: method };
+        var fields = new FormData(form);
+        // Native FormData(form) excludes the submitter, for example Accept versus Decline.
+        if (submitter?.name && !submitter.disabled) fields.append(submitter.name, submitter.value);
         if (method === 'GET') {
-            new URLSearchParams(new FormData(form)).forEach(function (value, key) { url.searchParams.append(key, value); });
+            new URLSearchParams(fields).forEach(function (value, key) { url.searchParams.append(key, value); });
         } else {
-            options.body = new FormData(form);
+            options.body = fields;
             options.headers = { 'X-Partial': '1' };
         }
         if (method === 'GET' && form.hasAttribute('data-capsule-search')) {
@@ -256,14 +318,33 @@ window.itAnnounceStatus = function (message) {
         }
         var historyMode = form.dataset.navReplace === 'true' ? 'replace' : true;
         delete form.dataset.navReplace;
-        navigate(url.href, options, historyMode, 0);
+        if (method === 'GET' || !submitter) {
+            void navigate(url.href, options, historyMode, 0);
+            return;
+        }
+        submitter.setAttribute('aria-busy', 'true');
+        submitter.disabled = true;
+        void navigate(url.href, options, historyMode, 0).finally(function () {
+            submitter.disabled = false;
+            submitter.removeAttribute('aria-busy');
+        });
     });
 
     window.itNavigate = function (url, options, historyMode) {
         navigate(url, options || { method: 'GET' }, historyMode === undefined ? true : historyMode, 0);
     };
 
-    window.addEventListener('popstate', function () { navigate(window.location.href, { method: 'GET' }, false, 0); });
+    window.addEventListener('popstate', function () {
+        var next = new URL(window.location.href);
+        // A native in-page jump (for example Rewind chapters) needs no fetch or form reset.
+        if (!navigating && next.pathname === currentPage.pathname && next.search === currentPage.search
+            && next.hash !== currentPage.hash) {
+            currentPage = next;
+            return;
+        }
+        navigate(next.href, { method: 'GET' }, false, 0);
+    });
+    window.addEventListener('hashchange', function () { currentPage = new URL(window.location.href); });
     window.initPage = function () {
         window.dispatchEvent(new Event('it:init-page'));
     };

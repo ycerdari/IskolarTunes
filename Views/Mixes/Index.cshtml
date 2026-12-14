@@ -54,7 +54,7 @@
     </form>
     @if (Model.Rule.Id > 0)
     {
-        <form asp-action="Delete" asp-route-id="@Model.Rule.Id" method="post" class="it-tool-row" data-nav>
+        <form asp-action="Delete" data-sig-confirm="Delete these saved mix rules?" asp-route-id="@Model.Rule.Id" method="post" class="it-tool-row" data-nav>
             <input type="hidden" name="revision" value="@Model.Rule.Revision" />
             <button>Delete saved rules</button>
         </form>

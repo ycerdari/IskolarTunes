@@ -56,6 +56,7 @@
     @* Reserve record artwork before the first paint, including partial navigation. *@
     <link rel="stylesheet" href="~/css/after-class-vault.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/after-class-universe.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/after-class-signature.css" asp-append-version="true" />
 </head>
 <body>
     <a class="it-skip-link" href="#mainContent">Skip to main content</a>
@@ -112,6 +113,11 @@
             <div class="ac-loading-sleeve" aria-hidden="true"></div>
             <div class="ac-loading-lines" aria-hidden="true"><i></i><i></i><i></i></div>
         </div>
+        <section id="sigRecovery" tabindex="-1" aria-labelledby="sigMessage" hidden>
+            <span id="sigMessage" role="alert"></span>
+            <button type="button" data-retry hidden>Try again</button>
+            <button type="button" data-dismiss>Dismiss</button>
+        </section>
         <div id="content">@RenderBody()</div>
     </main>
 
@@ -164,8 +170,11 @@
          data-like-url="@Url.Action("ToggleLike", "Tracks")">
         @Html.AntiForgeryToken()
         <audio id="audio" preload="none" hidden></audio>
-        <div class="it-player-bar" role="region" aria-label="Player">
-            <button type="button" class="ac-dock-art" data-expand-player aria-label="Expand artwork" aria-haspopup="dialog"><img alt="" hidden /></button>
+        <div class="it-player-bar" id="sigDock" role="region" aria-label="Player">
+            <button type="button" class="ac-dock-art" data-expand-player aria-label="Expand artwork" aria-haspopup="dialog">
+                <img alt="" hidden />
+                <span class="sig-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            </button>
             <button type="button" class="it-dock-text" data-expand-player aria-label="Expand Now Playing" aria-haspopup="dialog">
                 <span class="it-dock-title" id="itDockTitle"></span>
                 <span class="it-dock-artist" id="itDockArtist"></span>
@@ -228,7 +237,10 @@
                 </section>
                 <section class="it-player-panel-body" id="itPanelQueue" role="tabpanel" aria-labelledby="itTabQueue" tabindex="0" hidden>
                     <div class="it-queue-tools">
-                        <input class="form-control" type="search" id="itQueueFilter" aria-label="Find in queue" placeholder="Find in queue" />
+                        <div class="sig-queue-search">
+                            <input class="form-control" type="search" id="itQueueFilter" aria-label="Find in queue" placeholder="Find in queue" />
+                            <button type="button" id="sigResetFilter" hidden>Reset</button>
+                        </div>
                         <div class="ac-queue-summary">
                             <small id="itQueuedTime"></small>
                             <button type="button" data-queue-op="undo" disabled>Undo</button>

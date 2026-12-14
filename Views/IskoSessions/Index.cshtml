@@ -49,7 +49,7 @@
                 }
                 else if (Model.IsArtist && Model.MyTracks.Count > 0)
                 {
-                    <form method="post" asp-action="Apply" class="it-sessions-form">
+                    <form method="post" asp-action="Apply" class="it-sessions-form" data-nav>
                         <input type="hidden" name="id" value="@item.Id" />
                         <label for="session-track-@item.Id">Your audition track</label>
                         <select id="session-track-@item.Id" name="trackId" required>
@@ -90,7 +90,7 @@
                     </div>
                     @if (IskoSessionRules.CanWithdraw(a) && Model.Today <= a.Session.EventDay)
                     {
-                        <form method="post" asp-action="Withdraw"><input type="hidden" name="id" value="@a.SessionId"/><button class="it-sessions-secondary" type="submit">Withdraw</button></form>
+                        <form method="post" asp-action="Withdraw" data-nav data-sig-confirm="Withdraw this application?"><input type="hidden" name="id" value="@a.SessionId"/><button class="it-sessions-secondary" type="submit">Withdraw</button></form>
                     }
                 </article>
             }
