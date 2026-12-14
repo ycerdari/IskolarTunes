@@ -4,7 +4,6 @@
     var cover = playlist ? Model.PlaylistCoverId : Model.Tracks.FirstOrDefault(track => track.HasCover)?.Id;
     var paged = Model.HasMore || Model.Page > 1;
 }
-<link rel="stylesheet" href="~/css/after-class-vault.css" asp-append-version="true" />
 <div class="vault" data-track-list="@Model.Title" data-paged="@(paged ? "true" : "false")"
      data-vault-reload="@(Model.IsOwnLikes ? "true" : null)">
     <div data-vault-results tabindex="-1">
@@ -73,10 +72,11 @@
                     <tbody>
                         @foreach (var track in Model.Tracks)
                         {
-                            <partial name="_TrackRow" model="track" />
+                            <partial name="~/Views/Collections/_TrackRow.cshtml" model="track" />
                         }
                     </tbody>
-                </table>            </div>
+                </table>
+            </div>
         }
         <partial name="_MusicPages" model="@((Model.Page, Model.HasMore))" />
         <a class="it-collection-back" data-nav asp-controller="Library" asp-action="Index">Back to Library</a>

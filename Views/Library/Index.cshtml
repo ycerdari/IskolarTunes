@@ -26,12 +26,11 @@
 }
 
 <link rel="stylesheet" href="~/css/library.css" asp-append-version="true" />
-<link rel="stylesheet" href="~/css/after-class-vault.css" asp-append-version="true" />
 
-<div class="vault" data-vault-reload="true">
+<div class="vault vault-gallery" data-vault-reload="true">
     <header class="vault-heading">
         <div>
-            <span class="vault-engrave">Personal collection</span>
+            <span class="vault-engrave">Your private collection</span>
             <h1>Your Library</h1>
         </div>
         <div class="dropdown">
@@ -54,7 +53,9 @@
 
     <div class="vault-shortcuts">
         <button type="button" id="itContinue" hidden>Continue listening</button>
-        <a data-nav asp-controller="ListeningHistory" asp-action="Index">Listening history</a>
+        <a data-nav asp-controller="ListeningHistory" asp-action="Index">
+            <svg class="ac-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 5v5h5m4-3v5l3 2"/></svg>Listening history
+        </a>
         <details class="vault-menu">
             <summary>More shortcuts</summary>
             <div>
@@ -75,7 +76,7 @@
         <div class="it-tool-row"></div>
     </section>
 
-    <div class="vault-bar">
+    <div class="vault-bar" role="group" aria-label="Library controls">
         <nav class="vault-cats" aria-label="Filter your library">
             @foreach (var filter in filters)
             {
@@ -88,7 +89,7 @@
         </nav>
 
         <div class="vault-tools">
-            <form class="vault-search" asp-controller="Library" asp-action="Index" method="get" data-nav="true">
+            <form class="vault-search" role="search" aria-label="Your Library" asp-controller="Library" asp-action="Index" method="get" data-nav="true">
                 <input type="hidden" name="filter" value="@Model.Filter" />
                 <input type="hidden" name="sort" value="@Model.Sort" />
                 <input type="hidden" name="view" value="@Model.View" />
@@ -102,7 +103,7 @@
             <details class="vault-menu vault-filters">
                 <summary aria-label="Filter, sort and change layout">
                     <svg class="ac-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m5 0h8M3 17h10m5 0h3M8 5h5v4H8zM13 15h5v4h-5z"/></svg>
-                    <span>@filters.First(f => f.Value == Model.Filter).Label</span>
+                    <span>@filters.First(f => f.Value == Model.Filter).Label</span><b>Sort &amp; view</b>
                 </summary>
                 <div>
                     <form method="get" asp-action="Index" data-nav data-library-auto-submit class="vault-mobile-filter">
@@ -173,7 +174,7 @@
             <section class="vault-hero" data-track-list="Liked songs" data-list-url="@likedUrl" data-paged="true">
                 <partial name="_VaultRecord" model="@((true, (int?)null, 0))" />
                 <div class="vault-copy">
-                    <div class="vault-engrave">The Heart Collection</div>
+                    <div class="vault-engrave">Heart collection</div>
                     <h2><a href="@likedUrl" data-nav>Liked Songs</a></h2>
                     <p>@likeCount.ToString("N0") @(likeCount == 1 ? "song" : "songs") · Saved by you</p>
                     <div class="vault-actions">
@@ -181,7 +182,7 @@
                             <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M6 3v18l15-9Z"/></svg>Play
                         </button>
                         <button type="button" data-bulk="shuffle">Shuffle</button>
-                        <a data-nav href="@likedUrl">View all</a>
+                        <a data-nav href="@likedUrl">Open collection</a>
                     </div>
                 </div>
             </section>
@@ -202,7 +203,7 @@
                     var url = item.Kind switch
                     {
                         LibraryItemKind.LikedSongs => likedUrl,
-                        LibraryItemKind.Playlist => Url.Action("Index", "Collections", new { kind = "playlist", id = item.Id }),
+                        LibraryItemKind.Playlist => Url.Action("Details", "Playlists", new { id = item.Id }),
                         LibraryItemKind.Folder => Url.Action("Folder", "Library", new { id = item.Id }),
                         LibraryItemKind.Artist => Url.Action("Details", "Artists", new { id = item.ArtistUserId }),
                         _ => Url.Action("Index", "Collections", new { kind = "release", id = item.Id })
@@ -249,7 +250,7 @@
                                     @if (item.Kind == LibraryItemKind.Playlist)
                                     {
                                         <div>
-                                            <a class="vault-action" data-nav="true" asp-controller="Playlists" asp-action="Details" asp-route-id="@item.Id">Manage tracks</a>
+                                            <a class="vault-action" data-nav asp-controller="Sharing" asp-action="Manage" asp-route-id="@item.Id">Manage access</a>
                                             <a class="vault-action" data-nav asp-controller="Playlists" asp-action="Edit" asp-route-id="@item.Id">Edit playlist</a>
                                             <a class="vault-danger" data-nav="true" asp-controller="Playlists" asp-action="Delete" asp-route-id="@item.Id">Delete</a>
                                         </div>

@@ -107,17 +107,15 @@ public sealed class CollectionService
                 publicPlaylist = playlist.IsPublic;
                 description = playlist.Description;
                 // The jacket is the first eligible cover in the saved order, even on later pages.
-                var coverIds = PublicTracks().Where(track => track.CoverImagePath != null).Select(track => track.Id);
-                playlistCoverId = await _db.PlaylistTracks.AsNoTracking()
-                    .Where(link => link.PlaylistId == playlist.Id && coverIds.Contains(link.TrackId))
-                    .OrderBy(link => link.Position).ThenBy(link => link.TrackId)
-                    .Select(link => (int?)link.TrackId).FirstOrDefaultAsync();
-                tracks = await ProjectTracks(_db.PlaylistTracks.AsNoTracking()
-                    .Where(link => link.PlaylistId == playlist.Id)
-                    .OrderBy(link => link.Position).ThenBy(link => link.TrackId)
-                    .Select(link => link.Track!)
-                    .PublicTracks(allowExplicit), userId, skip)
-                    .ToListAsync();
+                var orderedTracks =
+                    from link in _db.PlaylistTracks.AsNoTracking()
+                    join song in PublicTracks() on link.TrackId equals song.Id
+                    where link.PlaylistId == playlist.Id
+                    orderby link.Position, link.TrackId
+                    select song;
+                playlistCoverId = await orderedTracks.Where(song => song.CoverImagePath != null)
+                    .Select(song => (int?)song.Id).FirstOrDefaultAsync();
+                tracks = await ProjectTracks(orderedTracks, userId, skip).ToListAsync();
                 break;
 
             case "release":

@@ -15,7 +15,7 @@
             const entries = JSON.parse(localStorage.getItem(key) || '[]');
             return entries.filter(item => typeof item?.title === 'string' && typeof item.href === 'string'
                 && new URL(item.href, location.origin).origin === location.origin
-                && /^\/collections\//i.test(item.href));
+                && /^\/(?:collections\/|playlists\/details\/\d+(?:[?#]|$))/i.test(item.href));
         } catch (_) { return []; }
     }
     function save(entries) {
@@ -39,9 +39,10 @@
                 : [{ title: button.dataset.pin, href }, ...entries]);
         }
         if (!section) return;
-        section.hidden = !entries.length;
+        section.hidden = player.isPrivate() || !entries.length;
         const host = section.querySelector('.it-tool-row');
         host.replaceChildren();
+        if (section.hidden) return;
         for (const entry of entries) {
             const group = document.createElement('span');
             const link = document.createElement('a');

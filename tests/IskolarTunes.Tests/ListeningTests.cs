@@ -84,7 +84,34 @@ public class ListeningTests
         var page = await service.GetAsync("playlist", playlist.Id, null, null, null, listener.Id);
         Assert.Equal(first.Id, page!.PlaylistCoverId);
         Assert.False(page.IsPublicPlaylist);
+        Assert.Equal(new[] { "First", "Last" }, page.Tracks.Select(song => song.Title).ToArray());
         Assert.Null(await service.GetAsync("playlist", playlist.Id, null, null, null, artist.Id));
+    }
+
+    [Fact]
+    public async Task EmptyPrivatePlaylistHasNoCoverAndRemainsOwnerOnly()
+    {
+        await using var db = Store();
+        var listener = new ApplicationUser { Id = "listener", FullName = "Listener" };
+        var playlist = new Playlist { Name = "New list", Owner = listener, IsPublic = false };
+        db.Playlists.Add(playlist);
+        await db.SaveChangesAsync();
+        var service = new CollectionService(db, new UserSettingsService(db));
+        var page = await service.GetAsync("playlist", playlist.Id, null, null, null, listener.Id);
+        Assert.NotNull(page);
+        Assert.Empty(page.Tracks);
+        Assert.Null(page.PlaylistCoverId);
+        Assert.Null(await service.GetAsync("playlist", playlist.Id, null, null, null, "other"));
+    }
+
+    [Fact]
+    public async Task HistoryRemovalRejectsInvalidReturnFiltersBeforeDeletion()
+    {
+        await using var db = Store();
+        var controller = AsListener(new ListeningHistoryController(db, new UserSettingsService(db)));
+        Assert.IsType<BadRequestResult>(await controller.Remove(1, default, page: 0));
+        Assert.IsType<BadRequestResult>(await controller.Remove(1, default, days: -1));
+        Assert.IsType<BadRequestResult>(await controller.Remove(1, default, q: new string('a', 101)));
     }
 
     [Theory]

@@ -16,14 +16,14 @@
     <div class="alert alert-success">@TempData["Success"]</div>
 }
 
-<link rel="stylesheet" href="~/css/after-class-vault.css" asp-append-version="true" />
 @{
     var ownerProfile = Model.Owner?.ArtistProfile;
     var ownerName = ownerProfile?.Status == ArtistStatus.Approved ? ownerProfile.StageName : Model.Owner?.FullName;
     var jacket = Model.PlaylistTracks.Where(t => !string.IsNullOrEmpty(t.Track?.CoverImagePath))
         .OrderBy(t => t.Position).ThenBy(t => t.TrackId).Select(t => (int?)t.TrackId).FirstOrDefault();
 }
-<div class="vault" data-track-list="@Model.Name" data-editor="@(Model.PlaylistTracks.Any() ? Model.Id : (int?)null)">
+<div class="vault vault-playlist" data-track-list="@Model.Name" data-editor="@(Model.PlaylistTracks.Any() ? Model.Id : (int?)null)">
+    <a class="vault-back" asp-controller="Library" asp-action="Index" data-nav>← Your Library</a>
     <header class="vault-hero">
         <partial name="_VaultRecord" model="@((false, jacket, Model.Id))" />
         <div class="vault-copy">
@@ -43,6 +43,7 @@
                             <button type="button" data-bulk="append">Add to queue</button>
                             <button type="button" data-bulk="save">Copy to playlist</button>
                             <button type="button" data-bulk="share">Share playlist link</button>
+                            <button type="button" data-pin="@Model.Name" aria-pressed="false">Pin on this device</button>
                         </div>
                     </details>
                 </div>
@@ -64,7 +65,11 @@
 
     @if (!Model.PlaylistTracks.Any())
     {
-        <p class="text-muted">This playlist has no tracks yet.</p>
+        <section class="vault-empty">
+            <h2>No songs yet</h2>
+            <p>@(canEdit ? "Choose the first song below or find one in Discover." : "There are no songs available to play here.")</p>
+            <a data-nav asp-controller="Home" asp-action="Index">Explore Discover</a>
+        </section>
     }
     else
     {
@@ -84,7 +89,7 @@
             <table class="table align-middle">
                 <thead>
                     <tr>
-                        <th>#</th>
+                        <th scope="col">Order</th>
                         <th>Title</th>
                         <th>Artist</th>
                         <th>Likes</th>
@@ -137,7 +142,7 @@
     {
         var available = ViewData["AvailableTracks"] as SelectList;
         <hr />
-        <h2 class="h5">Add a track</h2>
+        <h2 class="h5">Add a song</h2>
         @if (available == null || !available.Any())
         {
             <p class="text-muted">Every track is already in this playlist, or there are no tracks yet.</p>
@@ -157,7 +162,7 @@
     }
 
     <div class="mt-4">
-        <a data-nav asp-action="Index">Back to playlists</a>
+        <a data-nav asp-controller="Library" asp-action="Index">Back to Library</a>
     </div>
 </div>
 @section Scripts {

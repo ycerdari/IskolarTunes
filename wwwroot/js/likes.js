@@ -71,11 +71,6 @@ window.addEventListener('favorite:changed', (event) => {
         const count = button.querySelector('.tt-count');
         if (count && Number.isInteger(detail.count)) count.textContent = String(detail.count);
     });
-
-    const library = document.getElementById('itLibraryLink');
-    if (library && Number.isInteger(detail.favoriteCount)) {
-        library.textContent = detail.favoriteCount > 0 ? 'Library (' + detail.favoriteCount + ')' : 'Library';
-    }
 });
 
 const recordedPlays = new Set();

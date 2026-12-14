@@ -3,7 +3,7 @@
          data-paged="@(Model.LikedCount > 6 ? "true" : "false")" data-list-url="@Url.Action("Index", "Collections", new { kind = "liked" })" aria-labelledby="likedSongsTitle">
     <div class="vault-heading">
         <h2 id="likedSongsTitle">Latest likes</h2>
-        <a asp-controller="Collections" asp-action="Index" asp-route-kind="liked" data-nav>View all</a>
+        <span>Most recent first</span>
     </div>
     <div class="vault-songs">
         @foreach (var track in Model.LikedTracks.Take(6))

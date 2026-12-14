@@ -61,17 +61,34 @@
             menu.querySelector('summary').focus();
         }
     });
-    document.addEventListener('toggle', event => {
-        const menu = event.target;
-        if (!menu.matches?.(menus)) return;
-        // A card may be at either edge of the grid. Keep the menu inside the page.
+    // Measure only open menus. Fixed controls must never cover the last action.
+    function positionMenu(menu) {
         const box = menu.querySelector(':scope > div');
+        if (!box) return;
+        const trigger = menu.querySelector('summary').getBoundingClientRect();
+        const top = document.querySelector('.it-header-persistent')?.getBoundingClientRect().bottom || 0;
+        let bottom = window.innerHeight;
+        for (const selector of ['.it-player-bar', '.it-bottom-nav']) {
+            const bar = document.querySelector(selector)?.getBoundingClientRect();
+            if (bar?.height && bar.top > 0) bottom = Math.min(bottom, bar.top);
+        }
+        const above = trigger.top - top - 12;
+        const below = bottom - trigger.bottom - 12;
+        menu.removeAttribute('data-above');
         box.style.removeProperty('--vault-offset');
+        box.style.removeProperty('--vault-height');
         const rect = box.getBoundingClientRect();
         const scale = rect.width / box.offsetWidth || 1;
-        const shift = Math.max(12 - rect.left, Math.min(0, document.documentElement.clientWidth - 12 - rect.right));
+        const up = below < rect.height && above > below;
+        menu.toggleAttribute('data-above', up);
+        const shift = Math.max(12 - rect.left, Math.min(0, window.innerWidth - 12 - rect.right));
         box.style.setProperty('--vault-offset', shift / scale + 'px');
+        box.style.setProperty('--vault-height', Math.max(80, (up ? above : below) / scale) + 'px');
+    }
+    document.addEventListener('toggle', event => {
+        if (event.target.matches?.(menus)) positionMenu(event.target);
     }, true);
+    window.addEventListener('resize', () => document.querySelectorAll(menus).forEach(positionMenu));
 
     // Only the listener's own favorites and library change here. Keep the player,
     // search field, active navigation and any dialogs outside the replacement.

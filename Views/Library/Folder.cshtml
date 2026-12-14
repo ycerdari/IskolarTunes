@@ -5,7 +5,6 @@
 
 <link rel="stylesheet" href="~/css/library.css" asp-append-version="true" />
 
-<link rel="stylesheet" href="~/css/after-class-vault.css" asp-append-version="true" />
 <div class="it-library it-library-folder-page vault-folder">
     <header class="it-library-heading">
         <div>
@@ -102,7 +101,7 @@
                             }
                             else if (item.PlaylistId is int playlistId)
                             {
-                                <h3><a data-nav="true" href="@Url.Action("Index", "Collections", new { kind = "playlist", id = playlistId })">@item.Name</a></h3>
+                                <h3><a data-nav="true" href="@Url.Action("Details", "Playlists", new { id = playlistId })">@item.Name</a></h3>
                             }
                             else if (item.ReleaseId is int releaseId)
                             {

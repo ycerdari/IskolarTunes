@@ -19,41 +19,18 @@ window.itAnnounceStatus = function (message) {
         var current = new URL(window.location.href);
         document.querySelectorAll('.it-tabs [data-nav], .it-bottom-nav [data-nav]').forEach(function (link) {
             var target = new URL(link.href, current.href);
-            var active = target.pathname === current.pathname
-                || (target.pathname !== '/' && current.pathname.indexOf(target.pathname + '/') === 0);
+            var path = current.pathname.toLowerCase().replace(/\/$/, '') || '/';
+            var dest = target.pathname.toLowerCase().replace(/\/$/, '') || '/';
+            var active = dest === path || (dest !== '/' && path.startsWith(dest + '/'));
+            if (!active && link.hasAttribute('data-library-nav')) {
+                var root = dest.slice(0, dest.lastIndexOf('/'));
+                active = /^\/(?:playlists|collections\/(?:liked|playlist|recent|most-played|unplayed|following))(?:\/|$)/.test(path.slice(root.length));
+            }
             link.classList.toggle('active', active);
             if (active) link.setAttribute('aria-current', 'page');
             else link.removeAttribute('aria-current');
         });
     }
-
-    function setFavoriteCount(count) {
-        var link = document.getElementById('itLibraryLink');
-        if (link && Number.isInteger(count) && count >= 0) link.textContent = count > 0 ? 'Library (' + count + ')' : 'Library';
-    }
-
-    async function refreshFavoriteCount() {
-        var link = document.getElementById('itLibraryLink');
-        var url = link && link.getAttribute('data-favorite-count-url');
-        if (!url) return;
-        try {
-            var response = await fetch(url, { credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'application/json' } });
-            if (window.itCheckSessionExpired && window.itCheckSessionExpired(response)) return;
-            if (!response.ok) throw new Error('Favorite count request failed with status ' + response.status);
-            var body = await response.json();
-            var data = body && (body.data || body);
-            if (!data || !Number.isInteger(data.count) || data.count < 0) throw new Error('Favorite count response was invalid.');
-            setFavoriteCount(data.count);
-        } catch (error) {
-            console.error(error);
-            window.itAnnounceStatus('Could not refresh the Library count.');
-        }
-    }
-
-    window.addEventListener('favorite:changed', function (event) {
-        var detail = event.detail || {};
-        if (Number.isInteger(detail.favoriteCount)) setFavoriteCount(detail.favoriteCount);
-    });
 
     function loadPageScripts(parsed) {
         return Array.prototype.reduce.call(parsed.querySelectorAll('script[src]'), function (chain, source) {
@@ -138,6 +115,12 @@ window.itAnnounceStatus = function (message) {
         } catch (error) {
             console.error(error);
             var message = 'Could not load this page. Please try again.';
+            if (/\/(playlists\/details|collections\/playlist)\/\d+\/?$/i.test(target.pathname)
+                && requestOptions.method === 'GET') {
+                message = response && [403, 404].includes(response.status)
+                    ? 'This playlist is unavailable or you no longer have access.'
+                    : 'Could not open the playlist. Check your connection and try again.';
+            }
             if (window.itFeedback) window.itFeedback.notify(message, 'error');
             else window.itAnnounceStatus(message);
         } finally {
@@ -186,7 +169,6 @@ window.itAnnounceStatus = function (message) {
     window.addEventListener('popstate', function () { navigate(window.location.href, { method: 'GET' }, false, 0); });
     window.initPage = function () {
         window.dispatchEvent(new Event('it:init-page'));
-        refreshFavoriteCount();
     };
 
     window.initPage();

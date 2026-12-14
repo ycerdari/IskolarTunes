@@ -6,7 +6,10 @@
 }
 @{
     var ctrl = (ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty).ToLowerInvariant();
-    var isLibrary = ctrl is "library" or "playlists" or "listeninghistory";
+    var isLibrary = ctrl is "library" or "playlists" or "listeninghistory"
+        || ctrl == "collections" && ViewContext.RouteData.Values["kind"]?.ToString()?.ToLowerInvariant() is
+            ("liked" or "playlist" or "recent" or "most-played" or "unplayed" or "following");
+    ViewData["LibraryActive"] = isLibrary;
     string Active(string name) => ctrl == name || name == "library" && isLibrary ? " active" : string.Empty;
     string? Current(string name) => ctrl == name || name == "library" && isLibrary ? "page" : null;
 }
@@ -50,6 +53,8 @@
         <link rel="stylesheet" href="~/css/after-class-prestige.css" asp-append-version="true" />
     }
     <link rel="stylesheet" href="~/css/after-class-hifi.css" asp-append-version="true" />
+    @* Reserve record artwork before the first paint, including partial navigation. *@
+    <link rel="stylesheet" href="~/css/after-class-vault.css" asp-append-version="true" />
 </head>
 <body>
     <a class="it-skip-link" href="#mainContent">Skip to main content</a>
@@ -128,7 +133,7 @@
         </a>
         @if (User.Identity?.IsAuthenticated == true)
         {
-            <a class="@Active("library").Trim()" data-nav="true" aria-current="@Current("library")" asp-area="" asp-controller="Library" asp-action="Index">
+            <a data-library-nav class="@Active("library").Trim()" data-nav="true" aria-current="@Current("library")" asp-area="" asp-controller="Library" asp-action="Index">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M9 4v16M14 6l5 14 M14 6l2-1 5 14-2 1z"></path></svg>
                 Library
             </a>
