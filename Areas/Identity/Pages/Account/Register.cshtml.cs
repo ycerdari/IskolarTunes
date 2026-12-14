@@ -123,7 +123,7 @@ public class RegisterModel : PageModel
             if (await _db.Users.IgnoreQueryFilters()
                 .AnyAsync(user => user.NormalizedEmail == normalizedEmail, HttpContext.RequestAborted))
             {
-                ModelState.AddModelError(nameof(Input.Email), "An account already uses this email.");
+                ModelState.AddModelError("Input.Email","An account already uses this email.");
                 return Page();
             }
 
