@@ -7,8 +7,9 @@
 }
 <header class="it-studio-page-head">
     <div>
+        <span class="records-kicker">Listener catalog</span>
         <h1>Browse preview</h1>
-        <p>What listeners see. Public tracks appear here and in their search right away. Unlisted and draft tracks do not.</p>
+        <p>Browse public releases. Drafts and unlisted tracks stay out of this preview.</p>
     </div>
 </header>
 
@@ -32,7 +33,7 @@
                 <article class="it-studio-preview-row">
                     @if (!string.IsNullOrEmpty(track.CoverImagePath))
                     {
-                        <img src="@Url.Action("Cover", "Media", new { id = track.Id })" alt="Cover art for @track.Title" width="56" height="56" />
+                        <img loading="lazy" src="@Url.Action("Cover", "Media", new { id = track.Id })" alt="Cover art for @track.Title" width="56" height="56" />
                     }
                     else
                     {

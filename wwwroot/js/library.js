@@ -38,9 +38,10 @@
     document.addEventListener('submit', function (event) {
         var form = event.target;
         if (!(form instanceof HTMLFormElement)) return;
-        if (form.matches('[data-library-delete-folder]')
-            && !window.confirm('Delete this folder? Playlists inside will remain in your library.')) {
-            event.preventDefault();
+        if (form.matches('[data-library-delete-folder]')) {
+            const text = 'Playlists inside will remain in your library.';
+            if (window.itFeedback) window.itFeedback.confirmSubmit(event, 'Delete folder?', text, 'Delete folder');
+            else if (!window.confirm('Delete this folder? ' + text)) event.preventDefault();
             return;
         }
         if (!form.matches('[data-library-create]')) return;

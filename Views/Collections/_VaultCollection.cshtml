@@ -1,0 +1,84 @@
+@model IskolarTunes.ViewModels.CollectionViewModel
+@{
+    var playlist = Model.Kind == "playlist";
+    var cover = playlist ? Model.PlaylistCoverId : Model.Tracks.FirstOrDefault(track => track.HasCover)?.Id;
+    var paged = Model.HasMore || Model.Page > 1;
+}
+<div class="vault" data-track-list="@Model.Title" data-paged="@(paged ? "true" : "false")"
+     data-vault-reload="@(Model.IsOwnLikes ? "true" : null)">
+    <div data-vault-results tabindex="-1">
+        <header class="vault-hero">
+            <partial name="_VaultRecord" model="@((Model.Kind == "liked", cover, Model.Id ?? 0))" />
+            <div class="vault-copy">
+                <div class="vault-engrave">
+                    @if (playlist) { <span>@(Model.IsPublicPlaylist ? "Public" : "Private")</span> }
+                    @(Model.Kind == "liked" ? "The Heart Collection" : Model.Label)
+                </div>
+                <h1>@Model.Title</h1>
+                @if (!string.IsNullOrWhiteSpace(Model.PlaylistDescription)) { <p>@Model.PlaylistDescription</p> }
+                <p>
+                    @if (!string.IsNullOrWhiteSpace(Model.Creator)) { <span>By @Model.Creator · </span> }
+                    @(paged ? "On this page · " : "")@Model.Summary
+                </p>
+                <div class="vault-actions">
+                    @if (Model.Tracks.Count > 0)
+                    {
+                        <button type="button" class="vault-gold" data-bulk="play">
+                            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M6 3v18l15-9Z"/></svg>Play
+                        </button>
+                        <button type="button" data-bulk="shuffle">Shuffle</button>
+                    }
+                    @if (Model.CanManagePlaylist && Model.Id is int id)
+                    {
+                        <a asp-controller="Playlists" asp-action="Details" asp-route-id="@id" data-nav>Manage playlist</a>
+                    }
+                    <details class="vault-menu">
+                        <summary>More</summary>
+                        <div>
+                            @if (Model.Tracks.Count > 0)
+                            {
+                                <button type="button" data-bulk="append">Add all to queue</button>
+                                <button type="button" data-bulk="save">Save to playlist</button>
+                                <button type="button" data-bulk="share">Share link</button>
+                            }
+                            <button type="button" data-pin="@Model.Title" aria-pressed="false">Pin to Library</button>
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </header>
+
+        @if (Model.Tracks.Count == 0)
+        {
+            <section class="vault-empty">
+                <h2>@Model.EmptyMessage</h2>
+                <a class="it-pill" asp-controller="Tracks" asp-action="Index" data-nav>Explore tracks</a>
+            </section>
+        }
+        else
+        {
+            <div class="vault-table">
+                <table class="table align-middle it-collection-table">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="it-collection-rank">#</th>
+                            <th scope="col">Title</th>
+                            <th scope="col">Album</th>
+                            <th scope="col">Plays</th>
+                            <th scope="col" class="it-collection-time">Time</th>
+                            <th scope="col" class="it-collection-like">Favorite</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var track in Model.Tracks)
+                        {
+                            <partial name="~/Views/Collections/_TrackRow.cshtml" model="track" />
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <partial name="_MusicPages" model="@((Model.Page, Model.HasMore))" />
+        <a class="it-collection-back" data-nav asp-controller="Library" asp-action="Index">Back to Library</a>
+    </div>
+</div>

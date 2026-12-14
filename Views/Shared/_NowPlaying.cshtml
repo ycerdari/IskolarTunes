@@ -1,26 +1,92 @@
-<dialog id="itExpanded" aria-labelledby="itFullTitle" data-artist="@Url.Action("Details", "Artists")"
+<dialog id="itExpanded" aria-labelledby="itFullTitle" data-room="midnight" data-artist="@Url.Action("Details", "Artists", new { id = "__artist__" })"
         data-album="@Url.Action("Index", "Collections", new { kind = "release" })"
         data-info="@Url.Action("Info", "Media")">
     <div class="it-listening">
         <header>
-            <button type="button" data-collapse-player aria-label="Minimize player">⌄ Minimize</button>
-            <div><span class="it-flight-label">Now playing</span><strong id="itSource"></strong></div>
-            <button type="button" id="itFullQueue">Queue</button>
-        </header>
-        <div class="it-sleeve-block">
-            <div id="itArtwork" aria-hidden="true">
-                <div id="itFullCover"><img alt="" hidden /><span>♫</span></div>
-                <canvas id="itSpectrum" width="600" height="600" hidden></canvas>
+            <button type="button" data-collapse-player aria-label="Minimize player"><svg aria-hidden="true" class="ac-icon" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg><span>Minimize</span></button>
+            <div class="hf-switch" role="group" aria-label="Player design">
+                <button type="button" data-room-choice="midnight" aria-pressed="true">
+                    <svg class="ac-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="12" r="8.5"/><circle cx="11" cy="12" r="2"/><path d="M21 3v9l-4 4"/></svg>
+                    Midnight Turntable
+                </button>
+                <button type="button" data-room-choice="cinema" aria-pressed="false">
+                    <svg class="ac-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 15 5-5 5 5 3-3 5 5M16 9h.1"/></svg>
+                    After Hours Cinema
+                </button>
             </div>
-            <div class="it-tool-row" aria-label="Artwork style">
-                <button type="button" data-art="cover" aria-pressed="true">Cover</button>
-                <button type="button" data-art="vinyl" aria-pressed="false">Vinyl</button>
-                <button type="button" data-art="spectrum" aria-pressed="false">Bars</button>
-                <button type="button" data-art="wave" aria-pressed="false">Wave</button>
-                <button type="button" data-art="ring" aria-pressed="false">Ring</button>
+            <nav aria-label="Player views">
+                <button type="button" id="acLyricsToggle" aria-label="Lyrics" aria-controls="itLyrics" aria-expanded="false"><svg aria-hidden="true" class="ac-icon" viewBox="0 0 24 24"><path d="M4 5h16M4 10h12M4 15h8M4 20h5M20 12v6a2.5 2.5 0 1 1-2.5-2.5H20"/></svg><span>Lyrics</span></button>
+                <button type="button" id="itFullQueue" aria-label="Queue"><svg aria-hidden="true" class="ac-icon" viewBox="0 0 24 24"><path d="M3 5h17M3 11h12M3 17h7M16 15v6l5-3z"/></svg><span>Queue</span></button>
+            </nav>
+        </header>
+        <div class="ac-stage">
+            <details id="itLyrics" data-url="@Url.Content("~/playback/lyrics/")">
+                <summary hidden>Lyrics and karaoke</summary>
+                <div class="it-tool-row" hidden>
+                    <button type="button" data-sing aria-pressed="false">Sing along</button>
+                    <button type="button" data-backing aria-pressed="false" hidden>Instrumental</button>
+                    <label><input data-chords type="checkbox" checked /> Chords</label>
+                    <button type="button" id="hfCurrentLine" hidden>Back to current line</button>
+                    <label><input data-follow type="checkbox" checked /> Follow</label>
+                    <label><input data-plain type="checkbox" /> Plain text</label>
+                    <label>Offset (ms) <input data-offset type="number" step="100" min="-5000" max="5000" value="0" /></label>
+                </div>
+                <strong class="it-count-in" aria-hidden="true"></strong>
+                <div class="it-lines" tabindex="0" aria-label="Song lyrics"></div>
+            </details>
+            <div class="it-sleeve-block">
+                <div id="itArtwork" data-style="vinyl" aria-hidden="true">
+                    <div class="hf-disc">
+                        <div class="hf-press"><i></i></div>
+                    </div>
+                    <svg class="hf-mechanism" viewBox="0 0 540 500" focusable="false">
+                        <defs>
+                            <linearGradient id="hfMetal" x2=".4" y2="1">
+                                <stop stop-color="#67412a"/><stop offset=".19" stop-color="#ffedba"/>
+                                <stop offset=".39" stop-color="#bb7a34"/><stop offset=".65" stop-color="#80502d"/>
+                                <stop offset=".86" stop-color="#ffdb94"/><stop offset="1" stop-color="#a76736"/>
+                            </linearGradient>
+                            <linearGradient id="hfShaft" x2="0" y2="1">
+                                <stop stop-color="#6b3a21"/><stop offset=".32" stop-color="#fff4d4"/>
+                                <stop offset=".58" stop-color="#d0944c"/><stop offset="1" stop-color="#6d351a"/>
+                            </linearGradient>
+                        </defs>
+                        <g fill="url(#hfMetal)">
+                            <circle cx="456" cy="86" r="38"/><circle cx="456" cy="86" r="32" fill="#271b17"/>
+                            <circle cx="456" cy="86" r="25"/><rect x="481" y="148" width="9" height="55" rx="4"/>
+                            <circle cx="485" cy="180" r="10" stroke="#38271b"/>
+                            <g class="hf-arm">
+                                <g transform="translate(456 86)">
+                                    <path d="M-33 0H167Q180 0 186 4L227 12" fill="none" stroke="#6c4024" stroke-width="14"/>
+                                    <path d="M-33 0H167Q180 0 186 4L227 12" fill="none" stroke="#d99e59" stroke-width="10"/>
+                                    <path d="M-33 -2H167Q180 -2 186 2L227 10" fill="none" stroke="#fff2d2" stroke-width="3"/>
+                                    <rect x="-43" y="-14" width="22" height="28" rx="4" fill="url(#hfShaft)"/>
+                                    <rect x="26" y="-9" width="18" height="18" rx="2" fill="url(#hfShaft)"/>
+                                    <path d="M211 0L238 -7L250 0L248 10L228 24L210 19Z" fill="#211b1d" stroke="#b99562" stroke-width="1.8"/>
+                                    <path d="M223 6L230 -22" stroke="#c7b6a1" stroke-width="3"/>
+                                    <circle cx="219" cy="11" r="3"/><circle cx="250" cy="0" r="4"/>
+                                </g>
+                            </g>
+                            <circle cx="456" cy="86" r="20" stroke="#563521"/><circle cx="456" cy="86" r="15" fill="url(#hfShaft)"/>
+                        </g>
+                    </svg>
+                    <div id="itFullCover"><img alt="" hidden /><span>♫</span></div>
+                    <canvas id="itSpectrum" width="600" height="600" hidden></canvas>
+                </div>
+                <div class="it-tool-row" aria-label="Artwork style">
+                    <button type="button" data-art="cover" aria-pressed="false">Cover</button>
+                    <button type="button" data-art="vinyl" aria-pressed="true">Vinyl</button>
+                    <select id="hfVisualizer" aria-label="Audio visualizer">
+                        <option value="" disabled selected>Visualizer</option>
+                        <option value="spectrum">Bars</option>
+                        <option value="wave">Wave</option>
+                        <option value="ring">Ring</option>
+                    </select>
+                </div>
             </div>
         </div>
         <section class="it-listen-controls">
+            <div class="hf-source"><span class="hf-led" aria-hidden="true"></span><span id="hfState">Now playing</span> <span id="itSource"></span></div>
             <h2 id="itFullTitle"></h2>
             <div class="it-track-credit">
                 <a id="itFullArtist" data-nav></a>
@@ -29,47 +95,40 @@
             </div>
             <small id="itTechnical"></small>
             <p id="itFullStatus" role="status"></p>
-            <input type="range" id="itFullSeek" min="0" max="100" step=".1" value="0" aria-label="Seek in song" />
+            <button id="hfRetry" data-action="retry" type="button" hidden>Retry</button>
+            <div class="hf-seek">
+                <output id="hfPreview" aria-hidden="true" hidden></output>
+                <input type="range" id="itFullSeek" min="0" max="100" step=".1" value="0" aria-label="Seek in song" />
+            </div>
             <div class="it-time-pair"><span id="itFullTime"></span><span id="itRemaining"></span></div>
             <div class="it-transport">
-                <button type="button" data-action="shuffle" aria-label="Shuffle" aria-pressed="false">Shuffle</button>
-                <button type="button" data-action="prev" aria-label="Previous track">|◀</button>
-                <button type="button" data-action="toggle" aria-label="Play"><span data-label="toggle">Play</span></button>
-                <button type="button" data-action="next" aria-label="Next track">▶|</button>
-                <button type="button" data-action="repeat" aria-label="Repeat off">↻</button>
+                <button type="button" data-action="shuffle" aria-label="Shuffle" aria-pressed="false"><svg aria-hidden="true" class="ac-icon" viewBox="0 0 24 24"><path d="M3 6h2c5 0 9 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-4m4-5c2-2 3-3 5-3h2m-3-3 3 3-3 3"/></svg></button>
+                <button type="button" data-action="prev" aria-label="Previous track"><svg aria-hidden="true" class="ac-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 5h2v14H5zm14 0v14L8 12z"/></svg></button>
+                <button type="button" data-action="toggle" aria-label="Play"><svg aria-hidden="true" class="ac-icon ac-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4.5a1 1 0 0 1 1.5-.87l12 7.5a1 1 0 0 1 0 1.74l-12 7.5A1 1 0 0 1 7 19.5z"/></svg><svg aria-hidden="true" class="ac-icon ac-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg></button>
+                <button type="button" data-action="next" aria-label="Next track"><svg aria-hidden="true" class="ac-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M17 5h2v14h-2zM5 5v14l11-7z"/></svg></button>
+                <button type="button" data-action="repeat" data-ac-repeat aria-pressed="false" aria-label="Repeat off"><svg aria-hidden="true" class="ac-icon" viewBox="0 0 24 24"><path d="M4 11V9a4 4 0 0 1 4-4h12m-3-3 3 3-3 3M20 13v2a4 4 0 0 1-4 4H4m3-3-3 3 3 3"/></svg></button>
             </div>
+            <div class="hf-aux">
             <div class="it-tool-row">
-                <button type="button" data-skip="-10">−10 s</button>
-                <button type="button" data-skip="10">+10 s</button>
-                <button type="button" data-action="like" aria-pressed="false">♥</button>
-                <button type="button" id="itFullSave">+ Playlist</button>
+                <button type="button" data-action="like" aria-pressed="false" aria-label="Add to favorites"><svg aria-hidden="true" class="ac-icon" viewBox="0 0 24 24"><path d="M12 21 3.6 12.8C-1 7.9 5.5 1 10.6 5.5L12 7l1.4-1.5C18.5 1 25 7.9 20.4 12.8Z"/></svg></button>
+                <button type="button" id="itFullSave"><svg aria-hidden="true" class="ac-icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Playlist</button>
                 @if (Context.RequestServices.GetRequiredService<IConfiguration>().GetValue<bool>("Playback:AllowOffline"))
                 {
                     <button type="button" id="itOfflineSave" hidden>Save offline</button>
                 }
-                <button type="button" id="itFullMore">More</button>
+                <button type="button" id="itFullMore" aria-label="More options"><svg aria-hidden="true" class="ac-icon ac-more" viewBox="0 0 24 24"><path d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button>
             </div>
             <div class="it-sound">
                 <button type="button" id="itMute" data-action="mute">Mute</button>
                 <input type="range" id="itFullVolume" aria-label="Player volume" min="0" max="1" step=".01" value="1" />
                 <span id="itLevel"></span>
             </div>
-            <details id="itLyrics" data-url="@Url.Content("~/playback/lyrics/")">
-                <summary>Lyrics and karaoke</summary>
-                <div class="it-tool-row" hidden>
-                    <button type="button" data-sing aria-pressed="false">Sing along</button>
-                    <button type="button" data-backing aria-pressed="false" hidden>Instrumental</button>
-                    <label><input data-chords type="checkbox" checked /> Chords</label>
-                    <label><input data-follow type="checkbox" checked /> Follow</label>
-                    <label><input data-plain type="checkbox" /> Plain text</label>
-                    <label>Offset (ms) <input data-offset type="number" step="100" min="-5000" max="5000" value="0" /></label>
-                </div>
-                <strong class="it-count-in" aria-hidden="true"></strong>
-                <div class="it-lines" tabindex="0" aria-label="Song lyrics"></div>
-            </details>
+            </div>
             <details>
-                <summary>Speed, loop and sleep timer</summary>
+                <summary>Skip, speed, loop and sleep timer</summary>
                 <div class="it-tool-row">
+                <button type="button" data-skip="-10" aria-label="Back 10 seconds"><svg aria-hidden="true" class="ac-icon" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a9 9 0 1 1 1 7"/></svg>10</button>
+                <button type="button" data-skip="10" aria-label="Forward 10 seconds"><svg aria-hidden="true" class="ac-icon" viewBox="0 0 24 24"><path d="M20 4v6h-6m6 0a9 9 0 1 0-1 7"/></svg>10</button>
                     <label>Speed
                         <select id="itSpeed">
                             @foreach (var speed in new[] { "0.5", "0.75", "1", "1.25", "1.5", "1.75", "2" })

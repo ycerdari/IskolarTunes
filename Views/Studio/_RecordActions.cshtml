@@ -1,0 +1,37 @@
+@model Track
+@{
+    var pending = ViewData["DraftOnly"] is true;
+    var track = Model;
+}
+<div class="it-studio-track-actions">
+    <a class="it-studio-text-link" aria-label="Edit @track.Title" asp-controller="Studio" asp-action="Edit" asp-route-id="@track.Id">Edit</a>
+    <details class="records-tools" data-studio-menu>
+        <summary aria-label="More actions for @track.Title">•••</summary>
+        <div>
+            @if (!pending)
+            {
+                <a class="it-studio-text-link" asp-controller="Lyrics" asp-action="Edit" asp-route-id="@track.Id">Lyrics</a>
+            }
+            <a class="it-studio-text-link" asp-controller="Studio" asp-action="CampusStory" asp-route-id="@track.Id">@(track.CampusLandmarkCode == null ? "Add campus story" : "Edit campus story")</a>
+            @if (!pending)
+            {
+                <a class="it-studio-text-link" asp-controller="BehindTheHimig" asp-action="Manage" asp-route-id="@track.Id">Manage song stories</a>
+            }
+            <form asp-controller="Studio" asp-action="ToggleVisibility" method="post">
+                <input type="hidden" name="id" value="@track.Id" />
+                @if (track.Visibility == TrackVisibility.Public)
+                {
+                    <button class="it-pill it-pill-ghost" type="submit">Move to draft</button>
+                }
+                else
+                {
+                    <button class="it-pill it-pill-ghost" type="submit" disabled="@pending">@(pending ? "Publish after approval" : "Publish")</button>
+                }
+            </form>
+            <form asp-controller="Studio" asp-action="Delete" method="post" data-delete-confirm="Deleting “@track.Title” cannot be undone.">
+                <input type="hidden" name="id" value="@track.Id" />
+                <button class="it-studio-delete" type="submit" aria-label="Delete @track.Title">Delete</button>
+            </form>
+        </div>
+    </details>
+</div>

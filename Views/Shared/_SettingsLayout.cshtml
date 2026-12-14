@@ -1,53 +1,37 @@
-﻿<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - IskolarTunes</title>
-    <link rel="icon" href="~/favicon.ico" sizes="any" />
-    <script src="~/js/theme-init.js" asp-append-version="true"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Caveat:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" />
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/settings.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/profile-photo.css" asp-append-version="true" />
-    @if (ViewData["IsArtistSettings"] is true)
-    {
-        <link rel="stylesheet" href="~/css/artist-settings.css" asp-append-version="true" />
-    }
-</head>
-<body data-listener="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value">
-    <a class="it-skip-link" href="#mainContent">Skip to main content</a>
+@{
+    // Reuse the main header, dialogs, navigation and the one persistent media player.
+    Layout = Context.Request.Headers["X-Partial"] == "1" ? "_PartialLayout" : "_Layout";
+    var artistSettings = ViewData["IsArtistSettings"] is true;
+}
+<link rel="stylesheet" href="~/css/settings.css" asp-append-version="true" />
+@if (artistSettings)
+{
+    <link rel="stylesheet" href="~/css/artist-settings.css" asp-append-version="true" />
+}
+<section class="st-frame" aria-labelledby="settingsTitle">
     <header class="st-header">
-        <h1 class="st-title">@ViewData["Title"]</h1>
+        <h1 class="st-title" id="settingsTitle">@ViewData["Title"]</h1>
         <label class="st-search">
             <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16M21 21l-4.3-4.3"></path></svg>
             <input id="stSearch" type="search" placeholder="Search settings" aria-label="Search settings" autocomplete="off" />
         </label>
-        @if (ViewData["IsArtistSettings"] is true)
+        @if (artistSettings)
         {
-            <a class="it-pill it-pill-ghost st-back" href="@(ViewData["ArtistBackUrl"] ?? "/studio")">Back to studio</a>
+            <a class="it-pill it-pill-ghost st-back" href="@(ViewData["ArtistBackUrl"] ?? Url.Action("Index", "Studio"))">Back to studio</a>
         }
         else
         {
-            <a class="it-pill it-pill-ghost st-back" asp-area="" asp-controller="Home" asp-action="Index">Back to app</a>
+            <a class="it-pill it-pill-ghost st-back" asp-area="" asp-controller="Home" asp-action="Index" data-nav>Back to app</a>
         }
     </header>
-
-    <main class="st-main" role="main" id="mainContent" tabindex="-1">
+    <div class="st-main">
         @RenderBody()
-    </main>
-
+    </div>
     <div id="stToast" class="st-toast" role="status" aria-live="polite"></div>
-
-    <script src="~/device/storage.js" asp-append-version="true"></script>
-    <script src="~/js/session.js" asp-append-version="true"></script>
-    <script src="~/js/prefs.js" asp-append-version="true"></script>
+</section>
+@section Scripts {
     <script src="~/js/settings.js" asp-append-version="true"></script>
     <script src="~/js/profile-photo.js" asp-append-version="true"></script>
     <script src="~/js/settings-i18n.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
-</body>
-</html>
+}

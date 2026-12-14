@@ -40,3 +40,35 @@ test('dedication wall cards use each note’s routed URL and open the reader', a
     assert.equal(calls[0].options.redirect, 'manual');
     assert.equal(reader.open, true);
 });
+
+test('a failed reader retries the same public note and restores the source button', async () => {
+    const calls=[], events={};
+    const root={replaceChildren(el){this.recovery=el;}};
+    const reader={addEventListener(key,fn){events[key]=fn;},showModal(){this.open=true;}};
+    const document={
+        readyState:'loading',
+        addEventListener(){},
+        createElement(){return {
+            append(child){this.child=child;}, setAttribute(){},
+            addEventListener(key,fn){this[key]=fn;}, focus(){this.focused=true;}
+        };},
+        getElementById(id){return {dedicationDialogs:root, dedicationReader:reader}[id];}
+    };
+    const window={addEventListener(){}};
+    const opener={isConnected:true,focus(){this.focused=true;}};
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','wwwroot/js/dedications.js'),'utf8'), {
+        window,document,
+        fetch:async url => {
+            calls.push(url);
+            return {ok:calls.length>1,text:async()=>'<dialog id="dedicationReader"></dialog>'};
+        }
+    });
+    await window.itOpenDedication('/dedications/17',opener);
+    assert.equal(root.recovery.child.focused,true);
+    root.recovery.child.click();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.deepEqual(calls,['/dedications/17','/dedications/17']);
+    assert.equal(reader.open,true);
+    events.close();
+    assert.equal(opener.focused,true);
+});

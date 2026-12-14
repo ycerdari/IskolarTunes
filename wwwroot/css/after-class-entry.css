@@ -1,0 +1,228 @@
+/* Account pages use the same two covers as Discover and Studio. */
+.it-auth.ac-entry {
+    display: grid;
+    grid-template-columns: 52% minmax(0, 1fr);
+    align-items: start;
+    padding: 0;
+    min-height: 100vh;
+    min-height: 100svh;
+    background: radial-gradient(ellipse at 90% 0, var(--ac-haze), transparent 65%), var(--it-bg);
+}
+[data-bs-theme] .it-auth.ac-entry {
+    --it-bg: inherit;
+    --it-ln: inherit;
+    --it-hl: inherit;
+}
+.ac-entry-cover {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: clamp(28px, 4vw, 84px);
+    height: 100vh;
+    height: 100svh;
+    background:
+        linear-gradient(170deg, #100409a8, transparent 29%),
+        linear-gradient(0deg, #15050bf7, #22060db3 20%, transparent 59%),
+        url("../images/after-class/ride.webp") 75% center / cover #2e121a;
+    color: #fff8eb;
+}
+.ac-entry-studio .ac-entry-cover {
+    background-image:
+        linear-gradient(150deg, #100409ad, transparent 40%),
+        linear-gradient(0deg, #140209f2, transparent 60%),
+        url("../images/after-class/stage.webp");
+    background-position: center, center, 85% center;
+}
+.ac-entry-cover .it-auth-brand {
+    color: inherit;
+    align-self: flex-start;
+    font-size: 1.34rem;
+    text-shadow: 0 1px 12px #19090c;
+}
+.ac-entry-sleeve { padding-bottom: 2vh; }
+.ac-entry-album {
+    display: block;
+    font: italic 600 min(8.3vw, 17vh)/1.1 var(--ac-serif);
+    letter-spacing: -.065em;
+    margin-block: .08em .48em;
+}
+.ac-entry-album em, .ac-entry-place { color: #ffe299; }
+.ac-entry-place, .ac-entry-role {
+    display: flex;
+    align-items: center;
+    gap: .85em;
+    font: 700 .72rem/1.5 var(--it-font-body);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+}
+.ac-entry-place::before, .ac-entry-role::before {
+    content: "";
+    width: 2rem;
+    height: 1px;
+    background: currentColor;
+}
+.ac-entry-role { color: var(--it-ac); margin-bottom: -6px; }
+.ac-entry-route {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #f6cf7a;
+    background: linear-gradient(#eab56c99, #eab56c99) center / 100% 1px no-repeat;
+}
+.ac-entry-route i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid;
+    background: #230e14;
+}
+.ac-entry-route i:nth-child(-n+3) { background: currentColor; }
+.ac-entry-route::before {
+    content: "";
+    position: absolute;
+    bottom: 5px;
+    left: 60%;
+    width: 64px;
+    height: 30px;
+    background: url("../images/after-class/express.svg") center / contain no-repeat;
+}
+.ac-entry .it-auth-toggle {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    width: 44px;
+    background: var(--it-sf);
+    color: var(--it-tx);
+}
+.ac-entry .it-auth-toggle:hover { background: var(--it-hl); }
+.ac-entry-panel {
+    align-self: center;
+    padding: 78px clamp(24px, 5vw, 110px) 48px;
+    min-width: 0;
+}
+.ac-entry .it-auth-card {
+    width: min(100%, 26rem);
+    margin-inline: auto;
+    border: none;
+    background: none;
+    box-shadow: none;
+    padding: 0;
+    gap: 18px;
+    overflow-wrap: anywhere;
+}
+.ac-entry .it-auth-title {
+    text-align: start;
+    font: 700 clamp(1.9rem, 3.3vw, 3.2rem)/1.07 var(--it-font-body);
+    letter-spacing: -.06em;
+    text-wrap: balance;
+}
+.ac-entry .it-auth-sub { text-align: start; line-height: 1.55; }
+.ac-entry .it-auth-tabs {
+    gap: 0;
+    border-bottom: 1px solid var(--it-ln);
+    justify-content: start;
+}
+.ac-entry .it-auth-tab {
+    justify-content: center;
+    letter-spacing: 0;
+    padding-inline: 1.15rem;
+    margin-bottom: -1px;
+}
+.ac-entry .it-auth-tab.active { color: var(--it-ac); }
+.ac-entry .it-auth-field { min-width: 0; }
+.ac-entry .it-auth-field > label { font-size: .86rem; font-weight: 600; }
+.ac-entry .it-auth-in {
+    padding-inline: 14px;
+    border: 1px solid color-mix(in srgb, var(--it-tx) 33%, transparent);
+    border-radius: 12px;
+    background: var(--it-sf);
+    font-size: 1rem;
+}
+.ac-entry .it-auth-in:focus { border-color: var(--it-ac); }
+.ac-entry :focus-visible { outline: 2px solid var(--it-ac); outline-offset: 3px; }
+.ac-entry .it-auth-brand:focus-visible { outline-color: white; }
+.ac-entry .input-validation-error { border-color: var(--it-err); }
+.ac-entry .it-auth-err { padding: 0; }
+.ac-entry .it-auth-chk input { flex: none; }
+.ac-entry .it-auth-go { height: auto; min-height: 48px; font-size: .97rem; }
+.ac-entry-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .4rem;
+}
+.ac-entry .it-auth-chk, .ac-entry-options a { min-height: 32px; font-size: .85rem; }
+.ac-entry-options a { display: inline-flex; align-items: center; }
+.ac-entry-options a, .ac-entry .it-auth-link {
+    color: var(--it-ac);
+    text-decoration: none;
+    font-weight: 600;
+}
+.ac-entry-options a:hover, .ac-entry .it-auth-link:hover { text-decoration: underline; text-underline-offset: .23em; }
+.ac-entry .it-auth-or { display: flex; align-items: center; gap: 14px; }
+.ac-entry .it-auth-or::before, .ac-entry .it-auth-or::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--it-ln);
+}
+.ac-entry .it-auth-external { flex-flow: row wrap; gap: 10px; }
+.ac-entry .it-auth-gb { flex: 1 1 8rem; height: 46px; }
+.ac-secret { position: relative; }
+.ac-entry .ac-secret input { padding-right: 50px; }
+.ac-secret button {
+    position: absolute;
+    right: 2px;
+    top: 2px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--it-mu);
+}
+.ac-secret button:hover { background: var(--it-hl); color: var(--it-tx); }
+.ac-secret [aria-pressed=false] .ac-eye-slash { display: none; }
+@media (min-width: 1100px) {
+    .ac-entry .it-auth-card:has(.ac-entry-signup) { width: min(100%, 32rem); }
+    .ac-entry-signup {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+    .ac-entry-signup > :not(.it-auth-field), .ac-entry-signup #college-other-field { grid-column: 1 / -1; }
+}
+@media (max-width: 900px) {
+    .it-auth.ac-entry { display: block; }
+    .ac-entry-cover {
+        position: relative;
+        height: clamp(142px, 22svh, 200px);
+        padding: 18px 6vw;
+        background-position: center, center, 81% 34%;
+        background-image: linear-gradient(90deg,#150609c9,transparent 78%),
+            linear-gradient(0deg,#15060980,transparent 52%), url("../images/after-class/ride.webp");
+    }
+    .ac-entry-studio .ac-entry-cover {
+        background-image: linear-gradient(90deg,#18060a99,transparent), url("../images/after-class/stage.webp");
+        background-position: center, 80% 30%;
+        background-size: cover;
+    }
+    .ac-entry .it-auth-brand { font-size: 1.12rem; gap: 8px; }
+    .ac-entry .it-auth-logo { width: 30px; height: 30px; }
+    .ac-entry-sleeve { padding: 0; }
+    .ac-entry-route, .ac-entry-place { display: none; }
+    .ac-entry-album { font-size: clamp(2.3rem,10vw,3.8rem); margin: 0; }
+    .ac-entry .it-auth-toggle { top: 12px; right: 5vw; border-color: #ffffff52; color: white; background: #230d15bf; }
+    .ac-entry-panel { padding: 26px 6vw 36px; }
+    .ac-entry .it-auth-card { gap: 14px; }
+    .ac-entry .it-auth-tabs { margin: 0; }
+    .ac-entry .it-auth-form { gap: 12px; }
+    .ac-entry-options a, .ac-entry .it-auth-chk { font-size: .81rem; }
+}

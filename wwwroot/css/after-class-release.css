@@ -1,0 +1,187 @@
+/* Shared physical materials for public release jackets and artist sleeves. */
+.press-record::before, .edition-vinyl, .edition-case::before {
+    content: ""; position: absolute;
+    right: 0; top: 5%; width: 64%; height: 90%; border-radius: 50%;
+    background: radial-gradient(circle,#e8b775 0 1.5%,#481225 1.7% 21%,#eaae6e 21.3% 22%,transparent 22.4%),
+        conic-gradient(from 30deg,transparent 15deg,#ffcf8e50 47deg,transparent 73deg 229deg,#fff3,transparent 285deg),
+        repeating-radial-gradient(circle,#100d11 0 1px,#2d252b 1.3px 1.7px,#0b090d 2px 3px);
+    box-shadow: 0 0 0 1px #fbd79970,0 11px 26px #0b010b8a;
+}
+[data-artist-edition] { --edition-line: var(--it-ln); overflow-wrap: anywhere; }
+[data-artist-edition] img[hidden], [data-artist-edition] [hidden] { display: none !important; }
+[data-artist-edition] a:focus-visible, [data-artist-edition] button:focus-visible,
+[data-artist-edition] summary:focus-visible { outline: 3px solid var(--it-ac); outline-offset: 3px; }
+[data-artist-edition] header :focus-visible { outline-color: #ffe2a6; }
+.edition-case { display: block; position: relative; isolation: isolate; margin: 3px 0 9px; }
+.edition-case::before { width: 86%; height: 86%; right: 5%; top: 7%; }
+.edition-print {
+    position: relative; display: block; border-radius: 4px;
+    background: radial-gradient(ellipse at 70% 0%,#ad543a,transparent 60%),linear-gradient(155deg,#801535,#2f0e1c);
+    box-shadow: -2px 1px 0 #a49a89,0 2px 0 #5b4b44,0 9px 19px -8px #12040aa3;
+    overflow: hidden;
+}
+.edition-print.it-g1 { background: linear-gradient(120deg,#154553,#3e6770 45%,#18312e); }
+.edition-print.it-g2 { background: linear-gradient(120deg,#391b40,#916277,#441429); }
+.edition-print.it-g3 { background: linear-gradient(130deg,#b77843,#5a2815); }
+.edition-print.it-g4 { background: linear-gradient(130deg,#546091,#17162f); }
+.edition-print::before { content: ""; display: block; padding-top: 100%; }
+.edition-print img, .edition-print::after, .edition-initial {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+}
+.edition-print img { object-fit: contain; background: #130b0d; }
+.edition-initial { display: grid; place-items: center; font: italic 600 clamp(2rem,4vw,5rem)/1 var(--ac-serif); color: #fff0cf; }
+.edition-print::after {
+    content: "";
+    background: linear-gradient(90deg,#f8e7c970,transparent 2%,#18090d48 4%,#fff4 5%,transparent 6%),
+        linear-gradient(120deg,transparent 20%,#fff2 38%,transparent 52%);
+    box-shadow: inset 0 0 0 1px #fff6,inset 0 0 10px #fff2;
+}
+.edition-hero {
+    z-index: 1;
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0,.87fr) minmax(0,1.2fr);
+    gap: clamp(25px,5vw,80px);
+    padding: clamp(28px,4vw,64px);
+    color: #fff3e1;
+    position: relative;
+    isolation: isolate;
+    border-radius: 18px;
+    background: linear-gradient(103deg,#31091a91,#240e17f5 62%,#180b11),
+        url("../images/after-class/stage.webp") 45% 50% / cover #3a0e20;
+    box-shadow: inset 0 0 0 1px #ffedbd2e;
+}
+.edition-hero::before {
+    position: absolute; top: 0; left: 0;
+    content: ""; width: 100%; height: 100%; border-radius: inherit;
+    background: radial-gradient(ellipse 49% 93% at 16% 5%,#ffb3714a,transparent 78%);
+    pointer-events: none; z-index: -1;
+}
+.edition-jacket { width: min(100%,460px); position: relative; margin: auto; isolation: isolate; }
+.edition-jacket .edition-print { width: 71%; transform: rotate(-4deg); }
+.edition-jacket .edition-initial { font-size: clamp(3rem,8.5vw,8rem); }
+.edition-center { position: absolute; top: 33%; left: 33%; width: 34%; height: 34%; border-radius: 50%; overflow: hidden; background: #8c3541; }
+.edition-center img { width: 100%; height: 100%; object-fit: cover; }
+.edition-center::after { content: ""; position: absolute; top: 45%; left: 45%; width: 10%; height: 10%; background: #170914; box-shadow: 0 0 0 1px #ffcd83; border-radius: 50%; }
+.edition-copy { min-width: 0; }
+.edition-copy p { margin: 0; }
+.edition-type { color: #ffe0a3; font-size: .79rem; text-transform: uppercase; letter-spacing: .15em; font-weight: 650; }
+.it-main .ac-edition #editionName {
+    margin: .12em 0 .21em; color: #fff1d9;
+    font: italic 600 clamp(2.6rem,5.6vw,6.4rem)/1.08 var(--ac-serif);
+    letter-spacing: -.045em; text-transform: none; text-wrap: balance; overflow-wrap: anywhere;
+}
+.edition-credit { font-weight: 600; font-size: clamp(1.05rem,1.55vw,1.4rem); }
+.edition-credit a { color: inherit; text-decoration: none; }
+.edition-credit a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.edition-copy .edition-length { margin-top: 5px; font-size: .9rem; color: #ebcfc2; }
+.edition-commands { margin-top: 20px; gap: 8px; display: flex; flex-wrap: wrap; align-items: center; }
+.edition-commands form { margin: 0; }
+.edition-commands button, .edition-commands summary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; list-style: none;
+    border: 1px solid #ffe8b466; background: #19091482; color: #fff2dd;
+    box-shadow: inset 0 1px #fff1; min-width: 46px; min-height: 46px;
+    padding: 8px; border-radius: 24px; font-size: .94rem; font-weight: 600; cursor: pointer;
+}
+.edition-commands summary::-webkit-details-marker { display: none; }
+.edition-commands button:hover, .edition-commands summary:hover { border-color: #ffda94; }
+.edition-commands .it-collection-play {
+    padding-inline: 24px; box-shadow: var(--ac-bevel); background: var(--ac-brass); color: #241016;
+}
+.edition-commands .edition-save { padding-inline: 17px; }
+.edition-commands button[aria-pressed=true] { color: #ffda8e; }
+.edition-save[aria-pressed=true] svg { fill: currentColor; }
+.edition-more { position: relative; }
+.edition-more[open] summary { background: #59313a; border-color: #ffda94; }
+.edition-more > div {
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: 2;
+    width: min(240px,75vw); padding: 6px; border-radius: 16px; background: var(--it-sf);
+    border: 1px solid var(--edition-line); box-shadow: 0 14px 36px #12020e42;
+}
+.edition-more > div button {
+    border: 0; color: var(--it-tx); background: transparent;
+    width: 100%; text-align: left; justify-content: start; border-radius: 10px;
+}
+.edition-more > div button:hover { background: var(--it-hl); }
+.it-main .ac-edition .edition-heading { font: italic 600 clamp(1.6rem,2.5vw,2.5rem)/1.2 var(--ac-serif); margin: 30px 0 15px; }
+.edition-tracks { list-style: none; padding: 0; margin: 0 0 20px; border-top: 1px solid var(--edition-line); }
+.edition-tracks li {
+    display: flex; align-items: center; gap: clamp(8px,1.8vw,25px);
+    padding: 10px 0; border-bottom: 1px solid var(--edition-line);
+    font-size: .93rem; color: var(--it-mu); font-variant-numeric: tabular-nums;
+}
+.edition-position { min-width: 3ch; text-align: center; }
+.edition-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 13px; color: var(--it-tx); text-decoration: none; }
+.edition-title strong, .edition-title small { display: block; }
+.edition-title strong { font-size: 1rem; font-weight: 600; }
+.edition-title small { color: var(--it-mu); margin-top: 3px; }
+.edition-title:hover { color: var(--it-ac); }
+.edition-thumb { position: relative; width: 50px; height: 50px; flex: none; background: linear-gradient(120deg,#7c4951,#270e16); border-radius: 6px; overflow: hidden; }
+.edition-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ac-edition .tt { margin: 0; flex: none; }
+.ac-edition .tt .tt-like { min-height: 44px; min-width: 44px; justify-content: center; }
+.edition-time { text-align: right; }
+[data-artist-edition] li .it-song-actions { gap: 2px; flex: none; flex-wrap: nowrap; align-items: center; }
+[data-artist-edition] .edition-play, [data-artist-edition] .press-listen,
+[data-artist-edition] li .it-song-actions .it-song-more {
+    background: transparent; color: var(--it-tx); padding: 0; flex: none; border: 1px solid transparent;
+    border-radius: 50%; width: 44px; height: 44px; display: grid; place-items: center; box-shadow: none;
+}
+[data-artist-edition] .edition-play, [data-artist-edition] .press-listen { border-color: var(--edition-line); }
+[data-artist-edition] li .it-song-actions button:hover, [data-artist-edition] li.edition-current [data-play] {
+    background: var(--ac-brass); border-color: #f8ce86; color: #240b0e;
+}
+.edition-current .edition-title strong, .edition-current .press-title strong { color: var(--it-ac); }
+.edition-current .edition-position, .edition-current .press-number { font-weight: 700; color: var(--it-ac); }
+.ac-edition.edition-narrow .edition-hero { grid-template-columns: minmax(0,1fr); gap: 22px; padding: 26px 16px 20px; text-align: center; }
+.edition-narrow .edition-jacket { width: min(78%,310px); }
+.edition-narrow .edition-commands { justify-content: center; }
+.edition-narrow .edition-commands { position: relative; }
+.edition-narrow .edition-more { position: static; }
+.edition-narrow .edition-more > div { right: 5%; width: min(90%,275px); top: calc(100% + 6px); }
+.edition-small .edition-tracks li { flex-wrap: wrap; gap: 3px; }
+.edition-small .edition-title { flex-basis: 100%; gap: 9px; }
+.edition-small .edition-position { display: none; }
+.edition-small .edition-time { margin-right: auto; }
+.edition-small .edition-thumb { width: 40px; height: 40px; }
+.edition-small .edition-save { padding-inline: 10px; }
+.edition-small .edition-commands { gap: 6px; }
+.edition-small .edition-save span { display: none; }
+.edition-small .it-collection-play { padding-inline: 14px; }
+.it-main .ac-edition.edition-small #editionName { font-size: clamp(2.1rem,10vw,3.6rem); }
+.it-main .ac-edition.edition-tiny #editionName { font-size: 1.65rem; }
+.edition-tiny .edition-tracks li { justify-content: center; }
+.edition-tiny .edition-time { flex-basis: 100%; text-align: left; }
+.edition-tiny .tt .tt-count { display: none; }
+.edition-tiny .edition-thumb { display: none; }
+@keyframes edition-arrive { from { opacity: .18; transform: translateY(10px); } }
+@keyframes edition-lift { from { opacity: .3; transform: translateY(12px) rotate(-3deg); } }
+@keyframes edition-slide { from { transform: translateX(-36%) rotate(-25deg); } }
+@keyframes edition-shine { from { background-position: 0 0,100% 0; } to { background-position: 0 0,0 0; } }
+@media (prefers-reduced-motion: no-preference) {
+    .edition-jacket { animation: edition-lift .55s ease-out; }
+    .press-record::before, .edition-vinyl { animation: edition-slide .68s cubic-bezier(.18,.75,.2,1); }
+    .edition-copy, .edition-more[open] > div { animation: edition-arrive .3s ease-out; }
+    .edition-case, .edition-print, .edition-case::before, .press-sleeve, .edition-vinyl,
+    .press-record::before { transition: transform .36s cubic-bezier(.2,.83,.24,1); }
+    .edition-print::after { background-size: 100% 100%,220% 100%; animation: edition-shine .85s ease-in-out; }
+    .edition-current [data-play] svg { animation: edition-arrive .19s ease-out; }
+    [data-artist-edition] .it-song-actions button { transition: background-color .18s, transform .16s; }
+    html:not([data-it-rmot]) [data-artist-edition] .it-song-actions button:active { transform: scale(.94); }
+}
+@media (hover:hover) and (prefers-reduced-motion: no-preference) {
+    html:not([data-it-rmot]) .press-albums a:hover .edition-case, html:not([data-it-rmot]) .press-albums a:focus-visible .edition-case { transform: translateY(-4px); }
+    html:not([data-it-rmot]) .press-albums a:hover .edition-print, html:not([data-it-rmot]) .press-albums a:focus-visible .edition-print { transform: translateX(-3%) rotate(-3deg) scale(.94); }
+    html:not([data-it-rmot]) .press-albums a:hover .edition-case::before, html:not([data-it-rmot]) .press-albums a:focus-visible .edition-case::before { transform: translateX(15%) rotate(20deg); }
+    html:not([data-it-rmot]) .press-record:hover .press-sleeve { transform: rotate(-2deg); }
+    html:not([data-it-rmot]) .press-record:hover::before, html:not([data-it-rmot]) .edition-jacket:hover .edition-vinyl { transform: translateX(4%) rotate(18deg); }
+}
+@media (forced-colors: active) {
+    [data-artist-edition] button, [data-artist-edition] summary { border: 1px solid ButtonText; }
+    .edition-current [data-play] { outline: 2px solid Highlight; }
+}
+@supports not (aspect-ratio: 1) {
+    .edition-title .edition-thumb, .edition-position, .edition-commands > *, .edition-time { margin-right: 8px; }
+    .edition-small .edition-time { margin-right: auto; }
+    .edition-narrow .edition-jacket { margin-bottom: 22px; }
+}

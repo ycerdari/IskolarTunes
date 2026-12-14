@@ -1,0 +1,183 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const script = fs.readFileSync(require.resolve('../wwwroot/js/upload-form.js'), 'utf8');
+
+// Minimal controls let the real form script run without a DOM package or network.
+function control(value = '') {
+    const events = {};
+    return {
+        value, dataset: {}, textContent: '', parentElement: {}, files: [],
+        addEventListener(type, fn) { events[type] = fn; },
+        fire(type, event = {}) { events[type](event); },
+        setCustomValidity(message) { this.error = message; },
+        setAttribute(key, val) { this[key] = val; },
+        getAttribute(key) { return this[key]; },
+        removeAttribute(key) { delete this[key]; },
+        pause() {}, load() {}, focus() {}
+    };
+}
+
+function editor() {
+    const names = [
+        'track-title', 'release-title', 'release-type', 'existing-release', 'use-existing-release',
+        'upload-submit', 'upload-progress', 'visibility-hint', 'release-summary', 'proof-title',
+        'audio-file', 'audio-meta', 'audio-preview', 'clear-audio',
+        'cover-file', 'cover-info', 'cover-proof', 'cover-label', 'clear-cover',
+        'genre-count', 'genre-limit', 'find-genre', 'genre-results', 'custom-genre'
+    ];
+    const fields = Object.fromEntries(names.map(key => [key, control()]));
+    const existing = fields['existing-release'];
+    const option = (value, name, type) => ({ value, textContent: name, dataset: { releaseType: type, releaseTitle: name } });
+    existing.options = [option('', 'Choose an existing release'), option('1', 'Quiet Current', 'Single')];
+    Object.defineProperty(existing, 'selectedOptions', { get: () => existing.options.filter(o => o.value === existing.value) });
+    fields['release-type'].value = 'Single';
+    fields['cover-proof'].src = '/saved-cover';
+    fields['cover-file'].accept = '.jpg,.jpeg,.png,.webp';
+    fields['audio-file'].accept = '.mp3,.m4a,.aiff';
+    fields['audio-file'].dataset.maxBytes = '1024';
+    fields['cover-file'].dataset.maxBytes = '500';
+    const visibility = ['Public', 'Unlisted', 'Draft'].map(control);
+    visibility[2].checked = true;
+    const genres = ['Synth', 'Rock', 'Jazz', 'Indie', 'Ambient', 'Others'].map(value => {
+        const choice = control(value);
+        choice.dataset.otherGenre = String(value === 'Others');
+        const chip = { textContent: value };
+        choice.closest = () => chip;
+        return choice;
+    });
+    const form = control();
+    form.classList = { toggle(key, value) { form[key] = value; } };
+    form.querySelectorAll = key => key === 'audio' ? [fields['audio-preview']]
+        : key === '[data-genre-choice]' ? genres : visibility;
+    form.querySelector = key => fields[key.slice(6, -1)];
+    const window = control();
+    window.setTimeout = () => {};
+    const probes = [], revoked = [];
+    class Image { constructor() { probes.push(this); } }
+    vm.runInNewContext(script, {
+        document: { querySelector: () => form, addEventListener() {} }, window, Image,
+        URL: { createObjectURL: file => 'blob:' + file.name, revokeObjectURL: url => revoked.push(url) }
+    });
+    function choose(field, name, size = 12) {
+        fields[field].files = name ? [{ name, size }] : [];
+        fields[field].fire('change');
+    }
+    return { fields, existing, genres, visibility, window, probes, revoked, choose, form };
+}
+
+test('Switching releases preserves a typed name and never submits placeholder text', () => {
+    const { fields, existing } = editor();
+    const name = fields['release-title'];
+    const use = fields['use-existing-release'];
+    name.value = 'Blue Hour';
+    use.checked = true;
+    use.fire('change');
+    assert.equal(name.value, '');
+    assert.equal(existing.required, true);
+    existing.value = '1';
+    existing.fire('change');
+    assert.equal(name.value, 'Quiet Current');
+    fields['release-type'].value = 'Album';
+    fields['release-type'].fire('change');
+    assert.equal(existing.value, '');
+    assert.equal(name.value, '');
+    use.checked = false;
+    use.fire('change');
+    assert.equal(name.value, 'Blue Hour');
+    assert.equal(name.readOnly, false);
+    assert.equal(existing.disabled, true);
+});
+
+test('Cover selection ignores stale decodes, restores the saved cover and releases blob URLs', () => {
+    const { fields, probes, revoked, choose } = editor();
+    choose('cover-file', 'one.jpg');
+    choose('cover-file', 'two.webp');
+    probes[1].onload();
+    probes[0].onload();
+    assert.equal(fields['cover-proof'].src, 'blob:two.webp');
+    assert.equal(fields['cover-label'].src, 'blob:two.webp');
+    choose('cover-file', null);
+    assert.equal(fields['cover-proof'].src, '/saved-cover');
+    assert.deepEqual(revoked, ['blob:one.jpg', 'blob:two.webp']);
+    choose('cover-file', 'large.png', 501);
+    assert.match(fields['cover-file'].error, /size limit/);
+    assert.equal(probes.length, 2);
+    choose('cover-file', 'broken.jpeg');
+    probes[2].onerror();
+    assert.equal(fields['cover-proof'].src, '/saved-cover');
+    assert.equal(revoked[2], 'blob:broken.jpeg');
+});
+
+test('Audio feedback respects server limits, protects edited titles and clears old previews', () => {
+    const { fields, revoked, choose, window } = editor();
+    choose('audio-file', 'large.mp3', 1025);
+    assert.match(fields['audio-file'].error, /size limit/);
+    choose('audio-file', 'demo.txt');
+    assert.match(fields['audio-file'].error, /formats/);
+    choose('audio-file', 'Morning Signal.MP3');
+    assert.equal(fields['proof-title'].textContent, 'Morning Signal');
+    assert.equal(fields['audio-file'].error, '');
+    fields['track-title'].value = 'My song';
+    fields['track-title'].fire('input');
+    choose('audio-file', 'other.m4a');
+    assert.equal(fields['proof-title'].textContent, 'My song');
+    window.fire('pagehide', { persisted: true });
+    assert.deepEqual(revoked, ['blob:Morning Signal.MP3']);
+    window.fire('pagehide', { persisted: false });
+    assert.deepEqual(revoked, ['blob:Morning Signal.MP3', 'blob:other.m4a']);
+});
+
+test('Genre search keeps selections available and enforces the five-genre limit', () => {
+    const { fields, genres } = editor();
+    for (const genre of genres) {
+        genre.checked = true;
+        genre.fire('change');
+    }
+    assert.equal(genres[5].checked, false);
+    assert.equal(fields['genre-count'].textContent, '5');
+    fields['find-genre'].value = 'zzz';
+    fields['find-genre'].fire('input');
+    assert.equal(genres[0].closest().hidden, false);
+    assert.equal(genres[5].closest().hidden, true);
+    assert.match(fields['genre-results'].textContent, /No matches/);
+});
+
+test('Draft, unlisted and public actions are distinct and a restored page can submit again', () => {
+    const { fields, visibility, form, window } = editor();
+    const action = fields['upload-submit'];
+    assert.equal(action.textContent, 'Save draft');
+    visibility[2].checked = false;
+    visibility[1].checked = true;
+    visibility[1].fire('change');
+    assert.equal(action.textContent, 'Save as unlisted');
+    visibility[1].checked = false;
+    visibility[0].checked = true;
+    visibility[0].fire('change');
+    assert.equal(action.textContent, 'Publish track');
+    form.fire('submit');
+    assert.equal(action.disabled, true);
+    let prevented = false;
+    form.fire('submit', { preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+    window.fire('pageshow', { persisted: true });
+    assert.equal(action.disabled, false);
+    assert.equal(fields['upload-progress'].hidden, true);
+});
+
+test('Proof record turns only while audio is playing and ready', () => {
+    const { fields, form } = editor();
+    const audio = fields['audio-preview'];
+    audio.readyState = 4;
+    audio.paused = false;
+    form.fire('playing');
+    assert.equal(form.previewing, true);
+    audio.readyState = 1;
+    form.fire('waiting');
+    assert.equal(form.previewing, false);
+    audio.readyState = 4;
+    audio.paused = true;
+    form.fire('pause');
+    assert.equal(form.previewing, false);
+});

@@ -3,9 +3,12 @@
     ViewData["Title"] = "Musical Time Capsule";
 }
 <link rel="stylesheet" href="~/css/dedication-capsule.css" asp-append-version="true" />
-<section class="tc-hero">
-    <p class="tc-kicker">ISKOLARTUNES · BIYAHE / STOP 05</p>
-    <h1>Musical Time Capsule.</h1>
+<div class="au-universe au-paper" data-edition="05">
+    <partial name="_UniverseTrail" model='@("Private letters")' />
+<section class="tc-hero ac-feature">
+        <partial name="_UniverseArt" model="5" />
+    <p class="tc-kicker">AFTER CLASS  /  05</p>
+    <h1>Musical Time Capsule</h1>
     <p>One song. One letter. A moment waiting for your future self.</p>
     <a class="tc-button tc-primary" asp-action="Compose" data-nav="true">+ Seal a new capsule</a>
 </section>
@@ -50,3 +53,4 @@ else
     }
     </div>
 }
+</div>

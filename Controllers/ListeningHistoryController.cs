@@ -61,13 +61,17 @@ public sealed class ListeningHistoryController(ApplicationDbContext db, UserSett
     }
 
     [HttpPost("remove/{id:int}")]
-    public async Task<IActionResult> Remove(int id, CancellationToken ct)
+    public async Task<IActionResult> Remove(int id, CancellationToken ct,
+        [FromForm] string? q = null, [FromForm] int days = 0, [FromForm] int page = 1, [FromForm] bool lastOnPage = false)
     {
         var user = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (user == null) return Challenge();
+        if (!ModelState.IsValid || page is < 1 or > 1000000 || q?.Length > 100 || days is not (0 or 1 or 7 or 30 or 365))
+            return BadRequest();
         var removed = await Removable(user).Where(p => p.Id == id).ExecuteDeleteAsync(ct);
         TempData["HistoryNotice"] = removed == 1 ? "Play removed." : "This play cannot be removed.";
-        return RedirectToAction(nameof(Index));
+        if (removed == 1 && lastOnPage && page > 1) page--;
+        return RedirectToAction(nameof(Index), new { q, days, page });
     }
 
     [HttpPost("clear")]

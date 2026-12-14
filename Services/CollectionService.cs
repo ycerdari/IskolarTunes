@@ -46,9 +46,13 @@ public sealed class CollectionService
         string title;
         string creator = string.Empty;
         string label;
-        bool canManagePlaylist = false;
+        bool canManagePlaylist = false, publicPlaylist = false;
+        int? playlistCoverId = null;
+        string? description = null;
         bool canSaveRelease = false;
         bool releaseSaved = false;
+        int? releaseYear = null, releaseCoverId = null;
+        string? releaseArtistId = null;
 
         switch (normalizedKind)
         {
@@ -87,6 +91,7 @@ public sealed class CollectionService
                         item.Name,
                         item.OwnerId,
                         item.IsPublic,
+                        item.Description,
                         Creator = item.Owner!.ArtistProfile != null && item.Owner.ArtistProfile.Status == ArtistStatus.Approved
                             ? item.Owner.ArtistProfile.StageName
                             : item.Owner.FullName
@@ -99,12 +104,18 @@ public sealed class CollectionService
                 creator = playlist.Creator;
                 label = "PLAYLIST";
                 canManagePlaylist = playlist.OwnerId == userId;
-                tracks = await ProjectTracks(_db.PlaylistTracks.AsNoTracking()
-                    .Where(link => link.PlaylistId == playlist.Id)
-                    .OrderBy(link => link.Position).ThenBy(link => link.TrackId)
-                    .Select(link => link.Track!)
-                    .PublicTracks(allowExplicit), userId, skip)
-                    .ToListAsync();
+                publicPlaylist = playlist.IsPublic;
+                description = playlist.Description;
+                // The jacket is the first eligible cover in the saved order, even on later pages.
+                var orderedTracks =
+                    from link in _db.PlaylistTracks.AsNoTracking()
+                    join song in PublicTracks() on link.TrackId equals song.Id
+                    where link.PlaylistId == playlist.Id
+                    orderby link.Position, link.TrackId
+                    select song;
+                playlistCoverId = await orderedTracks.Where(song => song.CoverImagePath != null)
+                    .Select(song => (int?)song.Id).FirstOrDefaultAsync();
+                tracks = await ProjectTracks(orderedTracks, userId, skip).ToListAsync();
                 break;
 
             case "release":
@@ -122,6 +133,8 @@ public sealed class CollectionService
                         item.Title,
                         item.Year,
                         item.ReleaseType,
+                        ArtistId = item.Owner!.ArtistProfile != null && item.Owner.ArtistProfile.Status == ArtistStatus.Approved
+                            ? item.OwnerId : null,
                         Creator = item.Owner!.ArtistProfile != null ? item.Owner.ArtistProfile.StageName : item.Owner!.FullName
                     })
                     .FirstOrDefaultAsync();
@@ -133,6 +146,12 @@ public sealed class CollectionService
                 title = release.Title;
                 creator = release.Creator;
                 label = ReleaseLabel(release.ReleaseType);
+                releaseYear = release.Year;
+                releaseArtistId = release.ArtistId;
+                // Page changes should not swap the jacket. Keep the public-track filter.
+                releaseCoverId = await PublicTracks()
+                    .Where(t => t.ReleaseId == release.Id && t.CoverImagePath != null)
+                    .OrderBy(t => t.Id).Select(t => (int?)t.Id).FirstOrDefaultAsync();
                 tracks = await ProjectTracks(PublicTracks()
                     .Where(track => track.ReleaseId == release.Id)
                     .OrderBy(track => track.UploadedAt).ThenBy(track => track.Id), userId, skip)
@@ -262,8 +281,15 @@ public sealed class CollectionService
             ReleaseTypes = Enum.GetNames<ReleaseType>(),
             Tracks = tracks,
             CanManagePlaylist = canManagePlaylist,
+            IsOwnLikes = normalizedKind == "liked" && (string.IsNullOrEmpty(ofUser) || ofUser == userId),
+            PlaylistCoverId = playlistCoverId,
+            IsPublicPlaylist = publicPlaylist,
+            PlaylistDescription = description,
             CanSaveRelease = canSaveRelease,
             ReleaseSaved = releaseSaved,
+            ReleaseYear = releaseYear,
+            ReleaseCoverId = releaseCoverId,
+            ReleaseArtistId = releaseArtistId,
             EmptyMessage = normalizedKind == "liked"
                 ? "Nothing here yet. Tap the heart on songs you love and they will show up here."
                 : EmptyMessageFor(normalizedKind)
@@ -299,7 +325,7 @@ public sealed class CollectionService
         ReleaseType.EP => "EP",
         ReleaseType.Album => "ALBUM",
         ReleaseType.Mixtape => "MIXTAPE",
-        _ => "RELEASE"
+        _ => ReleaseTypeLabel(releaseType).ToUpperInvariant()
     };
 
     private static string ReleaseTypeTitle(ReleaseType releaseType) => releaseType switch
@@ -309,7 +335,7 @@ public sealed class CollectionService
         _ => $"{ReleaseTypeLabel(releaseType)} releases"
     };
 
-    internal static string ReleaseTypeLabel(ReleaseType releaseType) => releaseType switch
+    public static string ReleaseTypeLabel(ReleaseType releaseType) => releaseType switch
     {
         ReleaseType.LiveAlbum => "Live album",
         ReleaseType.SoundtrackScore => "Soundtrack / score",

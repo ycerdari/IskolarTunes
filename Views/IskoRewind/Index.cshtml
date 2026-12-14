@@ -7,14 +7,16 @@
     var halfStart = new DateOnly(today.Year, today.Month <= 6 ? 1 : 7, 1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 }
 <link rel="stylesheet" href="~/css/isko-rewind.css" asp-append-version="true" />
-<section class="rw-hero" aria-labelledby="rewindTitle">
+<div class="au-universe au-paper" data-edition="07">
+    <partial name="_UniverseTrail" model='@("Listening history")' />
+<section class="rw-hero ac-feature" aria-labelledby="rewindTitle">
+        <partial name="_UniverseArt" model="7" />
     <div>
-        <p class="rw-kicker">ISKOLARTUNES · BIYAHE / STOP 07</p>
-        <h1 id="rewindTitle">Isko Rewind.</h1>
+        <p class="rw-kicker">AFTER CLASS  /  07</p>
+        <h1 id="rewindTitle">Isko Rewind</h1>
         <p>Every semester has a soundtrack. Revisit the student music that accompanied your journey.</p>
         <span class="rw-ticket">PRIVATE RECAP · PHILIPPINE TIME</span>
     </div>
-    <div class="rw-record" aria-hidden="true"><span>07</span></div>
 </section>
 <section class="rw-filter" aria-labelledby="periodHeading">
     <h2 id="periodHeading">Choose your chapter</h2>
@@ -43,13 +45,27 @@
     }
     else
     {
+        <nav class="au-chapters" aria-label="Rewind chapters">
+            <a href="#auRank">Artists &amp; colleges</a><a href="#auYears">Timeline</a><a href="#auMusic">Soundtrack</a>
+        </nav>
+        @if (recap.Soundtrack.Count > 0)
+        {
+            <div class="au-prints" aria-hidden="true">
+                @foreach (var song in recap.Soundtrack.Take(6))
+                {
+                    <span>
+                        @if (song.HasCover) { <img alt="" width="128" height="128" loading="lazy" src="@Url.Action("Cover", "Media", new { id = song.Id })" /> }
+                    </span>
+                }
+            </div>
+        }
         <div class="rw-stats" aria-label="Listening statistics">
             <article><strong>@recap.Plays</strong><span>Recorded plays</span></article>
             <article><strong>@recap.Tracks</strong><span>Distinct tracks</span></article>
             <article><strong>@recap.Artists</strong><span>Distinct artists</span></article>
             <article><strong>@recap.Colleges</strong><span>Named colleges</span></article>
         </div>
-        <div class="rw-grid">
+        <div class="rw-grid" id="auRank">
             <section class="rw-panel">
                 <h2>Artists in your story</h2>
                 <ol class="rw-ranking">
@@ -72,7 +88,7 @@
         {
             <section class="rw-memory"><span class="rw-kicker">FIRST RECORDED DISCOVERY IN THIS CHAPTER</span><h2>@TimeHelper.ToManila(first).ToString("MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)</h2><p>A moment in your musical journey.</p></section>
         }
-        <section class="rw-panel rw-timeline">
+        <section id="auYears" class="rw-panel rw-timeline">
             <h2>Listening chapters</h2><p>Up to 12 recent calendar half-years with recorded plays in your selection.</p>
             <ol class="rw-ranking">
             @foreach (var chapter in Model.Chapters)
@@ -81,7 +97,7 @@
             }
             </ol>
         </section>
-        <section class="rw-panel rw-soundtrack">
+        <section id="auMusic" class="rw-panel rw-soundtrack">
             <h2>@(Model.Period.Start == null ? "Your journey soundtrack" : "Your chapter soundtrack")</h2>
             <p>Up to 12 of your most-played eligible songs. Select a track to play this soundtrack in the existing player.</p>
             <ol class="rw-tracks">
@@ -100,3 +116,4 @@
     }
 }
 <p class="rw-note">Only your recorded plays of currently eligible public tracks by other artists are included. Counts are not listening minutes or completion measures. The recap changes if tracks become unavailable or history is deleted. It is private to your account, and does not create a public ranking or permanent playlist.</p>
+</div>

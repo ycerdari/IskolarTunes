@@ -8,7 +8,7 @@
     var contextIds = string.Join(",", Model.Recent.Select(t => t.TrackId));
 }
 
-<div class="it-stack">
+<div class="it-stack ac-profile">
     <section class="it-hero it-artist-hero it-profile-hero" aria-labelledby="profileName">
         <div class="it-artist-avatar" aria-hidden="true">
             @if (!Model.IsPrivate && ListenerPhotos.HasPhoto(Model.UserId))
@@ -48,6 +48,14 @@
     }
     else
     {
+        <nav class="ac-profile-links" aria-label="Profile sections">
+            <a href="#playlistsTitle">Playlists</a>
+            <a href="#followingTitle">Following</a>
+            @if (Model.ShowRecent)
+            {
+                <a href="#recentTitle">Recently played</a>
+            }
+        </nav>
         <section aria-labelledby="playlistsTitle">
             <div class="it-section-head">
                 <h2 class="it-h2" id="playlistsTitle">Public playlists</h2>

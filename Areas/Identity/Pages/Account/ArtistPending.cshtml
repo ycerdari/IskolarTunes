@@ -3,14 +3,10 @@
 @{
     ViewData["Title"] = Model.IsDeactivated ? "Reactivate artist account" : "Artist account pending";
     Layout = "_AuthLayout";
+    ViewData["ExternalIsArtist"] = true;
 }
 
 <div class="it-auth-card">
-    <a class="it-auth-brand" asp-area="" asp-controller="Home" asp-action="Index">
-        <span class="it-auth-logo" aria-hidden="true">I</span>
-        <span>IskolarTunes Studio</span>
-    </a>
-    <p class="it-auth-sub">FOR ARTISTS</p>
     @if (Model.IsRejected)
     {
         <h1 class="it-auth-title">Your artist application was not approved</h1>

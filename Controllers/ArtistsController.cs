@@ -100,7 +100,12 @@ public class ArtistsController : Controller
             Albums = await _context.Releases.AsNoTracking()
                 .Where(release => release.OwnerId == id && songs.Any(track => track.ReleaseId == release.Id))
                 .OrderByDescending(release => release.Year).ThenBy(release => release.Title).ThenBy(release => release.Id)
-                .Take(60).Select(release => new ArtistReleaseViewModel(release.Id, release.Title)).ToListAsync()
+                .Take(60).Select(release => new ArtistReleaseViewModel(
+                    release.Id, release.Title, release.Year,
+                    songs.Where(track => track.ReleaseId == release.Id && track.CoverImagePath != null)
+                        .OrderBy(track => track.Id).Select(track => (int?)track.Id).FirstOrDefault(),
+                    release.ReleaseType))
+                .ToListAsync()
         };
 
         return View(vm);

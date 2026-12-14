@@ -6,7 +6,10 @@
 }
 @{
     var ctrl = (ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty).ToLowerInvariant();
-    var isLibrary = ctrl is "library" or "playlists" or "listeninghistory";
+    var isLibrary = ctrl is "library" or "playlists" or "listeninghistory"
+        || ctrl == "collections" && ViewContext.RouteData.Values["kind"]?.ToString()?.ToLowerInvariant() is
+            ("liked" or "playlist" or "recent" or "most-played" or "unplayed" or "following");
+    ViewData["LibraryActive"] = isLibrary;
     string Active(string name) => ctrl == name || name == "library" && isLibrary ? " active" : string.Empty;
     string? Current(string name) => ctrl == name || name == "library" && isLibrary ? "page" : null;
 }
@@ -22,7 +25,7 @@
     <script src="~/js/theme-init.js" asp-append-version="true"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Caveat:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Caveat:wght@600;700&amp;display=swap" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
 
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -40,6 +43,20 @@
     <link rel="stylesheet" href="~/css/upload.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/IskolarTunes.styles.css" asp-append-version="true" />
 
+    <link rel="stylesheet" href="~/css/after-class.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/after-class-controls.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/after-class-discovery.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/after-class-community.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/after-class-finish.css" asp-append-version="true" />
+    @if (ctrl != "admin")
+    {
+        <link rel="stylesheet" href="~/css/after-class-prestige.css" asp-append-version="true" />
+    }
+    <link rel="stylesheet" href="~/css/after-class-hifi.css" asp-append-version="true" />
+    @* Reserve record artwork before the first paint, including partial navigation. *@
+    <link rel="stylesheet" href="~/css/after-class-vault.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/after-class-universe.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/after-class-signature.css" asp-append-version="true" />
 </head>
 <body>
     <a class="it-skip-link" href="#mainContent">Skip to main content</a>
@@ -65,13 +82,13 @@
                             <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16M21 21l-4.3-4.3"></path></svg>
                         </button>
                     </form>
-                    <div id="itSearchHistory" class="it-search-history" role="list" aria-label="Recent searches" hidden></div>
+                    <div id="itSearchHistory" class="it-search-history" role="group" aria-label="Recent searches" hidden></div>
                 </div>
 
                 <div class="it-actions">
                     @if (User.Identity?.IsAuthenticated == true)
                     {
-                        <a class="it-icon-btn" asp-area="" asp-controller="Settings" asp-action="Index" target="_blank" rel="noopener" aria-label="Account settings (new tab)" title="Settings">
+                        <a class="it-icon-btn" asp-area="" asp-controller="Settings" asp-action="Index" data-nav="true" aria-label="Account settings" title="Settings">
                             <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                         </a>
                     }
@@ -80,7 +97,7 @@
                         <svg class="it-icon it-theme-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"></path></svg>
                     </button>
                     <button type="button" id="itFeaturesToggle" class="it-icon-btn it-feature-toggle"
-                            aria-label="Open feature menu" title="Features" aria-haspopup="dialog" aria-expanded="false" aria-controls="itFeatureDrawer">
+                            aria-label="Open Explore" title="Explore" aria-haspopup="dialog" aria-expanded="false" aria-controls="itFeatureDrawer">
                         <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
                     </button>
                     <partial name="_LoginPartial" />
@@ -91,6 +108,16 @@
     <partial name="_FeatureNavigation" />
 
     <main role="main" class="it-main" id="mainContent" tabindex="-1">
+        <div id="acLoading" role="status" hidden>
+            <span class="visually-hidden">Loading page…</span>
+            <div class="ac-loading-sleeve" aria-hidden="true"></div>
+            <div class="ac-loading-lines" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+        <section id="sigRecovery" tabindex="-1" aria-labelledby="sigMessage" hidden>
+            <span id="sigMessage" role="alert"></span>
+            <button type="button" data-retry hidden>Try again</button>
+            <button type="button" data-dismiss>Dismiss</button>
+        </section>
         <div id="content">@RenderBody()</div>
     </main>
 
@@ -113,7 +140,7 @@
         </a>
         @if (User.Identity?.IsAuthenticated == true)
         {
-            <a class="@Active("library").Trim()" data-nav="true" aria-current="@Current("library")" asp-area="" asp-controller="Library" asp-action="Index">
+            <a data-library-nav class="@Active("library").Trim()" data-nav="true" aria-current="@Current("library")" asp-area="" asp-controller="Library" asp-action="Index">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M9 4v16M14 6l5 14 M14 6l2-1 5 14-2 1z"></path></svg>
                 Library
             </a>
@@ -143,11 +170,17 @@
          data-like-url="@Url.Action("ToggleLike", "Tracks")">
         @Html.AntiForgeryToken()
         <audio id="audio" preload="none" hidden></audio>
-        <div class="it-player-bar" role="region" aria-label="Player">
-            <div class="it-vinyl it-vinyl-sm" aria-hidden="true"></div>
+        <div class="it-player-bar" id="sigDock" role="region" aria-label="Player">
+            <button type="button" class="ac-dock-art" data-expand-player aria-label="Expand artwork" aria-haspopup="dialog">
+                <img alt="" hidden />
+                <span class="sig-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            </button>
             <button type="button" class="it-dock-text" data-expand-player aria-label="Expand Now Playing" aria-haspopup="dialog">
                 <span class="it-dock-title" id="itDockTitle"></span>
                 <span class="it-dock-artist" id="itDockArtist"></span>
+            </button>
+            <button type="button" class="it-icon-btn it-fav" data-action="like" aria-pressed="false" aria-label="Add to favorites">
+                <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8"></path></svg>
             </button>
             <button type="button" class="it-icon-btn it-dock-extra" data-action="shuffle" aria-pressed="false" aria-label="Shuffle">
                 <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg>
@@ -162,22 +195,25 @@
             <button type="button" class="it-icon-btn it-dock-extra" data-action="next" aria-label="Next track">
                 <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l10 8-10 8zM19 5v14"></path></svg>
             </button>
+            <button type="button" id="itRepeat" class="it-icon-btn" data-ac-repeat data-action="repeat" data-repeat-mode="off" aria-pressed="false" aria-label="Repeat off" title="Repeat off"><svg aria-hidden="true" class="ac-icon" viewBox="0 0 24 24"><path d="M4 11V9a4 4 0 0 1 4-4h12m-3-3 3 3-3 3M20 13v2a4 4 0 0 1-4 4H4m3-3-3 3 3 3"/></svg></button>
             <div class="it-dock-seek">
                 <span id="itTime">0:00</span>
                 <input type="range" class="it-seek" id="itSeek" min="0" max="100" step="0.1" value="0" aria-label="Seek" />
                 <span id="itDur">0:00</span>
             </div>
             <input type="range" id="itVolume" class="it-volume" min="0" max="1" step="0.01" value="1" aria-label="Volume" />
-            <button type="button" id="itRepeat" class="it-icon-btn" data-action="repeat" data-repeat-mode="off" aria-pressed="false" aria-label="Repeat off" title="Repeat off">↻</button>
-            <button type="button" class="it-icon-btn it-fav" data-action="like" aria-pressed="false" aria-label="Add to favorites">
-                <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8"></path></svg>
-            </button>
             <button type="button" class="it-icon-btn it-dock-tool" data-action="show-panel" aria-controls="itPlayerPanel" aria-expanded="false" data-panel-tab="queue" aria-label="Show upcoming queue" title="Up next">
                 <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h13M3 12h13M3 18h8M17 14v6l5-3z"></path></svg>
             </button>
             <button type="button" class="it-icon-btn it-dock-tool" data-action="show-panel" aria-controls="itPlayerPanel" aria-expanded="false" data-panel-tab="now" aria-label="Show now playing details" title="Now playing details">
                 <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.01"></path></svg>
             </button>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <button type="button" class="it-icon-btn hf-open" data-expand-player aria-label="Expand player" aria-haspopup="dialog">
+                    <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg>
+                </button>
+            }
         </div>
         <div id="itPlaybackNotice" role="status" hidden>
             <span id="itPlaybackMessage"></span>
@@ -187,7 +223,8 @@
         <aside class="it-player-panel" id="itPlayerPanel" role="complementary" aria-label="Player details" aria-hidden="true" inert>
             <div class="it-player-panel-header">
                 <h2>Player</h2>
-                <button type="button" class="it-icon-btn" data-action="close-panel" aria-label="Close panel">Close</button>
+                <button type="button" class="it-pill" id="hfReturn" hidden>Back to player</button>
+                <button type="button" class="it-icon-btn" data-action="close-panel" aria-label="Close panel"><svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
             </div>
             <div class="it-player-panel-tabs" role="tablist" aria-label="Player details">
                 <button type="button" class="it-player-panel-tab active" id="itTabNow" role="tab" tabindex="0" aria-selected="true" aria-controls="itPanelNow" data-panel-tab="now">Now playing</button>
@@ -200,16 +237,35 @@
                 </section>
                 <section class="it-player-panel-body" id="itPanelQueue" role="tabpanel" aria-labelledby="itTabQueue" tabindex="0" hidden>
                     <div class="it-queue-tools">
-                        <input class="form-control" type="search" id="itQueueFilter" aria-label="Find in queue" placeholder="Find in queue" />
-                        <small id="itQueuedTime"></small>
-                        <div class="it-tool-row">
-                            <button type="button" data-queue-op="save">Save to playlist</button>
-                            <button type="button" data-queue-op="next">Play selected next</button>
-                            <button type="button" data-queue-op="played">Clear played</button>
-                            <button type="button" data-queue-op="remove">Remove selected</button>
-                            <button type="button" data-queue-op="clear">Clear</button>
+                        <div class="sig-queue-search">
+                            <input class="form-control" type="search" id="itQueueFilter" aria-label="Find in queue" placeholder="Find in queue" />
+                            <button type="button" id="sigResetFilter" hidden>Reset</button>
+                        </div>
+                        <div class="ac-queue-summary">
+                            <small id="itQueuedTime"></small>
                             <button type="button" data-queue-op="undo" disabled>Undo</button>
                         </div>
+                        <p id="itQueueCount" role="status" aria-atomic="true"></p>
+                        <div id="itQueueSelection" class="it-tool-row" aria-label="Selected songs" role="group" hidden>
+                            <button type="button" data-queue-op="next">Play next</button>
+                            @if (listener != null)
+                            {
+                                <button type="button" data-queue-op="save">Save selection</button>
+                            }
+                            <button type="button" data-queue-op="remove">Remove</button>
+                            <button type="button" data-queue-op="deselect">Clear selection</button>
+                        </div>
+                        <details id="itQueueManage">
+                            <summary>Manage queue</summary>
+                            <div class="it-tool-row">
+                                @if (listener != null)
+                                {
+                                    <button type="button" data-queue-op="save-all">Save entire queue</button>
+                                }
+                                <button type="button" data-queue-op="played">Clear played</button>
+                                <button type="button" data-queue-op="clear">Clear entire queue</button>
+                            </div>
+                        </details>
                     </div>
                     <div id="itQueue"></div>
                 </section>
@@ -223,8 +279,10 @@
         <partial name="_NowPlaying" />
         <div id="dedicationDialogs" data-compose-url="@Url.Action("Compose", "Dedications")"></div>
     }
+    <partial name="_ActionFeedback" />
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/after-class-feedback.js" asp-append-version="true"></script>
     <script src="~/js/session.js" asp-append-version="true"></script>
     <script src="~/js/likes.js" asp-append-version="true"></script>
     <script src="~/js/player.js" asp-append-version="true"></script>
@@ -237,6 +295,8 @@
     <script src="~/js/lyrics.js" asp-append-version="true"></script>
     <script src="~/js/song-story.js" asp-append-version="true"></script>
     <script src="~/js/listening.js" asp-append-version="true"></script>
+    <script src="~/js/prefs.js" asp-append-version="true"></script>
+    <script src="~/js/after-class-express.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/feature-navigation.js" asp-append-version="true"></script>
     <script src="~/js/dedications.js" asp-append-version="true"></script>

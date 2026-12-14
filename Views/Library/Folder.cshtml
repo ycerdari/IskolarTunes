@@ -5,7 +5,7 @@
 
 <link rel="stylesheet" href="~/css/library.css" asp-append-version="true" />
 
-<div class="it-library it-library-folder-page">
+<div class="it-library it-library-folder-page vault-folder">
     <header class="it-library-heading">
         <div>
             <p class="it-library-meta">Folder</p>
@@ -79,7 +79,18 @@
                 @foreach (var item in Model.Items)
                 {
                     <article class="it-library-card">
-                        <div class="it-library-card-art" aria-hidden="true">@item.Kind</div>
+                        <div class="vault-folder-art vault-tint-@(item.Id % 5)" aria-hidden="true">
+                            @if (item.HasCover && item.TrackId is int artId)
+                            {
+                                <img src="@Url.Action("Cover", "Media", new { id = artId })" alt="" loading="lazy" />
+                            }
+                            else
+                            {
+                                <svg viewBox="0 0 24 24" class="ac-icon">
+                                    <path d="M9 17V5l12-2v12M9 17a3 3 0 1 1-3-3h3M21 15a3 3 0 1 1-3-3h3"/>
+                                </svg>
+                            }
+                        </div>
                         <div class="it-library-card-content">
                             @if (item.TrackId is int trackId)
                             {
@@ -90,7 +101,7 @@
                             }
                             else if (item.PlaylistId is int playlistId)
                             {
-                                <h3><a data-nav="true" href="@Url.Action("Index", "Collections", new { kind = "playlist", id = playlistId })">@item.Name</a></h3>
+                                <h3><a data-nav="true" href="@Url.Action("Details", "Playlists", new { id = playlistId })">@item.Name</a></h3>
                             }
                             else if (item.ReleaseId is int releaseId)
                             {

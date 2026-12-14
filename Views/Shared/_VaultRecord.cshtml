@@ -1,0 +1,22 @@
+@model (bool Heart, int? Cover, int Seed)
+<div class="vault-record" aria-hidden="true">
+    <span class="vault-disc"><i data-vault-label></i></span>
+    <span class="vault-sleeve vault-tint-@(Model.Seed % 5) @(Model.Heart ? "vault-heart" : null)">
+        @if (Model.Heart)
+        {
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round">
+                <path d="M12 21 3 12C-2 5 7-1 12 6 17-1 26 5 21 12Z"/>
+            </svg>
+        }
+        else if (Model.Cover is int cover)
+        {
+            <img src="@Url.Action("Cover", "Media", new { id = cover })" alt="" />
+        }
+        else
+        {
+            <svg class="vault-note" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+                <path d="M8 18V6l12-3v12M8 10l12-3"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/>
+            </svg>
+        }
+    </span>
+</div>

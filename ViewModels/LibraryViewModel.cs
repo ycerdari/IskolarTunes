@@ -33,6 +33,9 @@ public sealed class LibraryItemViewModel
     public DateTime AddedAt { get; init; }
     public DateTime ActivityAt { get; init; }
     public int? ReleaseYear { get; init; }
+    public int? CoverTrackId { get; init; }
+    public bool HasPortrait { get; init; }
+    public bool IsPublicPlaylist { get; init; }
     public bool IsSavedArtist { get; init; }
     public bool IsFollowedArtist { get; init; }
     public string? ArtistUserId { get; init; }
@@ -59,6 +62,7 @@ public sealed class LibraryViewModel
     public string Sort { get; init; } = "recents";
     public string View { get; init; } = "default-list";
     public string Query { get; init; } = string.Empty;
+    public int LikedCount { get; init; }
     public bool LikedFirst { get; init; }
     public int Page { get; init; } = 1;
     public bool HasMore { get; init; }

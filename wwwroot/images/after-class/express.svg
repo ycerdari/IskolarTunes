@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 72">
+  <defs>
+    <linearGradient id="brass" x2="0" y2="1">
+      <stop stop-color="#fff9d8"/><stop offset=".26" stop-color="#ffcc68"/><stop offset=".56" stop-color="#b07125"/><stop offset=".72" stop-color="#ffe483"/><stop offset="1" stop-color="#9b531f"/>
+    </linearGradient>
+    <linearGradient id="paint" x2="0" y2="1"><stop stop-color="#fe7264"/><stop offset=".24" stop-color="#ae1830"/><stop offset="1" stop-color="#570723"/></linearGradient>
+    <linearGradient id="glass" x2=".8" y2="1"><stop stop-color="#fff2ae"/><stop offset=".4" stop-color="#513541"/><stop offset="1" stop-color="#1c0f1b"/></linearGradient>
+    <g id="wheel"><circle r="12" fill="#140f15" stroke="#ffc865" stroke-width="1.5"/><circle r="7.5" fill="url(#brass)"/><circle r="4" fill="#442530"/><circle r="2" fill="#ffdf96"/></g>
+    <g id="window"><rect width="17" height="14" rx="2" fill="url(#glass)" stroke="#ffe397" stroke-width="1.5"/><path d="M2 10h13" stroke="#dc8c48"/></g>
+  </defs>
+  <path d="M13 11h73M18 5h60M22 5v8m25-8v8M74 5v8" fill="none" stroke="#ffe596" stroke-width="2"/>
+  <path d="M7 15h91l11 20 30 4 5 16H5z" fill="url(#paint)" stroke="#ffc760" stroke-width="2"/>
+  <path d="M4 17 8 10h92l7 7zM4 55h146v5H4z" fill="url(#brass)" stroke="#ffdf7b"/>
+  <path d="M78 12V4h23v8" fill="#6e1024" stroke="#ffdf91" stroke-width="1.5"/>
+  <path d="M81 11V6h3v2h-3m6-2v5h4V6m4 5V6h3v2h-3" stroke="#fff4bc" stroke-width="1.2" fill="none"/>
+  <use href="#window" x="11" y="20"/><use href="#window" x="31" y="20"/><use href="#window" x="51" y="20"/>
+  <path d="M74 20h21l8 15H74z" fill="url(#glass)" stroke="#ffeaba" stroke-width="2"/>
+  <path d="M6 38h104l29 3M6 50h98l9-6h26" fill="none" stroke="#ffe2a0" stroke-width="2"/>
+  <path d="M8 41h39l8 6h11l8-6h28l-5 5H77l-8 5H52l-8-5H8z" fill="url(#brass)"/>
+  <path d="M61 37l1.6 3.8 4 .4-3 2.8.9 4-3.5-2-3.5 2 .9-4-3-2.8 4-.4z" fill="#fff3b9"/>
+  <rect x="138" y="38" width="7" height="16" rx="2" fill="url(#brass)"/>
+  <circle cx="144" cy="42" r="4" fill="#fffbdc" stroke="#ffd975"/>
+  <path d="M109 33V21l5-2M7 22H4v14h3M21 10h71" stroke="#ffdd91" stroke-width="2" fill="none"/>
+  <use href="#wheel" x="30" y="57"/><use href="#wheel" x="119" y="57"/>
+</svg>

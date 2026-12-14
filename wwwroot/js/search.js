@@ -13,7 +13,12 @@
 
     if (!form || !input || !historyPanel) return;
 
+    function historyIsPrivate() {
+        return listener === 'guest' || !!window.itPlayer?.isPrivate?.();
+    }
+
     function readHistory() {
+        if (historyIsPrivate()) return [];
         try {
             var value = JSON.parse(localStorage.getItem(historyKey) || '[]');
             if (!Array.isArray(value)) return [];
@@ -42,7 +47,7 @@
     // History records searches the person finished, not every step of typing one.
     // A search that only extends or trims the previous automatic entry replaces it.
     function saveHistory(query, automatic) {
-        if (window.itPlayer?.isPrivate?.() || listener === 'guest') return;
+        if (historyIsPrivate()) return;
         var normalized = query.trim();
         if (!normalized) return;
         var replaced = lastAutoSaved;
@@ -70,11 +75,11 @@
 
     function renderHistory() {
         historyPanel.replaceChildren();
+        if (historyIsPrivate()) return closeHistory();
         readHistory().slice(0, 3).forEach(function (query) {
             var item = document.createElement('button');
             item.type = 'button';
             item.className = 'it-search-history-item';
-            item.setAttribute('role', 'listitem');
             item.textContent = query;
             item.setAttribute('aria-label', 'Search for ' + query);
             item.addEventListener('click', function () {
@@ -87,7 +92,6 @@
         var all = document.createElement('a');
         all.className = 'it-search-history-all';
         all.href = '/search/history';
-        all.setAttribute('role', 'listitem');
         all.textContent = 'See all history';
         all.addEventListener('click', closeHistory);
         historyPanel.appendChild(all);
@@ -96,6 +100,7 @@
     }
 
     function syncInputWithLocation() {
+        if (document.activeElement === input && searchTimer) return;
         var current = new URL(window.location.href);
         input.value = current.pathname.toLowerCase() === '/search' ? (current.searchParams.get('q') || '') : '';
     }
@@ -111,7 +116,7 @@
     });
 
     input.addEventListener('input', function () {
-        if (searchTimer) clearTimeout(searchTimer);
+        if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
         if (historyTimer) { clearTimeout(historyTimer); historyTimer = null; }
         var query = input.value.trim();
         if (!query) {
@@ -127,13 +132,13 @@
         }
 
         closeHistory();
-        if (historyTimer) { clearTimeout(historyTimer); historyTimer = null; }
+        var canRemember = !historyIsPrivate();
         searchTimer = setTimeout(function () {
             searchTimer = null;
             var url = searchUrl(query);
             historyTimer = setTimeout(function () {
                 historyTimer = null;
-                if (input.value.trim() === query) saveHistory(query, true);
+                if (canRemember && input.value.trim() === query) saveHistory(query, true);
             }, historySettleMs);
             if (window.itNavigate) window.itNavigate(url, { method: 'GET' }, 'replace');
             else window.location.href = url;
@@ -177,13 +182,22 @@
         var count = document.getElementById('itSearchHistoryCount');
         if (!list || !empty) return;
         var clear = document.getElementById('itClearSearches');
-        if (clear) clear.onclick = function () {
-            if (!window.confirm('Clear your search history on this device?')) return;
-            localStorage.removeItem(historyKey);
+        if (clear) clear.onclick = async function () {
+            const title = 'Clear your search history on this device?';
+            const confirmed = window.itFeedback
+                ? await window.itFeedback.ask(title, 'This will erase your recent searches on this device.', 'Clear history')
+                : window.confirm(title);
+            if (!confirmed) return;
+            try { localStorage.removeItem(historyKey); }
+            catch (_) { window.itAnnounceStatus?.('Could not clear searches on this device.'); return; }
             renderFullHistory();
         };
         list.replaceChildren();
         var entries = readHistory();
+        if (clear) clear.hidden = historyIsPrivate() || entries.length === 0;
+        empty.textContent = historyIsPrivate()
+            ? 'Search history is hidden during private or guest listening.'
+            : 'No searches yet. Your recent searches will appear here.';
         empty.hidden = entries.length > 0;
         if (count) count.textContent = entries.length + (entries.length === 1 ? ' search' : ' searches');
         entries.forEach(function (query) {
@@ -212,7 +226,8 @@
             remove.textContent = 'Remove';
             remove.setAttribute('aria-label', 'Remove search for ' + query);
             remove.addEventListener('click', function () {
-                localStorage.setItem(historyKey, JSON.stringify(readHistory().filter(function (entry) { return entry !== query; })));
+                try { localStorage.setItem(historyKey, JSON.stringify(readHistory().filter(function (entry) { return entry !== query; }))); }
+                catch (_) { window.itAnnounceStatus?.('Could not remove that search on this device.'); return; }
                 renderFullHistory();
             });
             item.appendChild(remove);
@@ -223,4 +238,11 @@
     syncInputWithLocation();
     renderFullHistory();
     window.addEventListener('it:init-page', renderFullHistory);
+    window.addEventListener('it-prefs', function () {
+        closeHistory();
+        historyPanel.replaceChildren();
+        if (historyTimer) { clearTimeout(historyTimer); historyTimer = null; }
+        lastAutoSaved = null;
+        renderFullHistory();
+    });
 })();

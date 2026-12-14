@@ -2,7 +2,6 @@
 @model IReadOnlyList<Track>
 @{
     ViewData["Title"] = "My tracks";
-    var pending = ViewData["DraftOnly"] is true;
     var durationTexts = Model.ToDictionary(
         track => track.Id,
         track => ((int)TimeSpan.FromSeconds(track.DurationSeconds).TotalMinutes).ToString()
@@ -10,10 +9,14 @@
 }
 <header class="it-studio-page-head">
     <div>
+        <span class="records-kicker">Record catalog</span>
         <h1>My tracks</h1>
-        <p>@Model.Count.ToString("N0") tracks</p>
+        <p>@Model.Count.ToString("N0") @(Model.Count == 1 ? "track" : "tracks")</p>
     </div>
-    <a class="it-pill" asp-controller="Studio" asp-action="Create">Upload a track</a>
+    @if (Model.Count > 0)
+    {
+        <a class="it-pill" asp-controller="Studio" asp-action="Create">Upload a track</a>
+    }
 </header>
 
 @if (TempData["Success"] is string success)
@@ -24,27 +27,40 @@
 {
     <div class="alert alert-success it-upload-success" role="status">
         <span>@uploadSuccess</span>
-        <a asp-controller="Tracks" asp-action="Index">View new releases</a>
-        <a asp-controller="Studio" asp-action="Create">Upload another</a>
+        @if (TempData["PublicUpload"] is true)
+        {
+            <a asp-controller="Tracks" asp-action="Index">View new releases</a>
+        }
     </div>
 }
 
 @if (Model.Count == 0)
 {
     <section class="it-studio-card it-studio-empty-state">
-        <p>You haven't uploaded anything yet.</p>
+        <h2>Your first track</h2>
+        <p>Upload a recording to start your catalog. You can save it as a draft.</p>
         <a class="it-pill" asp-controller="Studio" asp-action="Create">Upload a track</a>
     </section>
 }
 else
 {
+    <div class="ac-find" hidden>
+        <input type="search" id="acFindTrack" aria-label="Filter my tracks" placeholder="Filter by title, genre or visibility" />
+        <select id="recordStatus" aria-label="Filter by visibility">
+            <option value="">All visibility</option>
+            <option value="Public">Public</option>
+            <option value="Unlisted">Unlisted</option>
+            <option value="Draft">Draft</option>
+        </select>
+        <output for="acFindTrack recordStatus" aria-live="polite"></output>
+    </div>
     <div class="it-studio-track-list">
         @foreach (var track in Model)
         {
             <article class="it-studio-card it-studio-track-row">
                 @if (!string.IsNullOrEmpty(track.CoverImagePath))
                 {
-                    <img class="it-studio-track-cover" src="@Url.Action("Cover", "Media", new { id = track.Id })" alt="Cover art for @track.Title" width="72" height="72" />
+                    <img loading="lazy" class="it-studio-track-cover" src="@Url.Action("Cover", "Media", new { id = track.Id })" alt="Cover art for @track.Title" width="72" height="72" />
                 }
                 else
                 {
@@ -52,41 +68,13 @@ else
                 }
                 <div class="it-studio-track-info">
                     <h2>@track.Title</h2>
-                    <p>@(track.Genre ?? "Genre not set") | @track.UploadedAt.ToString("MMM d, yyyy")</p>
-                    <p class="it-studio-audio-details">@(track.OriginalFileName ?? "Audio file") | @track.FileFormat | @durationTexts[track.Id]</p>
+                    <p>@(track.Genre ?? "Genre not set") · @TimeHelper.ToManila(track.UploadedAt).ToString("MMM d, yyyy")</p>
+                    <p class="it-studio-audio-details">@(track.OriginalFileName ?? "Audio file") · @track.FileFormat · @durationTexts[track.Id]</p>
                     <audio class="it-studio-saved-audio" controls preload="none" src="@Url.Action("Audio", "Media", new { id = track.Id })" aria-label="Play uploaded audio for @track.Title"></audio>
-                    <span class="it-studio-visibility">@track.Visibility</span>
-                    <div>
-                    @if (ViewBag.DraftOnly != true)
-                    {
-                        <a class="it-studio-text-link me-3" asp-controller="Lyrics" asp-action="Edit" asp-route-id="@track.Id">Lyrics</a>
-                    }
-                    <a class="it-studio-text-link" asp-controller="Studio" asp-action="CampusStory" asp-route-id="@track.Id">@(track.CampusLandmarkCode == null ? "Add campus story" : "Edit campus story")</a>
-                    </div>
+                    <span class="it-studio-visibility" data-status="@track.Visibility">@track.Visibility</span>
                 </div>
                 <p class="it-studio-track-plays"><strong>@track.PlayCount.ToString("N0")</strong> plays</p>
-                <div class="it-studio-track-actions">
-                    <form asp-controller="Studio" asp-action="ToggleVisibility" method="post">
-                        <input type="hidden" name="id" value="@track.Id" />
-                        @if (track.Visibility == TrackVisibility.Public)
-                        {
-                            <button class="it-pill it-pill-ghost" type="submit">Hide</button>
-                        }
-                        else
-                        {
-                            <button class="it-pill it-pill-ghost" type="submit" disabled="@pending">Publish</button>
-                        }
-                    </form>
-                    <a class="it-studio-text-link" asp-controller="Studio" asp-action="Edit" asp-route-id="@track.Id">Edit</a>
-                    @if (!pending)
-                    {
-                        <a class="it-studio-text-link" asp-controller="BehindTheHimig" asp-action="Manage" asp-route-id="@track.Id">Manage song stories</a>
-                    }
-                    <form asp-controller="Studio" asp-action="Delete" method="post" data-delete-confirm="Delete @track.Title? This cannot be undone.">
-                        <input type="hidden" name="id" value="@track.Id" />
-                        <button class="it-studio-delete" type="submit" aria-label="Delete @track.Title">Delete</button>
-                    </form>
-                </div>
+                <partial name="_RecordActions" model="track" />
             </article>
         }
     </div>

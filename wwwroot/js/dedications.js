@@ -14,23 +14,48 @@
 
     function dialogsRoot() { return document.getElementById('dedicationDialogs'); }
 
-    async function loadInto(url, openId) {
+    var readerVersion = 0;
+    window.addEventListener('it:before-swap', function () { readerVersion++; });
+
+    async function loadInto(url, openId, opener) {
         var root = dialogsRoot();
         if (!root || !url) return;
-
+        var version = ++readerVersion;
+        function current() { return version === readerVersion && root === dialogsRoot(); }
         try {
             var res = await fetch(url, { credentials: 'same-origin', redirect: 'manual' });
-            if (handleSessionExpiry(res)) return;
-            if (!res.ok) { announce('Could not load that right now.'); return; }
-            root.innerHTML = await res.text();
+            if (!current() || handleSessionExpiry(res)) return;
+            if (!res.ok) throw new Error();
+            var html = await res.text();
+            if (!current()) return;
+            root.innerHTML = html;
             var dialog = document.getElementById(openId);
-            if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
-        } catch (error) {
-            announce('Could not load that right now.');
+            if (!dialog || typeof dialog.showModal !== 'function') throw new Error();
+            dialog.addEventListener?.('close', function () {
+                if (current() && opener?.isConnected) opener.focus();
+            }, { once:true });
+            dialog.showModal();
+        } catch (_) {
+            if (!current()) return;
+            var box = document.createElement('p');
+            box.className = 'sig-note-error';
+            box.setAttribute('role', 'alert');
+            box.textContent = openId === 'dedicationReader' ? 'This dedication could not be opened. ' : 'The composer could not be opened. ';
+            var retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'it-link';
+            retry.textContent = 'Try again';
+            retry.addEventListener('click', function () {
+                retry.disabled = true;
+                loadInto(url, openId, opener);
+            }, { once:true });
+            box.append(retry);
+            root.replaceChildren(box);
+            retry.focus();
         }
     }
 
-    window.itOpenDedication = function (url) { return loadInto(url, 'dedicationReader'); };
+    window.itOpenDedication = function (url, opener) { return loadInto(url, 'dedicationReader', opener); };
 
     async function loadWall() {
         var host = document.getElementById('dedicationsWall');
@@ -87,13 +112,13 @@
 
         if (target.closest('#dedicateBtn')) {
             var composeRoot = dialogsRoot();
-            if (composeRoot) loadInto(composeRoot.getAttribute('data-compose-url'), 'dedicationComposer');
+            if (composeRoot) loadInto(composeRoot.getAttribute('data-compose-url'), 'dedicationComposer', target.closest('#dedicateBtn'));
             return;
         }
 
         var note = target.closest('[data-dedication-url]');
         if (note) {
-            window.itOpenDedication(note.getAttribute('data-dedication-url'));
+            window.itOpenDedication(note.getAttribute('data-dedication-url'), note);
             return;
         }
 

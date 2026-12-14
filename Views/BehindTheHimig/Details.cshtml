@@ -1,8 +1,12 @@
 @model IskolarTunes.ViewModels.SongStoryTrackViewModel
 @{ ViewData["Title"] = "Behind the Himig: " + Model.Track.Title; var track = Model.Track; }
-<section class="it-story-page" data-story-track="@track.Id">
+<section class="it-story-page au-universe au-paper au-reader" data-story-track="@track.Id">
     <a class="it-link" data-nav="true" asp-action="Index">← All song stories</a>
     <header class="it-story-hero">
+        @if (!string.IsNullOrWhiteSpace(track.CoverImagePath))
+        {
+            <img class="au-story-print" src="@Url.Action("Cover", "Media", new { id = track.Id })" width="220" height="220" alt="" />
+        }
         <p class="it-story-kicker">BEHIND THE HIMIG · ARTIST STORY</p>
         <h1>@track.Title</h1>
         <p>@track.Uploader?.ArtistProfile?.StageName · @track.College</p>

@@ -189,3 +189,20 @@ test('search history stays with its listener and skips private searches', () => 
     assert.deepEqual(JSON.parse(app.localStorage.get('it-search-history:current-listener')), ['public']);
     assert.deepEqual(JSON.parse(app.localStorage.get('it-search-history')), ['other listener']);
 });
+
+test('private search hides prior suggestions and cannot persist after the session ends', () => {
+    const app = setupSearch(['previous']);
+    let privateSession = true;
+    app.window.itPlayer = { isPrivate: () => privateSession };
+    app.input.dispatch('focus');
+    assert.equal(app.panel.hidden, true);
+    assert.equal(app.panel.children.length, 0);
+    app.input.value = 'private query';
+    app.input.dispatch('input');
+    privateSession = false;
+    app.timers.shift()();
+    app.timers.shift()();
+    app.input.dispatch('focus');
+    assert.equal(app.panel.children[0].textContent, 'previous');
+    assert.deepEqual(JSON.parse(app.localStorage.get('it-search-history')), ['previous']);
+});

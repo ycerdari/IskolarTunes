@@ -3,10 +3,11 @@
 @{
     ViewData["Title"] = Model.IsArtistRegistration ? "Complete artist sign up" : "Complete sign up";
     Layout = "_AuthLayout";
+    ViewData["ExternalIsArtist"] = Model.IsArtistRegistration;
 }
 
 <div class="it-auth-card">
-    <h1 id="external-login-title">Finish signing up with @Model.ProviderDisplayName</h1>
+    <h1 id="external-login-title" class="it-auth-title">Finish signing up with @Model.ProviderDisplayName</h1>
     <p id="external-login-description" class="it-auth-sub">
         Your verified provider email will be used for your IskolarTunes @(Model.IsArtistRegistration ? "artist" : "listener") account.
     </p>
@@ -14,26 +15,30 @@
     <form asp-page-handler="Confirmation" asp-route-returnUrl="@Model.ReturnUrl" asp-route-isArtist="@Model.IsArtistRegistration" method="post" class="it-auth-form">
         <div asp-validation-summary="ModelOnly" class="it-auth-alert" role="alert"></div>
         <div class="it-auth-field">
-            <input asp-for="Input.Email" type="email" class="it-auth-in" autocomplete="email" aria-label="Verified email" readonly />
+            <label asp-for="Input.Email">Verified email</label>
+            <input asp-for="Input.Email" type="email" class="it-auth-in" autocomplete="email" readonly />
             <span asp-validation-for="Input.Email" class="it-auth-err"></span>
         </div>
         @if (Model.IsArtistRegistration)
         {
             <div class="it-auth-field">
-                <input asp-for="Input.StageName" class="it-auth-in" autocomplete="nickname" aria-label="Stage name" placeholder="Stage name" />
+                <label asp-for="Input.StageName">Stage name</label>
+                <input asp-for="Input.StageName" class="it-auth-in" autocomplete="nickname" />
                 <span asp-validation-for="Input.StageName" class="it-auth-err"></span>
             </div>
             <div class="it-auth-field">
-                <input asp-for="Input.FullName" class="it-auth-in" autocomplete="name" aria-label="Full name" placeholder="Full name" />
+                <label asp-for="Input.FullName">Full name</label>
+                <input asp-for="Input.FullName" class="it-auth-in" autocomplete="name" />
                 <span asp-validation-for="Input.FullName" class="it-auth-err"></span>
             </div>
             <div class="it-auth-field">
-                <label asp-for="Input.College" class="visually-hidden">College or department</label>
-                <select asp-for="Input.College" asp-items="Model.Colleges" class="it-auth-in" aria-label="College or department" aria-controls="external-college-other-field" data-college-select></select>
+                <label asp-for="Input.College">College or department</label>
+                <select asp-for="Input.College" asp-items="Model.Colleges" class="it-auth-in" aria-controls="external-college-other-field" data-college-select></select>
                 <span asp-validation-for="Input.College" class="it-auth-err"></span>
             </div>
             <div id="external-college-other-field" class="it-auth-field" hidden>
-                <input asp-for="Input.CollegeOther" class="it-auth-in" aria-label="Specify your college or department" placeholder="Specify your college or department" />
+                <label asp-for="Input.CollegeOther">Specify your college or department</label>
+                <input asp-for="Input.CollegeOther" class="it-auth-in" />
                 <span asp-validation-for="Input.CollegeOther" class="it-auth-err"></span>
             </div>
             <label class="it-auth-chk">

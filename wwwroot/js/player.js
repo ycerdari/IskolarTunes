@@ -55,7 +55,32 @@
     var followingRoom = false;
     var crossing = false, fadeTimer = null, fadeGuard = null;
     var userVolume = 1, muted = false;
-    var seeking = false, seekPreviewTime = null;
+    var seeking = false, seekPreviewTime = null, draggedRange = null;
+    // Transport intent and actual media flow differ during loading and stalls.
+    var flow = 'paused', queueSeconds = 0, queueKnown = false;
+    function paintBuffer() {
+        const bar = $('itFullSeek');
+        if (!bar) return;
+        let ranges = [];
+        if (hasDuration() && audio.buffered) {
+            for (let i = 0; i < audio.buffered.length; i++) {
+                const a = Math.max(0, 100 * audio.buffered.start(i) / audio.duration);
+                const b = Math.min(100, 100 * audio.buffered.end(i) / audio.duration);
+                ranges.push('transparent ' + a + '%, #fff6 ' + a + '% ' + b + '%, transparent ' + b + '%');
+            }
+        }
+        bar.style.setProperty('--hf-buffer', ranges.length ? 'linear-gradient(90deg,' + ranges.join(',') + ')' : 'none');
+    }
+
+    function setFlow(next) {
+        if (flow === next) return;
+        if (flow === 'waiting' && $('itPlaybackMessage')?.textContent === 'Buffering…') notice('');
+        flow = next;
+        if ($('sigDock')) $('sigDock').dataset.flow = next;
+        if ($('acRouteStatus')) setText('acRouteStatus', routeStatus());
+        if (route && flow !== 'playing') route.fill.classList.remove('ac-glide');
+        window.dispatchEvent(new CustomEvent('player:flow', { detail: next }));
+    }
     var listenedSeconds = 0, lastCurrentTime = null;
 
     // ===== Settings =====
@@ -312,6 +337,7 @@
         sequence++;
         lastCurrentTime = null;
         audio._id = track.id;
+        setFlow(resume ? 'loading' : 'paused');
         audio._backing = id;
         audio.src = audioUrl + (id || track.id);
         resumeAt = position;
@@ -419,6 +445,7 @@
         var host = $('itPlaybackNotice');
         if (!host) return;
         setText('itFullStatus', message || '');
+        if ($('hfRetry')) $('hfRetry').hidden = !retry;
         host.hidden = !message;
         setText('itPlaybackMessage', message || '');
         var button = host.querySelector('[data-action="retry"]');
@@ -427,6 +454,9 @@
     }
 
     function resetTransition() {
+        draggedRange = seekPreviewTime = null;
+        seeking = false;
+        setFlow('paused');
         sequence++;
         resumeAt = 0;
         loopStart = loopEnd = null;
@@ -459,6 +489,7 @@
         cancelFade();
         playing = false;
         failed = true;
+        setFlow('error');
         render();
         if (window.navigator && window.navigator.onLine === false) {
             waitingOnline = true;
@@ -493,6 +524,7 @@
                 if (marker !== sequence || target !== audio || (err && err.name === 'AbortError')) return;
                 if (err && err.name === 'NotAllowedError') {
                     playing = false;
+                    setFlow('paused');
                     notice('Press Play to resume playback.', false, true);
                     render();
                 } else handleFailure();
@@ -612,6 +644,7 @@
         if (!queue.length) return;
         sourceName = name || '';
         if (shuffle) state.shuffle = true;
+        resetQueueTools();
         state.queue = queue;
         state.index = index;
         normalOrder = [];
@@ -720,7 +753,12 @@
     }
 
     function trackPlaybackTime() {
-        if (lastCurrentTime !== null && !audio.paused) {
+        if (audio.seeking || flow === 'seeking') {
+            lastCurrentTime = null;
+            updateProgress();
+            return;
+        }
+        if (lastCurrentTime !== null && !audio.paused && flow === 'playing') {
             var delta = audio.currentTime - lastCurrentTime;
             if (delta > 0 && delta < 2) listenedSeconds += delta;
             if (listenedSeconds >= 5) { attempts = 0; unavailable.clear(); }
@@ -768,20 +806,37 @@
         var percentage = duration > 0 ? (currentTime / duration) * 100 : 0;
         var seek = document.getElementById('itSeek');
         if (seek) {
+            seek.disabled = duration <= 0;
             if (!seeking) seek.value = String(percentage);
             seek.style.setProperty('--p', percentage + '%');
             seek.setAttribute('aria-valuetext', fmt(currentTime) + ' of ' + fmt(duration));
         }
         var expandedSeek = $('itFullSeek');
         if (expandedSeek) {
-            expandedSeek.value = String(percentage);
+            expandedSeek.disabled = duration <= 0;
+            if (draggedRange !== expandedSeek) expandedSeek.value = String(percentage);
+            expandedSeek.style.setProperty('--p', percentage + '%');
             expandedSeek.setAttribute('aria-valuetext', fmt(currentTime) + ' of ' + fmt(duration));
             setText('itFullTime', fmt(currentTime));
-            setText('itRemaining', '−' + fmt(Math.max(0, duration - currentTime)));
+            setText('itRemaining', duration ? '−' + fmt(Math.max(0, duration - currentTime)) : '—');
         }
         setText('itTime', fmt(currentTime));
-        setText('itDur', fmt(duration));
+        setText('acRouteClock', fmt(currentTime) + ' / ' + fmt(duration));
+        // The line and its passenger advance together, using the same clock as the dock.
+        if (route && route.host === $('itStops')) {
+            var traveled = (route.departure + percentage / 100) / route.legs;
+            // Interpolate ordinary time updates, but never animate across a seek.
+            var jump = Math.abs(currentTime - route.seconds) > 0.65;
+            route.fill.classList.toggle('ac-glide', flow === 'playing' && !seeking && !jump);
+            route.seconds = currentTime;
+            route.fill.style.width = (100 * Math.min(1, traveled)) + '%';
+        }
+        setText('itDur', duration ? fmt(duration) : '—');
+        if ($('itPlayerPanel')?.inert === false && !$('itPanelQueue')?.hidden) updateQueueTime();
         window.dispatchEvent(new CustomEvent('player:progress', { detail: playbackPosition() }));
+        if (seeking && draggedRange) {
+            window.dispatchEvent(new CustomEvent('player:scrub', { detail: percentage / 100 }));
+        }
     }
 
     function seekToValue(value) {
@@ -790,6 +845,7 @@
         if (!Number.isFinite(percentage)) return;
         seekPreviewTime = audio.duration * Math.max(0, Math.min(100, percentage)) / 100;
         seeking = true;
+        lastCurrentTime = null;
         try { audio.currentTime = seekPreviewTime; } catch (error) { seeking = false; seekPreviewTime = null; return; }
         updateProgress();
     }
@@ -800,12 +856,50 @@
         updateProgress();
     }
 
+    function renderNextStop() {
+        if (!$('auNextStop')) return;
+        var t = state.queue[state.index];
+        var nextStop = peekNext();
+        setText('auNextStop', !t ? '' : loopEnd !== null ? 'Looping selection'
+            : nextStop < 0 ? 'End of ride' : (state.repeat === '2' ? 'Replay · ' : '') + state.queue[nextStop].title);
+    }
+
+    function routeStatus() {
+        if (!state.queue.length) return '';
+        if (failed || flow === 'error') return 'UNAVAILABLE';
+        if (flow === 'waiting') return 'BUFFERING…';
+        if (flow === 'loading') return 'LOADING…';
+        if (flow === 'seeking') return 'SEEKING…';
+        return flow === 'playing' ? 'NOW PLAYING' : 'PAUSED';
+    }
+
     function render() {
         var t = state.queue[state.index];
-        var status = failed ? 'UNAVAILABLE' : (playing ? 'NOW PLAYING' : 'PAUSED');
-        setText('itTicker', status + ' ► ' + (t ? t.title : ''));
+        var status = $('acRouteStatus') ? routeStatus() : failed ? 'UNAVAILABLE' : (playing ? 'NOW PLAYING' : 'PAUSED');
+        var empty = $('acRouteEmpty');
+        if (empty) {
+            empty.hidden = !!t;
+            $('iskoExpress')?.classList.toggle('is-empty', !t);
+            var restore = $('acRouteUndo');
+            if (restore) {
+                restore.hidden = !undoQueue;
+                restore.onclick = function () {
+                    undo();
+                    document.querySelector('#iskoExpress [data-action="toggle"]')?.focus();
+                };
+            }
+        }
+        setText('acRouteStatus', status);
+        renderNextStop();
+        setText('itTicker', ($('acRouteStatus') ? '' : status + ' ► ') + (t ? t.title : ''));
+        setText('acRouteNumber', t ? 'Stop ' + (state.index + 1) + ' of ' + state.queue.length : '');
         setText('itDockTitle', t ? t.title : '');
         setText('itDockArtist', t ? t.artist : '');
+        var dockText = document.querySelector('.it-dock-text[data-expand-player]');
+        if (dockText) {
+            dockText.title = t ? t.title + ' — ' + t.artist : '';
+            dockText.setAttribute('aria-label', t ? 'Expand Now Playing: ' + dockText.title : 'Expand Now Playing');
+        }
 
         var duration = t && audio._id === t.id && hasDuration() ? audio.duration : t && t.duration;
         setText('itTickerSub', t ? [t.artist, t.college, duration > 0 ? fmt(duration) : ''].filter(Boolean).join(' · ') : '');
@@ -832,6 +926,7 @@
         document.body.classList.toggle('it-is-playing', playing);
         document.body.classList.toggle('it-has-player', state.queue.length > 0);
         renderStops();
+        paintBuffer();
         renderQueue();
         updateNowPlaying();
         updateProgress();
@@ -843,7 +938,7 @@
             button.setAttribute('aria-label', 'Repeat ' + mode);
             button.setAttribute('aria-pressed', String(active));
             button.title = 'Repeat ' + mode;
-            button.textContent = state.repeat === '2' ? '↻¹' : '↻';
+            if (button.getAttribute('data-ac-repeat') == null) button.textContent = state.repeat === '2' ? '↻¹' : '↻';
         });
         var volumeControl = document.getElementById('itVolume');
         if (volumeControl) volumeControl.value = String(userVolume);
@@ -858,7 +953,9 @@
         window.dispatchEvent(new CustomEvent('player:changed', { detail: { track: t || null, index: state.index, playing: playing } }));
     }
 
+    var route;
     function renderStops() {
+        route = null;
         var host = document.getElementById('itStops');
         if (!host) return;
         var n = Math.min(5, state.queue.length);
@@ -871,15 +968,19 @@
         var currentStop;
         host.textContent = '';
         var inner = make('div', 'it-stops-inner');
-        inner.style.setProperty('--n', n);
-
+        // Reserve a final destination so the last track, even a solo track, has a full leg.
+        var terminal = firstQueueIndex + n === state.queue.length;
+        var columns = n + (terminal ? 1 : 0);
+        inner.style.setProperty('--n', columns);
         var line = make('div', 'it-stops-line');
         var fill = make('div', 'it-stops-fill');
-        fill.style.width = (n > 1 ? ((state.index - firstQueueIndex) / (n - 1)) * 100 : 0) + '%';
+        var jeep = make('span', 'it-jeep');
+        jeep.setAttribute('aria-hidden', 'true');
+        fill.appendChild(jeep);
         line.appendChild(fill);
-        if (n > 1) inner.appendChild(line);
-
-        var row = make('div', 'it-stops-row' + (n === 1 ? ' single' : ''));
+        inner.appendChild(line);
+        route = { host: host, fill: fill, departure: state.index - firstQueueIndex, legs: columns - 1, seconds: 0 };
+        var row = make('div', 'it-stops-row');
         for (var offset = 0; offset < n; offset++) {
             (function (queueIndex) {
                 var track = state.queue[queueIndex];
@@ -892,19 +993,7 @@
                 if (isCurrent) currentStop = b;
                 if (focusedIndex === String(queueIndex)) focusedStop = b;
 
-                var top = make('span', 'it-stop-top');
-                if (isCurrent) {
-                    var jeep = make('span', 'it-jeep');
-                    jeep.innerHTML = '<svg width="44" height="30" viewBox="0 0 40 26" aria-hidden="true">' +
-                        '<rect x="1" y="3" width="38" height="16" rx="5" class="it-jeep-body"></rect>' +
-                        '<rect x="5" y="6" width="8" height="6" rx="1" class="it-jeep-win"></rect>' +
-                        '<rect x="15" y="6" width="8" height="6" rx="1" class="it-jeep-win"></rect>' +
-                        '<rect x="25" y="6" width="9" height="6" rx="1" class="it-jeep-win"></rect>' +
-                        '<circle cx="11" cy="21" r="4" fill="#222"></circle>' +
-                        '<circle cx="30" cy="21" r="4" fill="#222"></circle></svg>';
-                    top.appendChild(jeep);
-                }
-                b.appendChild(top);
+                b.setAttribute('title', track.title);
                 b.appendChild(make('span', 'it-stop-dot'));
 
                 var name = make('span', 'it-stop-name');
@@ -922,12 +1011,34 @@
                 row.appendChild(b);
             })(firstQueueIndex + offset);
         }
+        if (terminal) {
+            var end = make('span', 'it-stop ac-terminal');
+            end.appendChild(make('span', 'it-stop-dot'));
+            var label = make('span', 'it-stop-name');
+            label.textContent = state.repeat === '1' ? 'Return' : state.repeat === '2' ? 'Replay' : 'Destination';
+            end.appendChild(label);
+            var flag = make('span', 'it-stop-k');
+            flag.textContent = state.repeat === '0' ? 'End' : 'Loop';
+            end.appendChild(flag);
+            row.appendChild(end);
+        }
         inner.appendChild(row);
         host.appendChild(inner);
         if (focusedIndex !== null) (focusedStop || currentStop).focus({ preventScroll: true });
     }
 
     var undoQueue = null;
+    var queueSelection = new Set();
+    var expandedRow = null;
+
+    function resetQueueTools() {
+        undoQueue = null;
+        queueSelection.clear();
+        expandedRow = null;
+        if ($('itQueueFilter')) $('itQueueFilter').value = '';
+        if ($('itQueueManage')) $('itQueueManage').open = false;
+    }
+
     function rememberQueue() {
         undoQueue = { queue: state.queue.slice(), index: state.index, seconds: checkpoint(),
             name: sourceName, normal: normalOrder.slice(), shuffle: state.shuffle };
@@ -997,6 +1108,7 @@
             sourceName = '';
             playing = false;
             failed = false;
+            setFlow('paused');
             resetPlaybackTracking();
         } else if (current && removed.has(current.id)) {
             goTo(Math.min(nextIndex, state.queue.length - 1), resume && nextIndex < state.queue.length);
@@ -1074,15 +1186,22 @@
         host.appendChild(section);
     }
 
+    // Keep selection independent of the filter and of deferred rendering for long queues.
     function renderQueue() {
         var host = document.getElementById('itQueue');
         if (!host) return;
 
+        if (queueSelection.size || expandedRow !== null) {
+            var ids = new Set(state.queue.map(track => track.id));
+            queueSelection.forEach(id => { if (!ids.has(id)) queueSelection.delete(id); });
+            if (!ids.has(expandedRow)) expandedRow = null;
+        }
+
         // Avoid creating thousands of buttons on every transport action in a closed panel.
-        if (state.queue.length > 100 && $('itPanelQueue')?.hidden) { host.textContent = ''; return; }
+        if (state.queue.length > 100 && ($('itPanelQueue')?.hidden || $('itPlayerPanel')?.inert)) { host.textContent = ''; return; }
         var focused = document.activeElement;
         var focusedId = host.contains(focused) && (focused.getAttribute('data-queue-track') || focused.getAttribute('data-row-id'));
-        var selected = new Set(Array.from(host.querySelectorAll('input:checked'), el => Number(el.value)));
+        var focusedAction = focusedId && focused.dataset.queueControl;
         host.textContent = '';
         if (state.queue.length) {
             var list = make('ol');
@@ -1095,10 +1214,13 @@
                 button.type = 'button';
                 button.setAttribute('aria-label', 'Play ' + track.title + ' by ' + track.artist);
                 button.setAttribute('data-queue-track', track.id);
+                if (i === state.index) button.setAttribute('aria-current', 'true');
 
                 var art = make('div', 'it-queue-art it-art it-art-sm');
+                art.dataset.sleeve = String(track.id % 5);
                 if (track.hasCover) {
                     var img = make('img');
+                    img.addEventListener('error', () => img.remove(), { once: true });
                     img.src = coverUrl + track.id;
                     img.alt = '';
                     img.loading = 'lazy';
@@ -1117,36 +1239,64 @@
                 button.appendChild(info);
                 button.addEventListener('click', function () { goTo(i, true); });
                 li.dataset.queueId = String(track.id);
+                li.dataset.search = (track.title + ' ' + track.artist).toLowerCase();
                 li.draggable = true;
                 li.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', String(track.id)));
                 li.addEventListener('dragover', e => e.preventDefault());
                 li.addEventListener('drop', e => { e.preventDefault(); moveTrack(Number(e.dataTransfer.getData('text/plain')), i); });
                 li.appendChild(button);
-                var tools = make('div', 'it-queue-row-tools');
+                var label = make('small', 'ac-queue-position');
+                label.textContent = (i === state.index ? 'Current' : i < state.index ? 'Played' : 'Up next') +
+                    (track.duration ? ' · ' + fmt(track.duration) : '');
+                info.appendChild(label);
+
+                var checkTarget = make('label', 'ac-queue-check');
                 var check = make('input');
                 check.type = 'checkbox';
                 check.value = String(track.id);
-                check.checked = selected.has(track.id);
+                check.checked = queueSelection.has(track.id);
+                check.setAttribute('data-row-id', track.id);
+                check.dataset.queueControl = 'check';
                 check.setAttribute('aria-label', 'Select ' + track.title);
-                tools.appendChild(check);
-                var label = make('small');
-                label.textContent = (i === state.index ? 'Current' : i < state.index ? 'Played' : 'Up next') +
-                    (track.duration ? ' · ' + fmt(track.duration) : '');
-                tools.appendChild(label);
-                function control(text, name, action, disabled) {
+                check.addEventListener('change', function () {
+                    if (check.checked) queueSelection.add(track.id);
+                    else queueSelection.delete(track.id);
+                    filterQueue();
+                });
+                checkTarget.appendChild(check);
+                li.appendChild(checkTarget);
+
+                var tools = make('div', 'it-queue-row-tools');
+                tools.id = 'itQueueTools' + track.id;
+                tools.hidden = expandedRow !== track.id;
+                function control(parent, key, text, name, action, disabled) {
                     var b = make('button');
                     b.type = 'button';
                     b.textContent = text;
                     b.disabled = !!disabled;
+                    b.dataset.queueControl = key;
                     b.setAttribute('data-row-id', track.id);
                     b.setAttribute('aria-label', name + ' ' + track.title);
                     b.addEventListener('click', action);
-                    tools.appendChild(b);
+                    parent.appendChild(b);
+                    return b;
                 }
-                control('↑', 'Move up', () => moveTrack(track.id, i - 1), i === 0);
-                control('↓', 'Move down', () => moveTrack(track.id, i + 1), i === state.queue.length - 1);
-                control('…', 'Options for', () => window.itTrackOptions?.(track));
-                control('×', 'Remove', () => removeTracks([track.id]));
+                var toggle = control(li, 'tools', '•••', 'Actions for', function () {
+                    var previous = $('itQueueTools' + expandedRow);
+                    if (previous && previous !== tools) {
+                        previous.hidden = true;
+                        previous.previousElementSibling.setAttribute('aria-expanded', 'false');
+                    }
+                    tools.hidden = !tools.hidden;
+                    expandedRow = tools.hidden ? null : track.id;
+                    toggle.setAttribute('aria-expanded', String(!tools.hidden));
+                });
+                toggle.setAttribute('aria-controls', tools.id);
+                toggle.setAttribute('aria-expanded', String(!tools.hidden));
+                control(tools, 'up', '↑', 'Move up', () => moveTrack(track.id, i - 1), i === 0);
+                control(tools, 'down', '↓', 'Move down', () => moveTrack(track.id, i + 1), i === state.queue.length - 1);
+                if ($('itTrackActions')) control(tools, 'options', 'Options', 'Options for', () => window.itTrackOptions?.(track));
+                control(tools, 'remove', 'Remove', 'Remove', () => removeTracks([track.id]));
                 li.appendChild(tools);
                 list.appendChild(li);
             });
@@ -1154,32 +1304,105 @@
         }
         renderAvailableTracks(host);
         filterQueue();
-        var duration = state.queue.slice(state.index).reduce((total, t) => total + (t.duration || 0), 0);
-        setText('itQueuedTime', state.queue.length + (state.queue.length === 1 ? ' song' : ' songs') +
-            ' · ' + fmt(Math.max(0, duration - Math.floor(checkpoint()))) + ' remaining');
+        const pending = state.queue.slice(state.index);
+        queueKnown = pending.every(t => t.duration > 0);
+        queueSeconds = pending.reduce((sum, t) => sum + (Number(t.duration) || 0), 0);
+        updateQueueTime();
         if (focusedId) {
-            var replacement = host.querySelector('[data-queue-track="' + focusedId + '"]') || $('itTabQueue');
-            if (replacement) replacement.focus({ preventScroll: true });
+            var selector = '[data-row-id="' + focusedId + '"]';
+            var replacement = focusedAction && host.querySelector(selector + '[data-queue-control="' + focusedAction + '"]');
+            if (replacement?.disabled) replacement = host.querySelector(selector + '[data-queue-control="tools"]');
+            if (!replacement) replacement = host.querySelector('[data-queue-track="' + focusedId + '"]');
+            if (!replacement || replacement.closest('[hidden]')) replacement = $('itQueueFilter') || $('itTabQueue');
+            replacement?.focus({ preventScroll: true });
+            replacement?.scrollIntoView?.({ block: 'nearest' });
         }
     }
 
+    $('sigResetFilter')?.addEventListener('click', function () {
+        var input = $('itQueueFilter');
+        input.value = '';
+        filterQueue();
+        input.focus();
+    });
     function filterQueue() {
         var term = ($('itQueueFilter')?.value || '').toLowerCase().trim();
+        if ($('sigResetFilter')) $('sigResetFilter').hidden = !term;
+        var matches = 0, hidden = 0;
         document.querySelectorAll('#itQueue [data-queue-id]').forEach(row => {
-            row.hidden = !!term && !row.textContent.toLowerCase().includes(term);
+            row.hidden = !!term && !row.dataset.search.includes(term);
+            if (!row.hidden) matches++;
+            else if (queueSelection.has(Number(row.dataset.queueId))) hidden++;
         });
+        var count = queueSelection.size;
+        var status = !state.queue.length ? 'Queue is empty' : term
+            ? (matches ? matches + ' of ' + state.queue.length + ' shown' : 'No matching songs') : '';
+        if (count) status += (status ? ' · ' : '') + count + ' selected' + (hidden ? ' · ' + hidden + ' hidden' : '');
+        if ($('itQueueCount')?.textContent !== status) setText('itQueueCount', status);
+        var actions = $('itQueueSelection');
+        if (actions) {
+            actions.hidden = !count;
+            actions.querySelector('[data-queue-op="next"]').disabled = count === 1 && queueSelection.has(state.queue[state.index]?.id);
+        }
+        var manage = $('itQueueManage');
+        if (manage) {
+            manage.hidden = !state.queue.length || count > 0;
+            if (count > 0) manage.open = false;
+            manage.querySelector('[data-queue-op="played"]').disabled = state.index === 0;
+            manage.querySelector('[data-queue-op="clear"]').textContent = 'Clear entire queue (' + state.queue.length + ')';
+        }
+        var undoButton = document.querySelector('[data-queue-op="undo"]');
+        if (undoButton) undoButton.disabled = !undoQueue;
     }
+
+    function clearSelection() {
+        queueSelection.clear();
+        document.querySelectorAll('#itQueue input:checked').forEach(input => { input.checked = false; });
+        filterQueue();
+        $('itQueueFilter')?.focus();
+    }
+
+    function queueTargets(op) {
+        if (op === 'played') return state.queue.slice(0, state.index);
+        if (op === 'clear' || op === 'save-all') return state.queue;
+        return state.queue.filter(track => queueSelection.has(track.id));
+    }
+
     $('itQueueFilter')?.addEventListener('input', filterQueue);
-    document.addEventListener('click', function (e) {
+    document.addEventListener('click', async function (e) {
         var op = e.target.closest?.('[data-queue-op]')?.dataset.queueOp;
         if (!op) return;
-        var checked = new Set(Array.from(document.querySelectorAll('#itQueue input:checked'), x => Number(x.value)));
-        if (op === 'played') removeTracks(state.queue.slice(0, state.index).map(t => t.id));
-        if (op === 'next') appendTracks(state.queue.filter(t => checked.has(t.id)), true);
-        if (op === 'clear') removeTracks(state.queue.map(t => t.id));
-        if (op === 'undo') undo();
-        if (op === 'remove') removeTracks(Array.from(checked));
-        if (op === 'save') window.itSavePlaylist?.(state.queue.filter(t => !checked.size || checked.has(t.id)));
+        if (op === 'undo') { undo(); $('itQueueFilter')?.focus(); return; }
+        if (op === 'deselect') { clearSelection(); return; }
+        var tracks = queueTargets(op);
+        if (!tracks.length) return;
+        if (op === 'save' || op === 'save-all') { window.itSavePlaylist?.(tracks.slice()); return; }
+        if (op === 'next') {
+            appendTracks(tracks, true);
+            clearSelection();
+            return;
+        }
+        if (!['played', 'clear', 'remove'].includes(op)) return;
+
+        // Snapshot IDs before the dialog. Playback or another queue source can change them.
+        var ids = tracks.map(t => t.id);
+        var total = ids.length + (ids.length === 1 ? ' song' : ' songs');
+        var title = op === 'clear' ? 'Clear the entire queue?' : op === 'played' ? 'Clear played songs?' : 'Remove selected songs?';
+        var message = op === 'clear' ? 'Playback will stop. This removes ' + total + ', including songs outside the filter.'
+            : 'Remove ' + total + ' from the queue? ' + tracks.map(t => t.title + ' — ' + t.artist).join(' • ');
+        var approved = window.itFeedback ? await window.itFeedback.ask(title, message, op === 'clear' ? 'Clear queue' : 'Remove')
+            : window.confirm(title + '\n' + message);
+        if (!approved) return;
+        var current = queueTargets(op);
+        if (ids.length !== current.length || current.some((t, i) => t.id !== ids[i])) {
+            notice('The queue changed. Review the songs and try again.');
+            return;
+        }
+        var manage = $('itQueueManage');
+        if (manage) manage.open = false;
+        removeTracks(ids);
+        $('itQueueFilter')?.focus();
+        window.itAnnounceStatus('Removed ' + total + '. Undo is available.');
     });
 
     function updateNowPlaying() {
@@ -1197,6 +1420,7 @@
             var img = make('img');
             img.src = coverUrl + t.id;
             img.alt = '';
+            img.onerror = () => { img.hidden = true; };
             art.appendChild(img);
         }
 
@@ -1227,9 +1451,11 @@
 
     // ===== Events =====
     players.forEach(function (a) {
-        a.addEventListener('play', function () { if (a !== audio) return; playing = true; failed = false; render(); });
+        a.addEventListener('play', function () { if (a !== audio) return; playing = true; failed = false; setFlow('loading'); render(); });
         a.addEventListener('playing', function () {
             if (a !== audio) return;
+            if (a.paused) return;
+            setFlow('playing');
             yielded = false;
             window.dispatchEvent(new CustomEvent('player:audible'));
             saveState();
@@ -1246,10 +1472,11 @@
             }
             preloadNext();
         });
-        a.addEventListener('pause', function () { if (a !== audio || !a.paused) return; cancelFade(); playing = false; lastCurrentTime = null; saveState(); render(); });
-        a.addEventListener('ended', function () { if (a !== audio) return; advance(); });
+        a.addEventListener('pause', function () { if (a !== audio || !a.paused) return; if (!failed) setFlow('paused'); cancelFade(); playing = false; lastCurrentTime = null; saveState(); render(); });
+        a.addEventListener('ended', function () { if (a !== audio) return; setFlow('ended'); advance(); });
         a.addEventListener('timeupdate', function () { if (a !== audio) return; trackPlaybackTime(); });
-        a.addEventListener('durationchange', function () { if (a !== audio) return; updateProgress(); });
+        a.addEventListener('progress', function () { if (a === audio) paintBuffer(); });
+        a.addEventListener('durationchange', function () { if (a !== audio) return; paintBuffer(); updateProgress(); });
         a.addEventListener('loadedmetadata', function () {
             if (a !== audio) return;
             if (resumeAt && hasDuration() && resumeAt < audio.duration - 0.5) audio.currentTime = resumeAt;
@@ -1257,7 +1484,22 @@
             render();
         });
         a.addEventListener('waiting', function () {
-            if (a === audio && !failed && !a.paused) notice('Buffering…', false, true);
+            if (a !== audio || failed || a.paused) return;
+            lastCurrentTime = null;
+            setFlow('waiting');
+            notice('Buffering…', false, true);
+        });
+        a.addEventListener('seeking', function () {
+            if (a !== audio || failed) return;
+            lastCurrentTime = null;
+            setFlow('seeking');
+        });
+        a.addEventListener('seeked', function () {
+            if (a !== audio || failed || a.seeking) return;
+            lastCurrentTime = a.currentTime;
+            if (a.paused) setFlow('paused');
+            else if (a.readyState >= 3) setFlow('playing');
+            updateProgress();
         });
         a.addEventListener('error', function () { if (a === audio) handleFailure(); });
     });
@@ -1301,6 +1543,13 @@
         }
     });
 
+    function updateQueueTime() {
+        const count = state.queue.length;
+        const label = count + (count === 1 ? ' song' : ' songs');
+        const time = queueKnown ? ' · ' + fmt(Math.max(0, queueSeconds - Math.floor(checkpoint()))) + ' remaining' : '';
+        setText('itQueuedTime', count ? label + time : '');
+    }
+
     function showPlayerPanel(tab, focusTab) {
         var panel = document.getElementById('itPlayerPanel');
         var selected = tab === 'queue' ? 'queue' : 'now';
@@ -1325,6 +1574,7 @@
             body.hidden = !active;
         });
         if (selected === 'queue' && state.queue.length > 100) renderQueue();
+        else if (selected === 'queue') updateQueueTime();
     }
 
     function closePlayerPanel() {
@@ -1332,7 +1582,8 @@
         if (!panel || panel.inert) return;
         var returnFocus = panel.contains(document.activeElement);
         var opener = panelOpener || document.querySelector('[data-action="show-panel"][data-panel-tab="queue"]');
-        if (returnFocus && opener) opener.focus({ preventScroll: true });
+        if (opener?.offsetWidth === 0) opener = document.querySelector('.hf-open') || opener;
+        if (returnFocus) (state.queue.length ? opener : $('mainContent'))?.focus({ preventScroll: true });
         document.body.classList.remove('it-panel-open');
         panel.setAttribute('aria-hidden', 'true');
         panel.inert = true;
@@ -1340,13 +1591,28 @@
             button.setAttribute('aria-expanded', 'false');
         });
         panelOpener = null;
+        if ($('hfReturn')) $('hfReturn').hidden = true;
     }
+
+    // This drawer is non-modal. If keyboard navigation leaves a full-width
+    // panel, reveal the destination instead of trapping focus behind the panel.
+    document.addEventListener('focusin', function (e) {
+        var panel = $('itPlayerPanel');
+        if (!panel || panel.inert || panel.contains(e.target) || e.target.closest('dialog[open]')) return;
+        if (panel.offsetWidth >= window.innerWidth - 1) closePlayerPanel();
+    });
 
     document.addEventListener('keydown', function (e) {
         var panel = $('itPlayerPanel');
         if (panel && !panel.inert && panel.contains(e.target) && !e.defaultPrevented) {
             if (e.key === 'Escape') {
                 e.preventDefault();
+                var rowTools = $('itQueueTools' + expandedRow);
+                if (rowTools && rowTools.parentElement.contains(e.target)) {
+                    rowTools.previousElementSibling.click();
+                    rowTools.previousElementSibling.focus();
+                    return;
+                }
                 closePlayerPanel();
                 return;
             }
@@ -1365,12 +1631,12 @@
                 return;
             }
         }
-        if (pref('keyson') !== '1') return;
+        if (e.target.closest?.('dialog[open], audio, video, .st-frame') || pref('keyson') !== '1') return;
         if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
 
         var t = e.target;
         var tag = t && t.tagName ? t.tagName : '';
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+        if (tag === 'AUDIO' || tag === 'VIDEO' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
         var onControl = tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY';
         var started = !!audio.getAttribute('src');
 
@@ -1395,7 +1661,9 @@
 
     function prefsChanged() {
         prefCache = null;
-        if (privateSession !== (pref('priv') === '1')) undoQueue = null;
+        if (privateSession !== (pref('priv') === '1')) {
+            resetQueueTools();
+        }
         if (privateSession && pref('priv') !== '1') {
             // A private queue must never become the next public snapshot.
             removeTracks(state.queue.map(t => t.id), false);
@@ -1421,14 +1689,35 @@
         if (e.key === storageKey && !playing) yielded = true;
     });
 
-    var seek = document.getElementById('itSeek');
-    if (seek) {
-        seek.addEventListener('input', function () { seekToValue(seek.value); });
-        seek.addEventListener('change', finishSeeking);
-        seek.addEventListener('blur', finishSeeking);
-        seek.addEventListener('pointerup', finishSeeking);
-        seek.addEventListener('pointercancel', finishSeeking);
+    // Keep pointer previews local. Keyboard and assistive input commit immediately.
+    function bindRange(range) {
+        if (!range) return;
+        range.addEventListener('pointerdown', e => {
+            if (e.button > 0 || !hasDuration()) return;
+            draggedRange = range;
+            range.setPointerCapture?.(e.pointerId);
+        });
+        range.addEventListener('input', () => {
+            if (draggedRange !== range) {
+                seekToValue(range.value);
+                finishSeeking();
+                return;
+            }
+            if (!hasDuration()) return;
+            seeking = true;
+            seekPreviewTime = audio.duration * Number(range.value) / 100;
+            updateProgress();
+        });
+        function complete(event) {
+            if (draggedRange !== range) return;
+            draggedRange = null;
+            if (seeking && event.type !== 'pointercancel') seekToValue(range.value);
+            finishSeeking();
+        }
+        ['change', 'pointerup', 'pointercancel', 'lostpointercapture', 'blur'].forEach(name => range.addEventListener(name, complete));
     }
+    bindRange($('itSeek'));
+    bindRange($('itFullSeek'));
 
     var volume = document.getElementById('itVolume');
     if (volume) {
@@ -1480,7 +1769,6 @@
     }
 
     // Expanded controls use the same active audio element through crossfades.
-    $('itFullSeek')?.addEventListener('input', function () { seekToValue(this.value); finishSeeking(); });
     $('itFullVolume')?.addEventListener('input', function () { setVolume(Number(this.value)); });
     $('itSpeed')?.addEventListener('change', function () {
         speed = Number(this.value);
@@ -1501,6 +1789,7 @@
             audio.currentTime = loopStart;
             this.textContent = 'Clear loop';
         } else notice('Move past the start of the loop first.');
+        renderNextStop();
     });
     $('itSleep')?.addEventListener('change', function () {
         clearInterval(sleepTimer);
@@ -1510,6 +1799,7 @@
             loopStart = loopEnd = null;
             setText('itLoop', 'Set loop start');
         }
+        renderNextStop();
         if (Number(this.value) <= 0) return;
         sleepEnd = Date.now() + Number(this.value) * 60000;
         sleepTimer = setInterval(() => {
@@ -1568,6 +1858,7 @@
             if (index < 0 || isPrivate()) throw Error('Song no longer available.');
             state.shuffle = false;
             normalOrder = [];
+            resetQueueTools();
             state.queue = tracks;
             sourceName = name;
             goTo(index, autoplay, position);
@@ -1606,6 +1897,7 @@
         getState: function () { return JSON.parse(JSON.stringify(state)); },
         isPlaying: function () { return playing; },
         getCurrentTrack: function () { return state.queue[state.index] || null; },
+        getPlaybackFlow: () => flow,
         getPlaybackPosition: playbackPosition
     };
 

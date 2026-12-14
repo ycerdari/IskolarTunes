@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IskolarTunes.Controllers;
 
+[MusicNavigation]
 [Authorize]
 [Route("collaborations")]
 [AutoValidateAntiforgeryToken]

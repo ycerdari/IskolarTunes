@@ -12,6 +12,22 @@
     const backing = panel.querySelector('[data-backing]');
     const chords = panel.querySelector('[data-chords]');
     const count = panel.querySelector('.it-count-in');
+    const resume = document.getElementById('hfCurrentLine');
+    function manualScroll() {
+        if (plain.checked || !follow.checked || sheet[0]?.milliseconds == null) return;
+        follow.checked = false;
+        resume.hidden = false;
+    }
+    list.addEventListener('wheel', manualScroll, { passive: true });
+    list.addEventListener('touchmove', manualScroll, { passive: true });
+    list.addEventListener('keydown', e => {
+        if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(e.key)) manualScroll();
+    });
+    resume.addEventListener('click', () => {
+        follow.checked = true;
+        render();
+        follow.focus({ preventScroll: true });
+    });
     let instrumental;
     let sheet = [], current, active = -1, request = 0;
 
@@ -33,6 +49,7 @@
         active = -1;
         count.textContent = '';
         const timed = sheet[0]?.milliseconds != null;
+        resume.hidden = !timed || plain.checked || follow.checked;
         panel.querySelector('.it-tool-row').hidden = !timed;
         list.replaceChildren();
         if (!sheet.length) list.textContent = 'No lyrics published for this song.';

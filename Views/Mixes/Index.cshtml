@@ -2,10 +2,15 @@
 @{
     ViewData["Title"] = "Smart mixes";
 }
+<div class="au-universe au-club" data-edition="11">
+    <partial name="_UniverseTrail" model='@("Personal rules")' />
 <section class="it-player-page">
-    <p class="it-flight-label">Made for you</p>
+    <header class="ac-feature au-mixer">
+        <partial name="_UniverseArt" model="11" />
+    <p class="it-flight-label">AFTER CLASS  /  11</p>
     <h1>Smart mixes</h1>
     <p>Save the rules to refresh your mix each time you open it. Save a playlist copy to keep this exact selection.</p>
+    </header>
     @if (Model.Neutral)
     {
         <p role="status">Private session · Suggestions ignore likes, follows and play history. The unplayed filter is paused.</p>
@@ -14,13 +19,22 @@
         <a asp-action="Index" asp-route-id="0" data-nav>New mix</a>
         @foreach (var saved in Model.Saved)
         {
-            <a asp-action="Index" asp-route-id="@saved.Id" data-nav>@saved.Name</a>
+            <a asp-action="Index" asp-route-id="@saved.Id" aria-current="@(saved.Id == Model.Rule.Id ? "page" : null)" data-nav>@saved.Name</a>
         }
     </nav>
+    @if (Model.Rule.Id > 0)
+    {
+        <div class="it-card" role="alert" id="mixConflict" tabindex="-1" hidden>
+            <p>This mix changed elsewhere. Your edits are still here. Reopening the saved mix discards those edits.</p>
+            <a class="it-pill" data-nav asp-action="Index" asp-route-id="@Model.Rule.Id">Discard edits and reopen</a>
+        </div>
+    }
     <form asp-action="Preview" method="post" class="it-card" data-nav>
         <div asp-validation-summary="All" role="alert"></div>
         <input type="hidden" asp-for="Rule.Id" />
         <input type="hidden" asp-for="Rule.Revision" />
+        <h2>Mix rules</h2>
+        <p class="au-summary" data-mix-summary aria-live="polite" aria-atomic="true" hidden></p>
         <div class="it-mix-rules">
             <label>Name <input class="form-control" asp-for="Rule.Name" placeholder="My commute" /></label>
             <label>Genre <input class="form-control" asp-for="Rule.Genre" placeholder="Any genre" /></label>
@@ -34,13 +48,13 @@
         </div>
         <label><input asp-for="Rule.Unplayed" /> Unplayed songs only</label>
         <div class="it-tool-row">
-            <button>Preview</button>
-            <button asp-action="Save">Save rules</button>
+            <button type="submit">Preview mix</button>
+            <button data-save-mix asp-action="Save">Save rules</button>
         </div>
     </form>
     @if (Model.Rule.Id > 0)
     {
-        <form asp-action="Delete" asp-route-id="@Model.Rule.Id" method="post" class="it-tool-row" data-nav>
+        <form asp-action="Delete" data-sig-confirm="Delete these saved mix rules?" asp-route-id="@Model.Rule.Id" method="post" class="it-tool-row" data-nav>
             <input type="hidden" name="revision" value="@Model.Rule.Revision" />
             <button>Delete saved rules</button>
         </form>
@@ -69,3 +83,4 @@
         }
     </section>
 </section>
+</div>

@@ -1,0 +1,25 @@
+@model IskolarTunes.ViewModels.LibraryViewModel
+<section id="likedSongs" class="vault-liked" data-track-list="Liked songs"
+         data-paged="@(Model.LikedCount > 6 ? "true" : "false")" data-list-url="@Url.Action("Index", "Collections", new { kind = "liked" })" aria-labelledby="likedSongsTitle">
+    <div class="vault-heading">
+        <h2 id="likedSongsTitle">Latest likes</h2>
+        <span>Most recent first</span>
+    </div>
+    <div class="vault-songs">
+        @foreach (var track in Model.LikedTracks.Take(6))
+        {
+            <button type="button" class="vault-song" data-play="@track.Id"
+                    data-context-ids="@string.Join(",", track.QueueTrackIds)"
+                    data-title="@track.Title" data-artist="@track.ArtistName" data-college="@track.College" data-duration="@track.DurationSeconds" data-liked="1" data-has-cover="@track.HasCover.ToString().ToLowerInvariant()">
+                <span class="vault-thumb" aria-hidden="true">
+                    @if (track.HasCover)
+                    {
+                        <img src="@Url.Action("Cover", "Media", new { id = track.Id })" alt="" loading="lazy" />
+                    }
+                </span>
+                <span><strong>@track.Title</strong><small>@track.ArtistName</small></span>
+                <span class="visually-hidden">Play @track.Title</span>
+            </button>
+        }
+    </div>
+</section>

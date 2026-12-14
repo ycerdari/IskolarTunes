@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 48" fill="none">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#fff5cb"/><stop offset=".32" stop-color="#bd8b50"/>
+      <stop offset=".56" stop-color="#fff8db"/><stop offset="1" stop-color="#bd8041"/>
+    </linearGradient>
+    <linearGradient id="foil" x1=".15" y1="1" x2=".84" y2="0">
+      <stop stop-color="#81506a"/><stop offset=".24" stop-color="#ecccb5"/>
+      <stop offset=".38" stop-color="#fbefcc"/><stop offset=".5" stop-color="#856243"/>
+      <stop offset=".68" stop-color="#fdf4cc"/><stop offset="1" stop-color="#c68157"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-18 40 24)">
+    <ellipse cx="40" cy="24" rx="38" ry="8" stroke="url(#rim)" stroke-width="1.6"/>
+    <circle cx="40" cy="24" r="19.5" fill="url(#foil)" stroke="url(#rim)"/>
+    <path d="m40 24 11-15a19 19 0 0 0-8-4Zm0 0L29 39a19 19 0 0 0 8 4Z" fill="#fffce5" opacity=".78"/>
+    <path d="m40 24 18-4-3-7ZM40 24l-18 4 3 7Z" fill="#663447" opacity=".4"/>
+    <circle cx="40" cy="24" r="17.5" stroke="#501b31" opacity=".48"/>
+    <circle cx="40" cy="24" r="8.5" fill="#551127" stroke="#ffebb3"/>
+    <circle cx="40" cy="24" r="3.4" fill="#1d0c16" stroke="#f7d99f"/>
+    <path d="M2 24c0 12 76 12 76 0" stroke="#3b0f22" stroke-width="2"/>
+    <path d="M2 23c0 12 76 12 76 0" stroke="#ffecb6" stroke-width="1.8"/>
+  </g>
+  <path d="M61 1q.6 7 7 8-6.4 1-7 8-.6-7-7-8 6.4-1 7-8Z" fill="#fffce8"/>
+</svg>

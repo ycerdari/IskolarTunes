@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IskolarTunes.Controllers;
 
-[Authorize]
+[Authorize, MusicNavigation]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("dedication-capsule")]
 public sealed class DedicationCapsuleController(ApplicationDbContext db, UserSettingsService settings) : Controller
