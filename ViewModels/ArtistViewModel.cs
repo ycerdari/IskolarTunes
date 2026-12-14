@@ -12,7 +12,8 @@ public class ArtistTrackViewModel
     public int LikeCount { get; set; }
 }
 
-public sealed record ArtistReleaseViewModel(int Id, string Title, int Year, int? CoverTrackId);
+public sealed record ArtistReleaseViewModel(int Id, string Title, int Year, int? CoverTrackId,
+    IskolarTunes.Models.ReleaseType ReleaseType = default);
 
 public class ArtistViewModel
 {

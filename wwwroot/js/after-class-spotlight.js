@@ -134,8 +134,8 @@
                 title.classList.toggle('ac-long', data.title.length > 22);
                 artist.textContent = data.artist;
                 if (artistId) {
-                    const link = new URL(artist.dataset.artistBase, document.baseURI);
-                    link.searchParams.set('id', artistId);
+                    const path = artist.dataset.artistBase.replace('__artist__', encodeURIComponent(artistId));
+                    const link = new URL(path, document.baseURI);
                     artist.href = link.href;
                 } else {
                     artist.removeAttribute('href');

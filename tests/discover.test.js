@@ -35,7 +35,7 @@ function discover() {
         '.it-shelf .it-art img': []
     })[selector];
     node('[data-play]').dataset.play = '1';
-    node('[data-artist-base]').dataset.artistBase = '/Artists/Details';
+    node('[data-artist-base]').dataset.artistBase = '/artists/__artist__';
     node('.ac-pressing').style = {
         setProperty: (k, v) => style.set(k, v), removeProperty: k => style.delete(k)
     };
@@ -78,7 +78,7 @@ test('Discover reuses the initial cover and pauses without replacing the record'
     const d = discover();
     assert.equal(d.jacket.image, d.original);
     assert.match(d.style.get('--ac-label-art'), /cover\/1"/);
-    assert.match(d.node('[data-artist-base]').href, /id=initial$/);
+    assert.equal(new URL(d.node('[data-artist-base]').href).pathname, '/artists/initial');
     d.play(song(1));
     assert.ok(d.classes.has('ac-playing'));
     assert.equal(d.node('[data-cut-action]').textContent, 'Pause');
@@ -104,7 +104,7 @@ test('Discover changes the play target, artist, sleeve and disc together on skip
     assert.equal(d.node('[data-play]').dataset.play, '3');
     assert.equal(d.node('.it-song-more')['aria-label'], 'Options for <Live>');
     assert.equal(d.node('[data-spot-time]').textContent, '1:27');
-    assert.equal(new URL(d.node('[data-artist-base]').href).searchParams.get('id'), 'a & b');
+    assert.equal(new URL(d.node('[data-artist-base]').href).pathname, '/artists/a%20%26%20b');
     d.play({ ...song(3), duration: 99 });
     assert.equal(d.jacket.image, img);
     assert.equal(d.animations.length, 4);

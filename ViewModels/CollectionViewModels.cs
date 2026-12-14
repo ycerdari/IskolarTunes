@@ -27,6 +27,9 @@ public sealed class CollectionViewModel
     public string Label { get; init; } = "COLLECTION";
     public string Title { get; init; } = string.Empty;
     public string Creator { get; init; } = string.Empty;
+    public int? ReleaseYear { get; init; }
+    public int? ReleaseCoverId { get; init; }
+    public string? ReleaseArtistId { get; init; }
     public string Summary { get; init; } = string.Empty;
     public string College { get; init; } = string.Empty;
     public string Genre { get; init; } = string.Empty;

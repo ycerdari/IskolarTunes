@@ -103,7 +103,8 @@ public class ArtistsController : Controller
                 .Take(60).Select(release => new ArtistReleaseViewModel(
                     release.Id, release.Title, release.Year,
                     songs.Where(track => track.ReleaseId == release.Id && track.CoverImagePath != null)
-                        .OrderBy(track => track.Id).Select(track => (int?)track.Id).FirstOrDefault()))
+                        .OrderBy(track => track.Id).Select(track => (int?)track.Id).FirstOrDefault(),
+                    release.ReleaseType))
                 .ToListAsync()
         };
 

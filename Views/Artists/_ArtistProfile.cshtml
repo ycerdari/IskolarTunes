@@ -11,19 +11,19 @@
     string Grad(int id) => "it-g" + (id % 5);
 }
 <link rel="stylesheet" href="~/css/after-class-listener.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/after-class-release.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/after-class-artist.css" asp-append-version="true" />
 
-<div class="ac-artist">
+<div class="ac-artist" data-artist-edition>
     <header class="it-artist-hero press-hero" aria-labelledby="artistName">
+        <div class="press-lights" aria-hidden="true"></div>
         <div class="press-record" aria-hidden="true">
             <div class="press-sleeve">
+                <span class="press-monogram">@initial</span>
                 @if (Model.HasProfilePhoto)
                 {
-                    <img src="@Url.Action("ArtistPhoto", "Media", new { userId = Model.Id })" alt="" width="320" height="320" />
-                }
-                else
-                {
-                    <span class="press-monogram">@initial</span>
+                    <img src="@Url.Action("ArtistPhoto", "Media", new { userId = Model.Id })" alt=""
+                         width="640" height="640" fetchpriority="high" data-portrait />
                 }
             </div>
         </div>
@@ -35,6 +35,7 @@
                 PUP artist@(string.IsNullOrWhiteSpace(Model.College) ? "" : " · " + Model.College)
             </p>
             <h1 id="artistName" class="@(Model.Name.Length > 22 ? "press-long" : null)">@Model.Name</h1>
+            <span class="press-rule" aria-hidden="true"></span>
             <p class="press-audience">
                 <span data-follower-count>@Model.FollowerCount.ToString("N0") @Plural(Model.FollowerCount, "follower", "followers")</span>
                 <span>@Model.MonthlyListeners.ToString("N0") monthly @Plural(Model.MonthlyListeners, "listener", "listeners")</span>
@@ -44,7 +45,7 @@
             @if (Model.Popular.Count > 0)
             {
                 var first = Model.Popular[0];
-                <button class="press-primary" type="button" data-play="@first.Id" data-title="@first.Title"
+                <button class="press-primary" type="button" data-has-menu data-play="@first.Id" data-title="@first.Title"
                         data-artist="@Model.Name" data-genre="@first.Genre" data-college="@first.College"
                         data-duration="@first.DurationSeconds" data-has-cover="@first.HasCover.ToString().ToLowerInvariant()" data-context-ids="@popularIds"
                         aria-label="Play popular tracks">
@@ -74,7 +75,7 @@
                         <span role="status"></span>
                     </form>
                 }
-                <form asp-controller="Library" asp-action="SaveArtist" asp-route-id="@Model.ArtistProfileId" method="post">
+                <form asp-controller="Library" asp-action="SaveArtist" asp-route-id="@Model.ArtistProfileId" method="post" data-nav="true">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="save" value="@(!Model.IsSavedInLibrary ? "true" : "false")" />
                     <button type="submit" class="press-save" title="@saveLabel" aria-label="@saveLabel" aria-pressed="@Model.IsSavedInLibrary.ToString().ToLowerInvariant()">
@@ -85,12 +86,20 @@
         </div>
     </header>
 
+    <nav class="press-index" aria-label="Artist sections">
+        <a href="#artistTracks">Tracks</a>
+        @if (Model.Albums.Count > 0)
+        {
+            <a href="#artistAlbums">Releases</a>
+        }
+        <a href="#artistAbout">@(p?.HasDetails == true ? "Liner notes" : "Artist stats")</a>
+    </nav>
     <div class="press-body">
-        <section id="artistTracks" aria-label="Artist tracks">
+        <section id="artistTracks" tabindex="-1" aria-label="Artist tracks">
             @if (Model.Tracks.Count == 0 && Model.Popular.Count == 0)
             {
                 <h2>Tracks</h2>
-                <p class="press-empty">No public tracks yet.</p>
+                <p class="press-empty">@(Model.IsMe ? "Your public tracks will appear here after you publish them." : "No public tracks yet.")</p>
             }
             else
             {
@@ -172,8 +181,54 @@
         </section>
 
         <div class="press-notes">
+            @if (Model.Albums.Count > 0)
+            {
+                <section class="press-catalog" aria-labelledby="artistAlbums">
+                    <h2 id="artistAlbums" tabindex="-1">Releases</h2>
+                    <ul class="press-albums">
+                        @foreach (var album in Model.Albums.Take(3))
+                        {
+                            <partial name="_ReleaseSleeve" model="album" />
+                        }
+                    </ul>
+                    @if (Model.Albums.Count > 3)
+                    {
+                        <details class="press-extra">
+                            <summary>More releases (@(Model.Albums.Count - 3))</summary>
+                            <ul class="press-albums">
+                                @foreach (var album in Model.Albums.Skip(3))
+                                {
+                                    <partial name="_ReleaseSleeve" model="album" />
+                                }
+                            </ul>
+                            @if (Model.Albums.Count == 60)
+                            {
+                                <p class="it-muted">Showing up to 60 public releases.</p>
+                            }
+                        </details>
+                    }
+                </section>
+            }
             <section class="press-about" aria-labelledby="artistAbout">
-                <h2 id="artistAbout">@(p?.HasDetails == true ? "About" : "Artist stats")</h2>
+                <h2 id="artistAbout" tabindex="-1">@(p?.HasDetails == true ? "Liner notes" : "Artist stats")</h2>
+                @if (!string.IsNullOrWhiteSpace(p?.Bio))
+                {
+                    var bio = p!.Bio!.Trim();
+                    if (bio.Length > 375)
+                    {
+                        var split = bio.LastIndexOf(' ', 320);
+                        if (split < 150) { split = char.IsHighSurrogate(bio[319]) ? 321 : 320; }
+                        <p class="pf-bio">@bio.Substring(0, split)</p>
+                        <details class="press-extra">
+                            <summary>More about @Model.Name</summary>
+                            <p class="pf-bio">@bio.Substring(split).TrimStart()</p>
+                        </details>
+                    }
+                    else
+                    {
+                        <p class="pf-bio">@bio</p>
+                    }
+                }
                 <dl class="press-stats">
                     <div><dt>@Plural(Model.TrackCount, "Track", "Tracks")</dt><dd>@Model.TrackCount.ToString("N0")</dd></div>
                     @if (showPlays)
@@ -184,11 +239,6 @@
                 </dl>
                 @if (p != null && p.HasDetails)
                 {
-                    if (p.Bio != null)
-                    {
-                        <p class="pf-bio">@p.Bio</p>
-                    }
-
                     if (p.Program != null || p.Pronouns != null || p.Location != null || p.Birthdate != null)
                     {
                         <dl class="pf-facts">
@@ -246,30 +296,6 @@
                     }
                 }
             </section>
-
-            @if (Model.Albums.Count > 0)
-            {
-                <section aria-labelledby="artistAlbums">
-                    <h2 id="artistAlbums">Albums</h2>
-                    <ul class="press-albums">
-                        @foreach (var album in Model.Albums)
-                        {
-                            <li>
-                                <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="release" asp-route-id="@album.Id">
-                                    <span class="ac-cover @Grad(album.Id)">
-                                        @if (album.CoverTrackId is int coverId)
-                                        {
-                                            <img src="@Url.Action("Cover", "Media", new { id = coverId })" alt="" loading="lazy" />
-                                        }
-                                    </span>
-                                    <strong>@album.Title</strong>
-                                    <small>@album.Year</small>
-                                </a>
-                            </li>
-                        }
-                    </ul>
-                </section>
-            }
         </div>
     </div>
 </div>

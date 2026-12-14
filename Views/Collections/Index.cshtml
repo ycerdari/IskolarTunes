@@ -10,6 +10,12 @@
 <link rel="stylesheet" href="~/css/collections.css" asp-append-version="true" />
 @Html.AntiForgeryToken()
 
+@if (Model.Kind == "release")
+{
+    <partial name="_ReleaseEdition" model="Model" />
+}
+else
+{
 <div class="it-collection" data-track-list="@Model.Title" data-paged="@(Model.HasMore || Model.Page > 1 ? "true" : "false")">
     <header class="it-collection-hero @coverClass">
         @if (firstTrack?.HasCover == true)
@@ -141,3 +147,11 @@
     <partial name="_MusicPages" model="@((Model.Page, Model.HasMore))" />
     <a class="it-collection-back" data-nav="true" asp-controller="Library" asp-action="Index">Back to Library</a>
 </div>
+}
+
+@section Scripts {
+    @if (Model.Kind == "release")
+    {
+        <script src="~/js/after-class-artist.js" asp-append-version="true"></script>
+    }
+}

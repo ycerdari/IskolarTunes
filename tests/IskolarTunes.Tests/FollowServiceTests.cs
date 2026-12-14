@@ -113,7 +113,7 @@ public sealed class FollowServiceTests
     public async Task ArtistAlbumArtComesOnlyFromVisibleTracksEvenWhenADraftHasTheFirstCover()
     {
         await using var db = await OpenAsync();
-        db.Releases.Add(new Release { Id = 9, OwnerId = "artist", Title = "After class", Year = 2026 });
+        db.Releases.Add(new Release { Id = 9, OwnerId = "artist", Title = "After class", Year = 2026, ReleaseType = ReleaseType.EP });
         db.Tracks.AddRange(
             new Track { Id = 1, ReleaseId = 9, UploaderId = "artist", Title = "Draft", Visibility = TrackVisibility.Draft, CoverImagePath = "draft.jpg" },
             new Track { Id = 2, ReleaseId = 9, UploaderId = "artist", Title = "No art" },
@@ -127,6 +127,7 @@ public sealed class FollowServiceTests
         var result = Assert.IsType<ViewResult>(await controller.Details("artist"));
         var album = Assert.Single(Assert.IsType<ArtistViewModel>(result.Model).Albums);
         Assert.Equal(2026, album.Year);
+        Assert.Equal(ReleaseType.EP, album.ReleaseType);
         Assert.Equal(3, album.CoverTrackId);
 
         (await db.Tracks.SingleAsync(track => track.Id == 3)).CoverImagePath = null;

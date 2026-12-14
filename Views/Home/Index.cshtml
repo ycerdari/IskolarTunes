@@ -27,7 +27,7 @@
                 <div class="it-kicker">Artista ng Bayan</div>
                 <h1 id="heroTitle" class="@(spot.Title.Length > 22 ? "ac-long" : "")">@spot.Title</h1>
                 <p class="it-hero-sub ac-byline">
-                    <a class="it-link-inline" data-nav="true" data-artist-base="@Url.Action("Details", "Artists")"
+                    <a class="it-link-inline" data-nav="true" data-artist-base="@Url.Action("Details", "Artists", new { id = "__artist__" })"
                        asp-controller="Artists" asp-action="Details" asp-route-id="@spot.ArtistId">@spot.ArtistName</a>
                     <span data-spot-college>@spotSub</span>
                     <span data-spot-time>@(spot.DurationSeconds > 0 ? $"{spot.DurationSeconds / 60}:{spot.DurationSeconds % 60:00}" : "")</span>
