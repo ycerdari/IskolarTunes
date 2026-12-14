@@ -17,7 +17,7 @@
     <section class="it-card" aria-labelledby="pulseVoteTitle">
         <h2 id="pulseVoteTitle">What's your listening vibe today?</h2>
         <p class="it-pulse-muted">Optional. Choose one, change it anytime, or withdraw. Your choice is linked to your account to prevent duplicate votes, but never shown to other listeners individually.</p>
-        <form id="pulseVote" method="post" asp-controller="CampusPulse" asp-action="Vote">
+        <form id="pulseVote" method="post" data-nav asp-controller="CampusPulse" asp-action="Vote">
             <fieldset class="it-pulse-choices">
                 <legend class="visually-hidden">Listening vibe</legend>
                 @foreach (var vibe in CampusPulse.Vibes)
@@ -31,7 +31,7 @@
         </form>
         <div class="ac-vote-actions">
             <button type="submit" form="pulseVote" class="it-pill">@(Model.MyVibe == null ? "Cast my vibe" : "Update my vibe")</button>
-            <form method="post" asp-controller="CampusPulse" asp-action="Withdraw">
+            <form method="post" data-nav asp-controller="CampusPulse" asp-action="Withdraw">
                 <button type="submit" class="it-pill it-pill-ghost" title="Clear my saved selection">Clear vote</button>
             </form>
         </div>

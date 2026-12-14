@@ -58,7 +58,7 @@
         {
             <p class="mp-empty">No eligible songs by other artists at this stop yet.</p>
         }
-        <a class="mp-link" data-nav="true" asp-controller="Home" asp-action="Index" asp-route-college="@card.Stop.Stamp.College">Discover @card.Stop.Stamp.College music <span aria-hidden="true">→</span></a>
+        <a class="mp-link" data-nav="true" asp-controller="Home" asp-action="Index" asp-route-college="@card.Stop.Stamp.College" asp-fragment="shelf">Discover @card.Stop.Stamp.College music <span aria-hidden="true">→</span></a>
     </article>
 }
 </div>

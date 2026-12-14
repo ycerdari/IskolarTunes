@@ -6,7 +6,7 @@
 <section class="tc-card tc-form-wrap">
     <h1>Delete capsule?</h1>
     <p>Delete “@Model.Label” and its letter permanently? This will not delete the original song.</p>
-    <form asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post" class="tc-actions">
+    <form asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post" data-nav class="tc-actions">
         <a class="tc-button" asp-action="Index" data-nav="true">Keep capsule</a>
         <button type="submit" class="tc-button ac-remove">Permanently delete</button>
     </form>

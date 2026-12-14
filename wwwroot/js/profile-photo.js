@@ -1,8 +1,11 @@
-(function () {
+(function register(mount) {
+    window.addEventListener('it:init-page', mount);
+    if (document.currentScript?.dataset.partialPage !== 'true') mount();
+})(function mount() {
     'use strict';
-
     var editor = document.querySelector('[data-profile-photo]');
-    if (!editor) return;
+    if (!editor || editor.dataset.photoReady) return;
+    editor.dataset.photoReady = 'true';
 
     var uploadForm = editor.querySelector('[data-photo-upload]');
     var removeForm = editor.querySelector('[data-photo-remove]');
@@ -130,4 +133,4 @@
 
     uploadForm.addEventListener('submit', submit);
     removeForm.addEventListener('submit', submit);
-}());
+});

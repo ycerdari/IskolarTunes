@@ -772,3 +772,26 @@ a.pf-link:hover {
         line-height: 1.4;
     }
 }
+
+/* The shared application header stays above both Settings pages. */
+.st-frame { max-width: 76rem; margin: 0 auto; container: preferences / inline-size; }
+.st-frame .st-header {
+    position: static; display: flex; align-items: center; flex-wrap: wrap; height: auto;
+    gap: .85rem 1.2rem; padding: .75rem 0 1.25rem; background: transparent;
+}
+.st-frame .st-title { font: italic 600 clamp(2rem,4.4cqi,3.6rem)/1.15 var(--ac-serif); letter-spacing: -.035em; }
+.st-frame .st-main { padding: 1.35rem 0 2rem; }
+.st-frame .st-search { min-width: min(100%,14rem); height: 46px; max-width: 24rem; }
+.st-frame .st-back { display: inline-flex; min-height: 44px; align-items: center; }
+.st-frame .st-nav { top: calc(var(--it-sticky-header-h, 76px) + 1rem); }
+.st-frame .st-section, .st-frame :focus { scroll-margin-top: calc(var(--it-sticky-header-h, 76px) + 1rem); }
+.st-frame .st-section, .st-frame .st-row, .st-frame .st-shell > * { min-width: 0; overflow-wrap: anywhere; }
+.st-frame .st-toast { bottom: calc(var(--ac-dock-height,0px) + var(--ac-nav-height,0px) + 1.2rem); }
+.st-frame :focus-visible { outline: 2px solid var(--it-ac); outline-offset: 3px; }
+@container preferences (max-width: 52rem) {
+    .st-frame .st-title { flex: 1 1 12rem; }
+    .st-frame .st-search { order: 3; flex: 1 1 100%; width: 100%; max-width: none; margin: 0; }
+    .st-frame .st-shell { grid-template-columns: minmax(0,1fr); gap: .8rem; }
+    .st-frame .st-nav { position: static; flex-direction: row; flex-wrap: wrap; overflow: visible; gap: 4px; }
+    .st-frame .st-nav-item { white-space: normal; padding: .6rem .7rem; }
+}

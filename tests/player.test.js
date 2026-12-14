@@ -938,3 +938,41 @@ test('drag previews, cancel, commit and unknown duration preserve one transport'
     assert.equal(range.disabled, true);
     assert.equal(elements.get('itDur').textContent, '—');
 });
+
+test('the route announces the media state while the same track buffers and recovers', () => {
+    const { elements, player, audio } = createPlayer({ queue: [{ id: 7 }] });
+    const status = new FakeElement();
+    elements.set('acRouteStatus', status);
+    player.playTrack(7, [7]);
+    assert.equal(status.textContent, 'LOADING…');
+    audio.dispatch('playing');
+    assert.equal(status.textContent, 'NOW PLAYING');
+    audio.dispatch('waiting');
+    assert.equal(status.textContent, 'BUFFERING…');
+    audio.dispatch('playing');
+    assert.equal(status.textContent, 'NOW PLAYING');
+    audio.pause();
+    assert.equal(status.textContent, 'PAUSED');
+});
+
+test('clearing the route removes the false stop count and makes Undo reachable', () => {
+    const { elements, player } = createPlayer({ queue: [{ id: 7 }] });
+    for (const id of ['acRouteStatus', 'iskoExpress', 'acRouteNumber', 'acRouteEmpty', 'acRouteUndo'])
+        elements.set(id, new FakeElement());
+    player.removeTracks([7]);
+    assert.equal(elements.get('acRouteNumber').textContent, '');
+    assert.equal(elements.get('acRouteEmpty').hidden, false);
+    assert.equal(elements.get('acRouteUndo').hidden, false);
+    elements.get('acRouteUndo').onclick();
+    assert.equal(player.getCurrentTrack().id, 7);
+    assert.equal(elements.get('acRouteNumber').textContent, 'Stop 1 of 1');
+    assert.equal(elements.get('acRouteEmpty').hidden, true);
+});
+
+test('settings and native media controls retain their own keyboard input', () => {
+    const app = createPlayer({ queue: [{ id: 7 }], prefs: { keyson: '1' } });
+    for (const tagName of ['AUDIO', 'VIDEO']) assert.equal(app.key({ tagName }, ' '), false);
+    const setting = { tagName: 'DIV', closest: selector => selector.includes('.st-frame') ? {} : null };
+    assert.equal(app.key(setting, ' '), false);
+    assert.equal(app.audio.playCalls, 0);
+});

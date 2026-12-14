@@ -14,6 +14,76 @@ window.itAnnounceStatus = function (message) {
 
 (function () {
     var navigating = false;
+    var pendingRead = null;
+    var focusable = 'a[href],button:not(:disabled),input:not([type=hidden]),select,textarea,summary';
+
+    function rememberPosition(content) {
+        // Store only coordinates and an index. Never put form values in history.
+        var focusIndex = Array.from(content.querySelectorAll(focusable)).indexOf(document.activeElement);
+        history.replaceState(Object.assign({}, history.state, { appY: window.scrollY, focusIndex }), '', location.href);
+    }
+
+    function enterPage(content, target, restore, keepSearch) {
+        if (keepSearch) return;
+        var fragment;
+        if (target.hash) {
+            try { fragment = document.getElementById(decodeURIComponent(target.hash.slice(1))); }
+            catch (_) { /* Invalid fragments still open the requested page. */ }
+        }
+        var previous = restore && history.state;
+        var row = previous && previous.focusIndex >= 0 && content.querySelectorAll(focusable)[previous.focusIndex];
+        var destination = row || fragment || content.querySelector('h1') || document.getElementById('mainContent');
+        if (destination && !destination.closest('[hidden], [inert]')) {
+            if (!destination.matches(focusable + ',[tabindex]')) destination.tabIndex = -1;
+            destination.focus({ preventScroll: true });
+        }
+        if (previous && Number.isFinite(previous.appY)) window.scrollTo(0, previous.appY);
+        else if (fragment) fragment.scrollIntoView({ block: 'start' });
+        else window.scrollTo(0, 0);
+    }
+
+    // Refresh only the list of eligible songs. The private letter stays in its original form.
+    async function searchCapsule(form, url) {
+        if (form.hasAttribute('aria-busy')) return;
+        var wrap = form.closest('.tc-form-wrap');
+        var select = wrap.querySelector('[data-capsule-options]');
+        var status = wrap.querySelector('[data-capsule-result]');
+        var button = form.querySelector('button[type=submit]');
+        form.setAttribute('aria-busy', 'true');
+        button.disabled = true;
+        status.textContent = 'Finding songs…';
+        try {
+            var result = await fetch(url.href, {
+                credentials: 'same-origin', redirect: 'manual', cache: 'no-store',
+                headers: { 'X-Partial': '1', Accept: 'text/html' }
+            });
+            if (!form.isConnected || window.itCheckSessionExpired?.(result)) return;
+            if (!result.ok) throw new Error();
+            var html = new DOMParser().parseFromString(await result.text(), 'text/html');
+            var options = html.querySelector('[data-capsule-options]');
+            if (!options || !form.isConnected) throw new Error();
+            if (form.querySelector('[name=q]').value !== url.searchParams.get('q')) {
+                status.textContent = 'The search changed. Choose Find again.';
+                return;
+            }
+            var selected = select.value;
+            var earlier = select.selectedOptions[0];
+            var count = Math.max(0, options.options.length - 1);
+            select.replaceChildren(...options.children);
+            if (selected && earlier && !Array.from(select.options).some(option => option.value === selected))
+                select.append(earlier);
+            select.value = selected;
+            wrap.querySelector('.tc-form input[name=q]').value = url.searchParams.get('q') || '';
+            status.textContent = (count ? count + (count === 1 ? ' matching song.' : ' matching songs.')
+                : 'No eligible songs found.') + (selected ? ' Your selection is unchanged.' : '');
+            select.focus();
+        } catch (_) {
+            if (form.isConnected) status.textContent = 'Could not load songs. Your letter is still here. Try Find again.';
+        } finally {
+            form.removeAttribute('aria-busy');
+            button.disabled = false;
+        }
+    }
 
     function updateNavigationState() {
         var current = new URL(window.location.href);
@@ -40,9 +110,10 @@ window.itAnnounceStatus = function (message) {
                 if (exists) return;
                 return new Promise(function (resolve, reject) {
                     var script = document.createElement('script');
+                    script.dataset.partialPage = 'true';
                     script.src = src;
                     script.onload = resolve;
-                    script.onerror = reject;
+                    script.onerror = function () { script.remove(); reject(new Error('Page script failed to load.')); };
                     document.body.appendChild(script);
                 });
             });
@@ -50,7 +121,11 @@ window.itAnnounceStatus = function (message) {
     }
 
     async function navigate(url, options, addHistory, redirectCount) {
-        if (navigating) return;
+        if (navigating) {
+            // Never resubmit writes. The latest navigation or search wins after a slow request.
+            if (!options || !options.method || options.method === 'GET') pendingRead = [url, options, addHistory, redirectCount];
+            return;
+        }
         navigating = true;
         var target = new URL(url, window.location.href);
         var requestOptions = Object.assign({
@@ -85,6 +160,15 @@ window.itAnnounceStatus = function (message) {
                 await navigate(destination.href, { method: 'GET', headers: { 'X-Partial': '1', 'Accept': 'text/html' } }, addHistory, (redirectCount || 0) + 1);
                 return;
             }
+            if (response.status === 409 && requestOptions.method === 'POST') {
+                var conflict = document.getElementById('mixConflict');
+                var save = document.querySelector('[data-save-mix]');
+                if (conflict && save && save.formAction === target.href) {
+                    conflict.hidden = false;
+                    conflict.focus();
+                    return;
+                }
+            }
             if (!response.ok) throw new Error('Page request failed with status ' + response.status);
 
             if (response.headers.get('content-type')?.includes('application/json')) {
@@ -100,9 +184,14 @@ window.itAnnounceStatus = function (message) {
             var content = document.getElementById('content');
             if (!nextContent || !content) { window.location.href = target.href; return; }
 
+            if (pendingRead && requestOptions.method === 'GET') return;
+            var keepSearch = addHistory === 'replace' && document.activeElement?.id === 'itSearchInput';
+            if (addHistory === true) rememberPosition(content);
+
             // Detached audio can continue playing after partial navigation; stop blind listening first.
             var blind = document.getElementById('itUnheardAudio');
             if (blind) blind.pause();
+            window.dispatchEvent(new Event('it:before-swap'));
             content.replaceChildren.apply(content, Array.from(nextContent.childNodes));
             if (parsed.title) document.title = parsed.title;
             await loadPageScripts(parsed);
@@ -110,8 +199,7 @@ window.itAnnounceStatus = function (message) {
             else if (addHistory) window.history.pushState({ partial: true }, '', target.href);
             updateNavigationState();
             window.initPage();
-            if (target.hash) document.getElementById(decodeURIComponent(target.hash.slice(1)))?.scrollIntoView();
-            else window.scrollTo(0, 0);
+            enterPage(content, target, addHistory === false, keepSearch);
         } catch (error) {
             console.error(error);
             var message = 'Could not load this page. Please try again.';
@@ -126,6 +214,11 @@ window.itAnnounceStatus = function (message) {
         } finally {
             finishLoading?.();
             navigating = false;
+            if (pendingRead) {
+                var later = pendingRead;
+                pendingRead = null;
+                void navigate(...later);
+            }
         }
     }
 
@@ -156,6 +249,10 @@ window.itAnnounceStatus = function (message) {
         } else {
             options.body = new FormData(form);
             options.headers = { 'X-Partial': '1' };
+        }
+        if (method === 'GET' && form.hasAttribute('data-capsule-search')) {
+            void searchCapsule(form, url);
+            return;
         }
         var historyMode = form.dataset.navReplace === 'true' ? 'replace' : true;
         delete form.dataset.navReplace;
@@ -194,13 +291,15 @@ window.itAnnounceStatus = function (message) {
         refresh();
     });
 
+    if (typeof MutationObserver === 'function')
+        new MutationObserver(refresh).observe(root, { attributes: true, attributeFilter: ['data-bs-theme'] });
     refresh();
 })();
 
 // IskolarTunes: load the per-user display preferences (text size, density, accessibility).
 (function () {
     var cur = document.currentScript;
-    if (!cur || !cur.src) return;
+    if (window.itPrefs || !cur || !cur.src) return;
     var s = document.createElement('script');
     s.src = cur.src.replace(/site\.js.*$/, 'prefs.js');
     s.defer = true;

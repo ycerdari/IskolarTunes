@@ -48,7 +48,7 @@
     <link rel="stylesheet" href="~/css/after-class-discovery.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/after-class-community.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/after-class-finish.css" asp-append-version="true" />
-    @if (ctrl != "admin" && ctrl != "settings" && ctrl != "artistsettings")
+    @if (ctrl != "admin")
     {
         <link rel="stylesheet" href="~/css/after-class-prestige.css" asp-append-version="true" />
     }
@@ -80,13 +80,13 @@
                             <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16M21 21l-4.3-4.3"></path></svg>
                         </button>
                     </form>
-                    <div id="itSearchHistory" class="it-search-history" role="list" aria-label="Recent searches" hidden></div>
+                    <div id="itSearchHistory" class="it-search-history" role="group" aria-label="Recent searches" hidden></div>
                 </div>
 
                 <div class="it-actions">
                     @if (User.Identity?.IsAuthenticated == true)
                     {
-                        <a class="it-icon-btn" asp-area="" asp-controller="Settings" asp-action="Index" target="_blank" rel="noopener" aria-label="Account settings (new tab)" title="Settings">
+                        <a class="it-icon-btn" asp-area="" asp-controller="Settings" asp-action="Index" data-nav="true" aria-label="Account settings" title="Settings">
                             <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                         </a>
                     }
@@ -282,6 +282,7 @@
     <script src="~/js/lyrics.js" asp-append-version="true"></script>
     <script src="~/js/song-story.js" asp-append-version="true"></script>
     <script src="~/js/listening.js" asp-append-version="true"></script>
+    <script src="~/js/prefs.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/feature-navigation.js" asp-append-version="true"></script>
     <script src="~/js/dedications.js" asp-append-version="true"></script>

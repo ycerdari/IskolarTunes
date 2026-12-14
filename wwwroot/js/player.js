@@ -76,6 +76,7 @@
         if (flow === next) return;
         if (flow === 'waiting' && $('itPlaybackMessage')?.textContent === 'Buffering…') notice('');
         flow = next;
+        if ($('acRouteStatus')) setText('acRouteStatus', routeStatus());
         window.dispatchEvent(new CustomEvent('player:flow', { detail: next }));
     }
     var listenedSeconds = 0, lastCurrentTime = null;
@@ -853,12 +854,34 @@
         updateProgress();
     }
 
+    function routeStatus() {
+        if (!state.queue.length) return '';
+        if (failed || flow === 'error') return 'UNAVAILABLE';
+        if (flow === 'waiting') return 'BUFFERING…';
+        if (flow === 'loading') return 'LOADING…';
+        if (flow === 'seeking') return 'SEEKING…';
+        return flow === 'playing' ? 'NOW PLAYING' : 'PAUSED';
+    }
+
     function render() {
         var t = state.queue[state.index];
-        var status = failed ? 'UNAVAILABLE' : (playing ? 'NOW PLAYING' : 'PAUSED');
+        var status = $('acRouteStatus') ? routeStatus() : failed ? 'UNAVAILABLE' : (playing ? 'NOW PLAYING' : 'PAUSED');
+        var empty = $('acRouteEmpty');
+        if (empty) {
+            empty.hidden = !!t;
+            $('iskoExpress')?.classList.toggle('is-empty', !t);
+            var restore = $('acRouteUndo');
+            if (restore) {
+                restore.hidden = !undoQueue;
+                restore.onclick = function () {
+                    undo();
+                    document.querySelector('#iskoExpress [data-action="toggle"]')?.focus();
+                };
+            }
+        }
         setText('acRouteStatus', status);
         setText('itTicker', ($('acRouteStatus') ? '' : status + ' ► ') + (t ? t.title : ''));
-        setText('acRouteNumber', 'Stop ' + (state.index + 1) + ' of ' + state.queue.length);
+        setText('acRouteNumber', t ? 'Stop ' + (state.index + 1) + ' of ' + state.queue.length : '');
         setText('itDockTitle', t ? t.title : '');
         setText('itDockArtist', t ? t.artist : '');
         var dockText = document.querySelector('.it-dock-text[data-expand-player]');
@@ -1074,6 +1097,7 @@
             sourceName = '';
             playing = false;
             failed = false;
+            setFlow('paused');
             resetPlaybackTracking();
         } else if (current && removed.has(current.id)) {
             goTo(Math.min(nextIndex, state.queue.length - 1), resume && nextIndex < state.queue.length);
@@ -1587,12 +1611,12 @@
                 return;
             }
         }
-        if (e.target.closest?.('dialog[open]') || pref('keyson') !== '1') return;
+        if (e.target.closest?.('dialog[open], audio, video, .st-frame') || pref('keyson') !== '1') return;
         if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
 
         var t = e.target;
         var tag = t && t.tagName ? t.tagName : '';
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+        if (tag === 'AUDIO' || tag === 'VIDEO' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
         var onControl = tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY';
         var started = !!audio.getAttribute('src');
 

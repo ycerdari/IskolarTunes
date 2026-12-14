@@ -76,7 +76,17 @@
         function leave(message = 'You left the room.') {
             epoch++;
             clearTimeout(timer);
-            if (code && host) api('End', code).catch(() => {});
+            const leaving = epoch;
+            const ending = host && code;
+            if (ending) {
+                api('End', code).then(() => {
+                    if (active && epoch === leaving && message === 'You left the room.')
+                        status.textContent = 'Room ended.';
+                }).catch(() => {
+                    if (active && epoch === leaving)
+                        status.textContent = 'You left the room. We couldn’t confirm it ended.';
+                });
+            }
             if (following) {
                 player.followRoom(false);
                 player.pause();
@@ -84,7 +94,7 @@
             }
             code = null;
             host = false;
-            status.textContent = message;
+            status.textContent = ending && message === 'You left the room.' ? 'Ending room…' : message;
             find('room-code').textContent = '';
             buttons(false);
         }

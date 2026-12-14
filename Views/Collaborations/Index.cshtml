@@ -57,7 +57,7 @@
     }
     <section class="it-card" aria-labelledby="collab-board">
         <h2 id="collab-board">Open collaboration board</h2>
-        <form asp-action="Index" method="get" class="it-collab-form">
+        <form asp-action="Index" method="get" data-nav class="it-collab-form">
             <label>Role<select class="form-select" name="role">
                 <option value="">All roles</option>
                 @foreach (var role in CollaborationRules.Roles)

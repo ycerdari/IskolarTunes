@@ -52,12 +52,12 @@
                     @if (signedIn && User.IsInRole(RoleNames.Artist))
                     {
                         <a class="it-pill" data-nav="true" asp-controller="Studio" asp-action="Create">Upload a track</a>
-                        <a class="it-pill it-pill-ghost" asp-controller="Playlists" asp-action="Index">View playlists</a>
+                        <a class="it-pill it-pill-ghost" asp-controller="Library" asp-action="Index" asp-route-filter="playlists" data-nav>View playlists</a>
                     }
                     else if (signedIn)
                     {
                         <a class="it-pill" asp-controller="Artists" asp-action="Become">Become an artist</a>
-                        <a class="it-pill it-pill-ghost" asp-controller="Playlists" asp-action="Index">View playlists</a>
+                        <a class="it-pill it-pill-ghost" asp-controller="Library" asp-action="Index" asp-route-filter="playlists" data-nav>View playlists</a>
                     }
                     else
                     {
@@ -143,7 +143,14 @@
 
     @if (queue.Count > 0 && spot != null)
     {
-        <section class="it-card it-journey" aria-label="Now playing">
+        <section id="iskoExpress" class="it-card it-journey" aria-label="Isko Express">
+            <div class="ac-route-empty" id="acRouteEmpty" hidden>
+                <h2>Your queue is empty</h2>
+                <div>
+                    <button type="button" class="it-pill" id="acRouteUndo">Undo</button>
+                    <a class="it-pill it-pill-ghost" href="#shelf">Choose a song</a>
+                </div>
+            </div>
             <div class="it-led">
                 <div class="ac-route-info">
                     <p class="ac-route-badge">Isko Express <span id="acRouteStatus">Paused</span></p>

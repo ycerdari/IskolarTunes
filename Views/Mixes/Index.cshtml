@@ -17,6 +17,13 @@
             <a asp-action="Index" asp-route-id="@saved.Id" data-nav>@saved.Name</a>
         }
     </nav>
+    @if (Model.Rule.Id > 0)
+    {
+        <div class="it-card" role="alert" id="mixConflict" tabindex="-1" hidden>
+            <p>This mix changed elsewhere. Your edits are still here. Reopening the saved mix discards those edits.</p>
+            <a class="it-pill" data-nav asp-action="Index" asp-route-id="@Model.Rule.Id">Discard edits and reopen</a>
+        </div>
+    }
     <form asp-action="Preview" method="post" class="it-card" data-nav>
         <div asp-validation-summary="All" role="alert"></div>
         <input type="hidden" asp-for="Rule.Id" />
@@ -35,7 +42,7 @@
         <label><input asp-for="Rule.Unplayed" /> Unplayed songs only</label>
         <div class="it-tool-row">
             <button>Preview</button>
-            <button asp-action="Save">Save rules</button>
+            <button data-save-mix asp-action="Save">Save rules</button>
         </div>
     </form>
     @if (Model.Rule.Id > 0)

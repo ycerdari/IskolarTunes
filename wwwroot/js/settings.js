@@ -1,15 +1,18 @@
-﻿(function () {
+﻿(function register(mount) {
+    window.addEventListener('it:init-page', mount);
+    if (document.currentScript?.dataset.partialPage !== 'true') mount();
+})(function mount() {
     'use strict';
-
     var root = document.documentElement;
     var shell = document.querySelector('.st-shell');
-    if (!shell) return;
+    if (!shell || shell.dataset.settingsReady) return;
+    shell.dataset.settingsReady = 'true';
 
     var saveUrl = shell.getAttribute('data-save-url');
     var profileUrl = shell.getAttribute('data-profile-url');
     var passwordUrl = shell.getAttribute('data-password-url');
     var deleteUrl = shell.getAttribute('data-delete-url');
-    var tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+    var tokenInput = shell.closest('.st-frame').querySelector('input[name="__RequestVerificationToken"]');
     var toastEl = document.getElementById('stToast');
     var toastTimer = null;
     var CLIENT = ['txt', 'dens', 'rmot', 'hic', 'focus', 'spin', 'lang', 'priv',
@@ -153,6 +156,16 @@
         selectChip(themeGroup, themeGroup.querySelector('.st-chip[data-value="' + current + '"]'));
     }
 
+    // The header can also change the theme while Settings is open.
+    if (themeGroup) {
+        var syncTheme = new MutationObserver(function () {
+            var current = root.getAttribute('data-bs-theme') === 'light' ? '1' : '0';
+            selectChip(themeGroup, themeGroup.querySelector('.st-chip[data-value="' + current + '"]'));
+        });
+        syncTheme.observe(root, { attributes: true, attributeFilter: ['data-bs-theme'] });
+        window.addEventListener('it:before-swap', function () { syncTheme.disconnect(); }, { once: true });
+    }
+
     function domValue(key) {
         var el = shell.querySelector('[data-key="' + key + '"]');
         if (!el) return null;
@@ -201,7 +214,13 @@
             e.preventDefault();
             clearSearch();
             var slug = show(item.getAttribute('data-section'));
-            history.replaceState(null, '', '#' + slug);
+            history.replaceState(history.state, '', '#' + slug);
+            var selected = document.getElementById(slug);
+            if (selected) {
+                selected.tabIndex = -1;
+                selected.focus({ preventScroll: true });
+                selected.scrollIntoView({ block: 'start' });
+            }
         });
     });
 
@@ -392,4 +411,4 @@
                 .then(function () { delGo.disabled = false; });
         });
     }
-})();
+});

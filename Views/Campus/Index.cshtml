@@ -1,6 +1,7 @@
 @model IskolarTunes.ViewModels.CampusSoundscapeViewModel
 @{
     ViewData["Title"] = "Himig ng Iskolar";
+    var songCount = Model.Stops.First(stop => stop.Landmark.Code == Model.Selected.Code).TrackCount;
     var contextIds = string.Join(",", Model.Tracks.Select(track => track.Id));
 }
 <div class="it-stack it-campus">
@@ -21,7 +22,7 @@
                 var stop = Model.Stops[i];
                 var current = stop.Landmark.Code == Model.Selected.Code;
                 <a class="it-campus-stop it-campus-stop-@(i + 1) @(current ? "is-selected" : "")"
-                   asp-action="Index" asp-route-landmark="@stop.Landmark.Code" data-nav="true" aria-current="@(current ? "page" : null)">
+                   asp-action="Index" asp-route-landmark="@stop.Landmark.Code" asp-fragment="campusTracksTitle" data-nav="true" aria-current="@(current ? "page" : null)">
                     <span class="it-campus-pin" aria-hidden="true">@((i + 1).ToString("00"))</span>
                     <strong>@stop.Landmark.Name</strong>
                     <span>@stop.TrackCount @(stop.TrackCount == 1 ? "song" : "songs")</span>
@@ -30,8 +31,12 @@
         </nav>
     </section>
     <section aria-labelledby="campusTracksTitle">
-        <div class="it-campus-section-head"><h2 id="campusTracksTitle">Sounds of @Model.Selected.Name</h2><span>@Model.Stops.First(stop => stop.Landmark.Code == Model.Selected.Code).TrackCount songs</span></div>
+        <div class="it-campus-section-head"><h2 id="campusTracksTitle">Sounds of @Model.Selected.Name</h2><span>@songCount @(songCount == 1 ? "song" : "songs")</span></div>
         <p class="it-campus-caption">@Model.Selected.Caption</p>
+        @if (Model.Tracks.Count > 0)
+        {
+            <p class="it-campus-meta">Playing a song starts a new queue from this page. To keep your queue, choose Add to queue in the song menu.</p>
+        }
         @if (Model.Tracks.Count == 0)
         {
             <div class="it-campus-empty">
@@ -63,7 +68,7 @@
                             <p class="it-campus-meta"><a data-nav="true" asp-controller="Artists" asp-action="Details" asp-route-id="@track.UploaderId">@artist</a> · @track.College</p>
                             <p class="it-campus-story">@track.CampusStory</p>
                         </div>
-                        <button class="it-pill it-pill-ghost" type="button" data-play="@track.Id" data-context-ids="@contextIds" data-title="@track.Title" data-artist="@artist" data-college="@track.College" data-duration="@track.DurationSeconds" data-genre="@track.Genre" data-has-cover="@(!string.IsNullOrEmpty(track.CoverImagePath) ? "true" : "false")" aria-label="Play @track.Title">Play</button>
+                        <button class="it-pill it-pill-ghost" type="button" data-play="@track.Id" data-context-ids="@contextIds" data-title="@track.Title" data-artist="@artist" data-college="@track.College" data-duration="@track.DurationSeconds" data-genre="@track.Genre" data-has-cover="@(!string.IsNullOrEmpty(track.CoverImagePath) ? "true" : "false")" aria-label="Play @track.Title from @Model.Selected.Name">Play</button>
                     </article>
                 }
             </div>
