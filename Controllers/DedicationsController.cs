@@ -19,6 +19,9 @@ public class DedicationsController : Controller
         _settings = settings;
     }
 
+    [HttpGet("")]
+    public IActionResult Index() => View();
+
     [HttpGet("wall")]
     public async Task<IActionResult> Wall(string filter = "public", string? search = null, string sort = "recent")
     {
