@@ -1,0 +1,122 @@
+/* Dedications — After Class scrapbook. Scope everything to the Dedications surface. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Patrick+Hand&family=Permanent+Marker&family=Special+Elite&display=swap');
+
+.it-ded-scrapbook {
+    --ded-green: #17362d;
+    --ded-gold: #f2bc56;
+    --ded-cream: #fff0d2;
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    margin: clamp(1.3rem,3vw,3.5rem) 0;
+    padding: clamp(1.1rem,2.5vw,2.7rem);
+    border: 13px solid #71472c;
+    border-radius: 17px;
+    color: #f9eed7;
+    background:
+        radial-gradient(ellipse at 30% 10%,rgba(240,232,177,.075),transparent 48%),
+        repeating-linear-gradient(110deg,rgba(255,255,255,.014) 0 1px,transparent 1px 6px),
+        linear-gradient(145deg,#183b30,#09261f 80%);
+    box-shadow: inset 0 0 4px 3px #0f251e, inset 0 0 80px rgba(0,0,0,.36), 0 14px 42px rgba(0,0,0,.3);
+}
+.it-ded-scrapbook::before {content:"";position:absolute;inset:-12px;border:2px solid #a57b4c;border-radius:14px;pointer-events:none;}
+.ded-scrapbook-hero {display:flex;position:relative;align-items:center;justify-content:center;text-align:center;min-height:160px;padding:6px 0 18px;}
+.ded-scrapbook-head h2 {color:#fff2d6;font:700 clamp(3.4rem,7vw,6.8rem)/.95 'Caveat',cursive;letter-spacing:-.04em;text-shadow:2px 3px rgba(0,0,0,.25);text-transform:none;margin:.1em 0;}
+.ded-scrapbook-head h2 span {color:#fba5b0;font-size:.7em;}
+.ded-scrapbook-head p {width:max-content;max-width:100%;margin:.5em auto;background:#ffdfae;color:#4c251e;padding:.3rem 1.5rem;transform:rotate(-1.3deg);font:600 clamp(1rem,1.8vw,1.5rem) 'Caveat',cursive;clip-path:polygon(0 10%,2% 0,98% 5%,100% 0,99% 100%,3% 92%);}
+.ded-chalk-kicker,.ded-editor-kicker {font:500 .7rem 'DM Mono',monospace;letter-spacing:.14em;}
+.ded-polaroid {position:absolute;left:3%;top:0;transform:rotate(-10deg);width:98px;height:110px;padding:9px 9px 22px;background:#f4e6ca;box-shadow:0 4px 12px #0008;}
+.ded-polaroid span {display:grid;place-items:center;width:100%;height:100%;color:#f5daae;font:700 1.4rem 'Caveat';background:linear-gradient(150deg,#7d372d,#d8a96b);}
+.ded-hero-sketch {position:absolute;right:8%;top:18%;font:700 3rem 'Caveat';color:#e1bd6e;transform:rotate(10deg);}
+.ded-toolbar,.ded-board-search {display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;margin:1rem 0;}
+.ded-tabs {display:flex;gap:.45rem;flex-wrap:wrap;}
+.ded-tab,.ded-create,.ded-empty .it-pill {background:#f9e6c9!important;border:0!important;color:#502522!important;box-shadow:0 4px 0 #a87b63,0 8px 14px #0004;font-weight:750;border-radius:9px;padding:.62rem 1rem;transition:translate .2s ease;}
+.ded-tab[aria-pressed="true"],.ded-create {background:linear-gradient(#ffe5a9,#f1b44e)!important;}
+.ded-tab:hover,.ded-create:hover {translate:0 -2px;}
+.ded-search-label {flex:1;min-width:min(100%,280px);}
+.ded-search-label input,.ded-sort-label select {color:#fff9e9;background:#06201995;border:1px solid #9bb6a5;border-radius:100px;padding:.75rem 1.1rem;width:100%;font:inherit;}
+.ded-search-label input::placeholder {color:#d2d8cb;}
+.ded-sort-label {display:flex;align-items:center;gap:.5rem;font-size:.85rem;}
+.ded-sort-label select {width:auto;padding:.65rem .8rem;}
+.ded-chalk-message {font:600 1.3rem 'Caveat',cursive;color:#e9dcb1;margin:.5rem 0 1.5rem;}
+.it-ded-scrapbook .it-ded-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1.1rem,2.5vw,2.4rem);padding:.7rem .5rem 1.4rem;align-items:stretch;}
+.ded-note-wrap {min-width:0;transform:rotate(var(--rot,0deg));transition:transform .18s ease;position:relative;}
+.ded-note-wrap:hover,.ded-note-wrap:focus-within {transform:rotate(0) translateY(-5px);z-index:4;}
+.ded-note-surface,.ded-preview-note {
+    --paper:#f8e7c6;--ink:#472b28;
+    position:relative;color:var(--ink);
+    min-height:220px;background:var(--paper);padding:1rem;box-shadow:3px 7px 15px rgba(0,0,0,.32);
+    background-image:repeating-linear-gradient(0deg,transparent 0 30px,rgba(84,110,115,.14) 31px,transparent 32px);
+    clip-path:polygon(0 1%,2% 0,97% .5%,100% 2%,99% 96%,97% 100%,2% 98%,0 99%);
+}
+.ink-cream {--paper:#f8e7c6;--ink:#452b24;}
+.ink-pink {--paper:#f4bfcb;--ink:#532b40;}
+.ink-blue {--paper:#bcddea;--ink:#284259;}
+.ink-sage {--paper:#bdd4a5;--ink:#294b36;}
+.ink-yellow {--paper:#f7df8f;--ink:#5e4026;}
+.ink-lilac {--paper:#dfc6e3;--ink:#4a3458;}
+.paper-torn {clip-path:polygon(0 3%,4% 1%,8% 3%,13% 0,22% 2%,33% 0,43% 2%,59% 0,69% 2%,82% 0,93% 2%,100% 0,98% 8%,100% 17%,98% 34%,100% 42%,98% 60%,100% 73%,98% 90%,100% 100%,94% 95%,87% 100%,76% 97%,62% 100%,50% 97%,38% 100%,27% 97%,17% 100%,7% 97%,0 100%);}
+.paper-sticky {clip-path:polygon(0 0,100% 0,100% 100%,0 100%);border-radius:1px;}
+.paper-tag {clip-path:polygon(16% 0,84% 0,100% 18%,100% 100%,0 100%,0 18%);}
+.paper-label {border-radius:30% 8% 30% 8%/15% 25% 15% 25%;clip-path:none;border:4px double #8e9879;}
+.paper-grid {background-image:linear-gradient(#53789a24 1px,transparent 1px),linear-gradient(90deg,#53789a24 1px,transparent 1px);background-size:23px 23px;}
+.paper-notebook {border-left:10px dotted #41576b6b;}
+.ded-note-attachment,.ded-preview-tape {position:absolute;top:0;left:35%;width:85px;height:22px;z-index:2;background:#ffffff7a;transform:translateY(-8px) rotate(-4deg);border-inline:1px dashed #8b745a9c;box-shadow:0 2px 4px #0002;}
+.ded-note-owner {display:flex;align-items:center;justify-content:space-between;gap:.5rem;position:relative;z-index:5;margin-bottom:.1rem;}
+.ded-mine-label {font-size:.74rem;font-weight:700;background:#762941;color:white;padding:.15rem .6rem;border-radius:50px;}
+.ded-note-menu summary {list-style:none;cursor:pointer;font-weight:800;background:#ffffffb0;border:1px solid #b28a79;border-radius:7px;padding:0 .5rem;}
+.ded-note-menu summary::-webkit-details-marker {display:none;}
+.ded-actions {position:absolute;right:0;top:100%;z-index:10;min-width:130px;display:flex;flex-direction:column;gap:.1rem;padding:.35rem;background:#fff5e4;border:1px solid #b79374;border-radius:9px;box-shadow:0 6px 18px #0005;}
+.ded-actions button {border:0;background:transparent;color:#47242e;padding:.45rem;text-align:left;border-radius:5px;cursor:pointer;}
+.ded-actions button:hover,.ded-actions button:focus-visible {background:#f5ddc9;}
+.ded-actions .ded-danger {color:#a02138;}
+.it-ded-scrapbook .it-ded-note {all:unset;display:flex;box-sizing:border-box;flex-direction:column;gap:.6rem;text-align:left;width:100%;min-height:185px;color:var(--ink);cursor:pointer;overflow-wrap:anywhere;}
+.it-ded-scrapbook .it-ded-note::before {content:none;}
+.it-ded-scrapbook .it-ded-note:hover,.it-ded-scrapbook .it-ded-note:focus-visible {transform:none;box-shadow:none;}
+.it-ded-scrapbook .it-ded-to {font:800 clamp(1.2rem,2vw,1.85rem)/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#793345;}
+.it-ded-scrapbook .it-ded-msg {font:600 clamp(1.35rem,2vw,1.85rem)/1.15 'Caveat',cursive;overflow-wrap:anywhere;}
+.it-ded-scrapbook .it-ded-meta {font:600 .85rem 'Patrick Hand',cursive;opacity:.86;margin-top:auto;padding-right:1.2rem;}
+.ded-sticker {position:absolute;right:9px;bottom:20px;font:700 2rem 'Caveat';}
+.font-diary .it-ded-msg,.font-diary [data-preview-message] {font-family:'Caveat',cursive;}
+.font-notebook .it-ded-msg,.font-notebook [data-preview-message] {font-family:'Patrick Hand',cursive;}
+.font-script .it-ded-msg,.font-script [data-preview-message] {font-family:'Caveat',cursive;font-style:italic;}
+.font-marker .it-ded-msg,.font-marker [data-preview-message] {font-family:'Permanent Marker',cursive;font-size:1.1rem;}
+.font-typewriter .it-ded-msg,.font-typewriter [data-preview-message] {font-family:'Special Elite',monospace;font-size:1.05rem;}
+.ded-empty {text-align:center;padding:3rem 1rem;border:2px dashed #a2b3a1;border-radius:9px;}
+.ded-empty span {font:3rem 'Caveat';color:#f0be78;}
+.ded-empty p {font:1.6rem 'Caveat';}
+.ded-composer {width:min(1080px,96vw)!important;max-height:92dvh!important;background:#f9ecdc!important;color:#40272a!important;border:8px solid #71412e!important;box-shadow:0 20px 85px #0009;}
+.ded-composer .it-dialog-body {padding:clamp(1rem,2vw,2rem)!important;}
+.ded-composer .it-dialog-title {color:#703045;font:700 2rem 'Barlow Condensed',sans-serif;}
+.ded-composer .it-dialog-head {border-bottom:2px dashed #c3a08b;padding-bottom:.75rem;}
+.ded-composer .it-icon-btn {color:#582632;}
+.ded-editor-columns {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(240px,.7fr);gap:clamp(1rem,2vw,2rem);}
+.ded-editor-fields {display:flex;flex-direction:column;gap:.9rem;min-width:0;}
+.ded-choice-group {border:0;margin:0;padding:0;min-width:0;}
+.ded-choice-group legend {font-weight:750;font-size:.9rem;margin-bottom:.5rem;}
+.ded-choice-row {display:flex;gap:.5rem;flex-wrap:wrap;}
+.ded-template-option,.ded-color-option {cursor:pointer;position:relative;}
+.ded-template-option input,.ded-color-option input {position:absolute;opacity:0;width:1px;height:1px;}
+.ded-tile,.ded-font-sample {display:grid;place-items:center;min-width:65px;min-height:49px;background:#f1dfc7;border:2px solid #cdbba7;border-radius:5px;color:#472e29;font-size:.74rem;padding:.3rem;box-shadow:0 2px 4px #0002;}
+.ded-font-sample {font-size:1rem;min-width:68px;}
+.ded-template-option input:checked+span,.ded-template-option input:focus-visible+span {border-color:#8e334c;box-shadow:0 0 0 2px #edb5b4;}
+.ded-color-option span {display:block;width:31px;height:31px;border-radius:50%;background:var(--paper);border:2px solid #947a6d;}
+.ded-color-option input:checked+span,.ded-color-option input:focus-visible+span {outline:3px solid #8d3146;outline-offset:3px;}
+.ded-composer .it-field input,.ded-composer .it-field select,.ded-composer .it-field textarea {background:#fff8ed!important;color:#432933!important;border-color:#ad917d!important;}
+.ded-composer .it-field-error {color:#a62639;}
+.ded-privacy {margin-right:.8rem;display:inline-flex;align-items:center;gap:.3rem;font-size:.85rem;}
+.ded-privacy input,.ded-composer input[type="checkbox"] {accent-color:#873149;}
+.ded-editor-preview {min-width:0;display:flex;flex-direction:column;gap:1rem;align-items:center;padding:1.5rem .8rem;background:#e5d3b9;border:1px dashed #ba967c;border-radius:10px;}
+.ded-preview-note {width:100%;max-width:310px;min-height:270px;padding:2rem 1.1rem 1.4rem;display:flex;flex-direction:column;gap:1rem;transform:rotate(-2deg);overflow-wrap:anywhere;}
+.ded-preview-note strong {font:750 1.65rem 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#793345;}
+.ded-preview-note p {font:600 1.7rem 'Caveat',cursive;white-space:pre-wrap;flex:1;}
+.ded-preview-note small {font:600 .9rem 'Patrick Hand';}
+.ded-preview-sticker {position:absolute;right:17px;bottom:12px;font:2rem 'Caveat';}
+.ded-editor-hint {font-size:.74rem;color:#765b56;line-height:1.4;}
+.ded-composer .it-dialog-actions {border-top:1px dashed #bb9987;padding-top:.8rem;}
+#dedicationReader .ded-reader-stationery {padding:2rem;border-radius:6px;min-height:190px;position:relative;}
+#dedicationReader .ded-reader-stationery .it-ded-reader-msg {font-family:'Caveat',cursive;color:var(--ink);}
+#dedicationReader .ded-reader-stationery .it-ded-reader-to {color:#7e2d47;}
+@media (max-width:900px){.it-ded-scrapbook .it-ded-grid {grid-template-columns:repeat(2,minmax(0,1fr));}.ded-editor-columns {grid-template-columns:1fr;}.ded-editor-preview {order:-1}.ded-preview-note {min-height:170px}.ded-polaroid {width:60px;height:65px;}}
+@media (max-width:600px){.it-ded-scrapbook {border-width:7px;padding:.9rem;}.ded-polaroid,.ded-hero-sketch{display:none}.it-ded-scrapbook .it-ded-grid{grid-template-columns:1fr;gap:1.4rem;}.ded-scrapbook-hero{min-height:120px}.ded-toolbar .ded-create{width:100%;}.ded-composer {border-width:3px!important;}.ded-note-wrap{transform:none;}.ded-actions{min-width:130px;}}
+@media(prefers-reduced-motion:reduce){.ded-note-wrap,.ded-tab,.ded-create {transition:none;}}
