@@ -120,3 +120,22 @@
 @media (max-width:900px){.it-ded-scrapbook .it-ded-grid {grid-template-columns:repeat(2,minmax(0,1fr));}.ded-editor-columns {grid-template-columns:1fr;}.ded-editor-preview {order:-1}.ded-preview-note {min-height:170px}.ded-polaroid {width:60px;height:65px;}}
 @media (max-width:600px){.it-ded-scrapbook {border-width:7px;padding:.9rem;}.ded-polaroid,.ded-hero-sketch{display:none}.it-ded-scrapbook .it-ded-grid{grid-template-columns:1fr;gap:1.4rem;}.ded-scrapbook-hero{min-height:120px}.ded-toolbar .ded-create{width:100%;}.ded-composer {border-width:3px!important;}.ded-note-wrap{transform:none;}.ded-actions{min-width:130px;}}
 @media(prefers-reduced-motion:reduce){.ded-note-wrap,.ded-tab,.ded-create {transition:none;}}
+
+/* Mixed stationery attachments and open owner menus remain visible above the board. */
+.ded-note-wrap:nth-child(5n+2) .ded-note-attachment {
+    left:44%;width:30px;height:17px;background:#8a3446;transform:translateY(-4px);
+    border:4px solid #c88677;border-radius:3px 3px 0 0;
+}
+.ded-note-wrap:nth-child(4n+3) .ded-note-attachment {
+    left:12%;width:28px;height:34px;border:3px solid #d89a74;
+    background:transparent;border-radius:22px;transform:rotate(24deg) translateY(-12px);
+}
+.ded-note-wrap:nth-child(6n+4) .ded-note-attachment {
+    left:50%;width:20px;height:20px;border:4px solid #b87883;border-radius:50%;
+    background:#d76f7e;box-shadow:0 2px 7px #0005;transform:translateY(-8px);
+}
+.ded-note-wrap:has(.ded-note-menu[open]) { z-index:20;transform:rotate(0deg); }
+.ded-note-surface:has(.ded-note-menu[open]) { clip-path:none; }
+.ded-reader-owner {display:flex;align-items:center;flex-wrap:wrap;gap:.65rem;margin-top:.8rem;}
+.ded-danger-button {background:#ffe3dd;border:1px solid #ad5266;border-radius:999px;color:#7c2035;padding:.45rem 1rem;font-weight:700;}
+.ded-standalone-page {width:min(1480px,100%);margin-inline:auto;padding-inline:clamp(.3rem,1vw,1rem);}
