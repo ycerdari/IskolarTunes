@@ -51,6 +51,32 @@ jobs:
           exit 1
       - name: .NET regression and SQL migration tests
         run: dotnet test tests/IskolarTunes.Tests/IskolarTunes.Tests.csproj -c Debug --logger "console;verbosity=normal"
+      - name: Launch the actual application on a fresh database
+        shell: bash
+        run: |
+          export ASPNETCORE_ENVIRONMENT=Development
+          export ASPNETCORE_URLS=http://127.0.0.1:5058
+          export Database__ApplyMigrationsOnStartup=true
+          export ConnectionStrings__DefaultConnection="${ISKOLARTUNES_SQL_TEST_CONNECTION/IskolarTunesDedicationsTest/IskolarTunesLaunchTest}"
+          export App__AdminEmail=launch-qa@example.invalid
+          export Seed__AdminPassword="Aa1!$(openssl rand -hex 16)"
+          echo "::add-mask::$Seed__AdminPassword"
+          dotnet bin/Debug/net11.0/IskolarTunes.dll > launch.log 2>&1 &
+          app=$!
+          trap 'kill "$app" 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            if curl --noproxy '*' -fsS http://127.0.0.1:5058/ >/dev/null 2>&1; then
+              python3 tests/application-launch-smoke.py
+              exit 0
+            fi
+            if ! kill -0 "$app" 2>/dev/null; then
+              tail -60 launch.log
+              exit 1
+            fi
+            sleep 1
+          done
+          tail -60 launch.log
+          exit 1
       - name: Remove disposable SQL Server
         if: always()
         run: docker rm -f -v iskolar-qa || true

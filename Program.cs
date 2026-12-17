@@ -51,7 +51,7 @@ Task HandleExternalAuthenticationFailure(RemoteFailureContext context)
 }
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found. Configure it with .NET User Secrets for local development (see README.md).");
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
@@ -285,7 +285,28 @@ var app = builder.Build();
 if (!useOnDemandDatabaseRecovery)
 {
     await using var scope = app.Services.CreateAsyncScope();
-    await scope.ServiceProvider.GetRequiredService<DatabaseSeeder>().SeedAsync();
+    var applyMigrations = builder.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup");
+    if (DevelopmentDatabaseStartup.CanApplyMigrations(app.Environment.IsDevelopment(), applyMigrations,
+            useOnDemandDatabaseRecovery, connectionString))
+    {
+        app.Logger.LogInformation("Applying pending migrations to the configured local development database.");
+        await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+    }
+    else if (applyMigrations)
+    {
+        app.Logger.LogWarning("Automatic migrations were skipped: they are allowed only in Development with a local SQL Server.");
+    }
+
+    try
+    {
+        await scope.ServiceProvider.GetRequiredService<DatabaseSeeder>().SeedAsync();
+    }
+    catch (SqlException exception) when (app.Environment.IsDevelopment() && exception.Number is 4060 or 208 or 207)
+    {
+        throw new InvalidOperationException(
+            "The development database is missing or has an outdated schema. Check DefaultConnection and apply EF Core migrations to your intended local SQL Server (see README.md).",
+            exception);
+    }
 }
 
 app.Use(async (context, next) =>
