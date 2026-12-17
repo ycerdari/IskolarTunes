@@ -66,8 +66,10 @@
     function openLinkedNote() {
         var params = new URLSearchParams(window.location.search);
         var id = params.get('note');
+        var key = params.get('key');
         if (id && /^[1-9][0-9]*$/.test(id) && document.getElementById('dedicationsWall')) {
-            loadInto('/dedications/details/' + encodeURIComponent(id), 'dedicationReader', null);
+            loadInto('/dedications/details/' + encodeURIComponent(id) +
+                (key && /^[0-9a-f]{32}$/.test(key) ? '?key=' + encodeURIComponent(key) : ''), 'dedicationReader', null);
         }
     }
 
@@ -145,8 +147,10 @@
 
         var share = target.closest('[data-ded-copy-link]');
         if (share) {
+            var shareKey = share.getAttribute('data-ded-share-key');
             var link = window.location.origin + '/dedications?note=' +
-                encodeURIComponent(share.getAttribute('data-ded-copy-link'));
+                encodeURIComponent(share.getAttribute('data-ded-copy-link')) +
+                (shareKey && /^[0-9a-f]{32}$/.test(shareKey) ? '&key=' + encodeURIComponent(shareKey) : '');
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(link).then(function () {
                     announce('Dedication link copied.');
@@ -235,6 +239,8 @@
             reportBtn.disabled = true;
             var body = new URLSearchParams();
             body.set('id', reportBtn.getAttribute('data-report'));
+            if (reportBtn.getAttribute('data-report-key'))
+                body.set('key', reportBtn.getAttribute('data-report-key'));
 
             fetch('/dedications/report', {
                 method: 'POST',
