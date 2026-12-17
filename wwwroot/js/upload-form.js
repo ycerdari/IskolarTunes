@@ -66,6 +66,7 @@
             const current = existingRelease.selectedOptions[0];
             releaseTitle.value = current?.value ? current.dataset.releaseTitle || current.textContent.trim() : '';
         }
+        if (!coverInput?.files?.length) showSavedCover();
     };
 
     const updateReleaseType = () => {
@@ -137,6 +138,14 @@
         }
     }
 
+    function showSavedCover() {
+        // A saved track image has priority. A release jacket is a preview only.
+        const releaseCover = useExistingRelease?.checked && existingRelease?.selectedOptions[0]?.dataset.releaseCover;
+        displayCover(savedCover || releaseCover);
+        if (info) info.textContent = savedCover ? 'Saved cover' :
+            releaseCover ? 'Showing release artwork' : 'No image selected';
+    }
+
     function clearCover() {
         pendingCover = null;
         if (coverUrl) URL.revokeObjectURL(coverUrl);
@@ -146,11 +155,11 @@
     function previewCover() {
         const file = coverInput.files?.[0];
         clearCover();
-        displayCover(savedCover);
+        showSavedCover();
         coverClear.hidden = !file;
         const error = checkFile(coverInput, file);
         if (error || !file) {
-            info.textContent = error || (savedCover ? 'Saved cover' : 'No image selected');
+            if (error) info.textContent = error;
             return;
         }
         const probe = pendingCover = new Image();
@@ -165,6 +174,7 @@
         probe.onerror = () => {
             if (probe !== pendingCover) return;
             clearCover();
+            showSavedCover();
             info.textContent = 'Could not preview this image. Check it before saving.';
         };
         probe.src = coverUrl;

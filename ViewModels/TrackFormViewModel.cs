@@ -33,6 +33,7 @@ public class TrackFormViewModel
 
 public sealed class TrackReleaseOptionViewModel
 {
+    public int? CoverTrackId { get; set; }
     public int Id { get; set; }
     public string Title { get; set; } = string.Empty;
     public ReleaseType ReleaseType { get; set; }

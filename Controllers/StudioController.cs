@@ -438,7 +438,10 @@ public class StudioController : Controller
             {
                 Id = release.Id,
                 Title = release.Title,
-                ReleaseType = release.ReleaseType
+                ReleaseType = release.ReleaseType,
+                CoverTrackId = release.Tracks
+                    .Where(t => t.UploaderId == ownerId && t.CoverImagePath != null && t.Visibility == TrackVisibility.Public)
+                    .OrderBy(t => t.Id).Select(t => (int?)t.Id).FirstOrDefault()
             })
             .Take(60)
             .ToListAsync();

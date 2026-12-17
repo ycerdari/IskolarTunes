@@ -42,7 +42,8 @@
             ctx.imageSmoothingQuality = 'high';
             ctx.drawImage(source, -w / 2, -h / 2, w, h);
             ctx.restore();
-            controls.querySelector('[data-scale]').value = Math.round(Number(zoom.value) * 100) + '%';
+            const percent = Number(zoom.value) * 100;
+            controls.querySelector('[data-scale]').value = percent < 1 ? '<1%' : Math.round(percent) + '%';
             controls.querySelector('[data-degrees]').value = angle.value + '°';
         }
         function reset() {
@@ -71,7 +72,11 @@
             controls.querySelector('[data-reset]').addEventListener('click', reset);
             controls.querySelector('[data-fit]').addEventListener('click', () => {
                 x = y = 0;
-                zoom.value = String(Math.min(source.width, source.height) / Math.max(source.width, source.height));
+                const radians = Number(angle.value) * Math.PI / 180;
+                const c = Math.abs(Math.cos(radians)), s = Math.abs(Math.sin(radians));
+                const { width, height } = source;
+                const extent = Math.max(width * c + height * s, width * s + height * c);
+                zoom.value = String(Math.min(width, height) / extent);
                 draw();
             });
             controls.querySelectorAll('[data-turn]').forEach(button => button.addEventListener('click', () => {
