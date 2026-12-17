@@ -61,6 +61,7 @@ public class DedicationService
         var notes = Visible();
         if (filter == "mine" || filter == "archived")
         {
+            if (viewerId == null) return Array.Empty<DedicationNoteViewModel>();
             notes = _db.Dedications.AsNoTracking().Where(d => d.FromUserId == viewerId && d.OwnerDeletedAt == null
                 && d.IsArchived == (filter == "archived"));
         }
@@ -104,9 +105,9 @@ public class DedicationService
     {
         var notes = _db.Dedications.AsNoTracking().Where(d => d.Id == id && d.OwnerDeletedAt == null);
         if (viewerId == null)
-            notes = notes.Where(d => !d.IsArchived && d.Privacy == "Public");
+            notes = notes.Where(d => !d.IsArchived && (d.Privacy == "Public" || d.Privacy == "Unlisted"));
         else
-            notes = notes.Where(d => (d.FromUserId == viewerId) || (!d.IsArchived && d.Privacy == "Public"));
+            notes = notes.Where(d => (d.FromUserId == viewerId) || (!d.IsArchived && (d.Privacy == "Public" || d.Privacy == "Unlisted")));
 
         var details = await notes.Select(d => new DedicationDetailsViewModel
         {
@@ -122,7 +123,7 @@ public class DedicationService
             IsArchived = d.IsArchived, IsMine = d.FromUserId == viewerId && viewerId != null
         }).FirstOrDefaultAsync();
         if (details == null) return null;
-        if (!details.IsMine && !await Visible().AnyAsync(d => d.Id == id && d.Privacy == "Public")) return null;
+        if (!details.IsMine && !await Visible().AnyAsync(d => d.Id == id && (d.Privacy == "Public" || d.Privacy == "Unlisted"))) return null;
         return details;
     }
 
@@ -240,6 +241,8 @@ public class DedicationService
             return DedicationOperationResult.Fail("Check the recipient and message length.");
         if (LinkPattern.IsMatch(message) || BlockedWordPattern.IsMatch(message))
             return DedicationOperationResult.Fail("Please rephrase your message.");
+        if (!await _notifications.CanReceiveDedicationAsync(toName))
+            return DedicationOperationResult.Fail("This dedication could not be sent.");
         var allowExplicit = !await _db.UserSettings.AnyAsync(s =>
             s.UserId == userId && s.Key == "expl" && s.Value == "0");
         var validTrack = await _db.Tracks.PublicTracks(allowExplicit)
@@ -292,7 +295,7 @@ public class DedicationService
             return DedicationOperationResult.Fail("Reason is too long.");
 
         var isVisible = await _db.Dedications.AnyAsync(d =>
-            d.Id == dedicationId && d.OwnerDeletedAt == null && !d.IsArchived && d.Privacy == "Public" && !d.IsHidden && d.TrackId != null
+            d.Id == dedicationId && d.OwnerDeletedAt == null && !d.IsArchived && (d.Privacy == "Public" || d.Privacy == "Unlisted") && !d.IsHidden && d.TrackId != null
             && d.Track != null && d.Track.Visibility == TrackVisibility.Public
             && d.Track.Uploader!.ArtistProfile != null
             && d.Track.Uploader.ArtistProfile.Status == ArtistStatus.Approved
