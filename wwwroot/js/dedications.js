@@ -14,6 +14,11 @@
 
     function dialogsRoot() { return document.getElementById('dedicationDialogs'); }
 
+    var activeFilter = 'public';
+    var boardSearch = '';
+    var boardSort = 'recent';
+    var boardSearchTimer = null;
+
     var readerVersion = 0;
     window.addEventListener('it:before-swap', function () { readerVersion++; });
 
@@ -35,6 +40,7 @@
                 if (current() && opener?.isConnected) opener.focus();
             }, { once:true });
             dialog.showModal();
+            if (openId === 'dedicationComposer') setupPreview(dialog);
         } catch (_) {
             if (!current()) return;
             var box = document.createElement('p');
@@ -76,6 +82,7 @@
         }
 
         var url = host.getAttribute('data-wall-url');
+        if (url) url += '?filter=' + encodeURIComponent(activeFilter) + '&search=' + encodeURIComponent(boardSearch) + '&sort=' + encodeURIComponent(boardSort);
         if (!url) { showLoadError(); return; }
 
         var controller = new AbortController();
@@ -91,6 +98,16 @@
             if (handleSessionExpiry(res)) return;
             if (!res.ok) { showLoadError(); return; }
             host.innerHTML = await res.text();
+            var searchBox = host.querySelector('#dedSearch');
+            var sortBox = host.querySelector('#dedSort');
+            if (searchBox) searchBox.value = boardSearch;
+            if (sortBox) sortBox.value = boardSort;
+            host.querySelectorAll('[data-ded-filter]').forEach(function (button) {
+                button.setAttribute('aria-pressed', String(button.dataset.dedFilter === activeFilter));
+            });
+            var status = host.querySelector('#dedBoardStatus');
+            if (status && activeFilter === 'mine') status.textContent = 'Your notebook: edit, archive or delete notes you wrote.';
+            if (status && activeFilter === 'archived') status.textContent = 'Archived notes are hidden from the public board. Restore them anytime.';
         } catch (error) {
             showLoadError();
         } finally {
@@ -109,6 +126,40 @@
     document.addEventListener('click', function (e) {
         var target = e.target instanceof Element ? e.target : null;
         if (!target) return;
+
+        var filterBtn = target.closest('[data-ded-filter]');
+        if (filterBtn) {
+            activeFilter = filterBtn.getAttribute('data-ded-filter') || 'public';
+            loadWall();
+            return;
+        }
+
+        if (target.closest('[data-ded-compose]')) {
+            var composeRoot = dialogsRoot();
+            if (composeRoot) loadInto(composeRoot.getAttribute('data-compose-url'), 'dedicationComposer', target);
+            return;
+        }
+
+        var editButton = target.closest('[data-ded-edit]');
+        if (editButton) {
+            loadInto('/dedications/edit/' + encodeURIComponent(editButton.getAttribute('data-ded-edit')), 'dedicationComposer', editButton);
+            return;
+        }
+
+        var archiveButton = target.closest('[data-ded-archive]');
+        if (archiveButton) {
+            manageOwn('/dedications/archive/' + encodeURIComponent(archiveButton.getAttribute('data-ded-archive')),
+                { archived: archiveButton.getAttribute('data-archived') }, archiveButton);
+            return;
+        }
+
+        var deleteButton = target.closest('[data-ded-delete]');
+        if (deleteButton) {
+            if (window.confirm('Delete your dedication? This removes it from your collection and the public board.')) {
+                manageOwn('/dedications/delete/' + encodeURIComponent(deleteButton.getAttribute('data-ded-delete')), {}, deleteButton);
+            }
+            return;
+        }
 
         if (target.closest('#dedicateBtn')) {
             var composeRoot = dialogsRoot();
@@ -170,12 +221,87 @@
         }
     });
 
+    document.addEventListener('change', function (e) {
+        var target = e.target;
+        if (!target) return;
+        if (target.id === 'dedSort') {
+            boardSort = target.value;
+            loadWall();
+        } else if (target.closest && target.closest('#dedicationComposer')) {
+            refreshPreview(target.closest('#dedicationComposer'));
+        }
+    });
+
     document.addEventListener('input', function (e) {
+        if (e.target && e.target.id === 'dedSearch') {
+            boardSearch = e.target.value;
+            if (boardSearchTimer) window.clearTimeout(boardSearchTimer);
+            boardSearchTimer = window.setTimeout(loadWall, 350);
+            return;
+        }
+        if (e.target && e.target.closest && e.target.closest('#dedicationComposer'))
+            refreshPreview(e.target.closest('#dedicationComposer'));
         if (e.target && e.target.id === 'dedicationMessage') {
             var counter = document.getElementById('dedicationCounter');
             if (counter) counter.textContent = e.target.value.length + ' / 140';
         }
     });
+
+    function setupPreview(dialog) {
+        refreshPreview(dialog);
+    }
+
+    function refreshPreview(dialog) {
+        if (!dialog || !dialog.querySelector) return;
+        var form = dialog.querySelector('#dedicationForm');
+        var preview = dialog.querySelector('#dedicationPreview');
+        if (!form || !preview) return;
+        function choice(key, fallback) {
+            var selected = form.querySelector('input[name="' + key + '"]:checked');
+            return selected ? selected.value : fallback;
+        }
+        preview.className = 'ded-preview-note paper-' + choice('paperTemplate', 'notebook') +
+            ' ink-' + choice('paperColor', 'cream') + ' font-' + choice('handwriting', 'diary');
+        var recipient = form.querySelector('input[name="toName"]');
+        var message = form.querySelector('textarea[name="message"]');
+        var song = form.querySelector('select[name="trackId"]');
+        var toEl = preview.querySelector('[data-preview-to]');
+        var msgEl = preview.querySelector('[data-preview-message]');
+        var songEl = preview.querySelector('[data-preview-song]');
+        var stickerEl = preview.querySelector('[data-preview-sticker]');
+        if (toEl) toEl.textContent = 'Para kay ' + (recipient && recipient.value.trim() || 'someone special');
+        if (msgEl) msgEl.textContent = message && message.value.trim() || 'Your story starts here… ♡';
+        if (songEl) songEl.textContent = '♫ ' + (song && song.selectedIndex >= 0 ? song.options[song.selectedIndex].text : 'Choose a song');
+        if (stickerEl) {
+            var symbols = { heart:'♡', star:'☆', sparkle:'✧', music:'♫', flower:'✿', coffee:'☕', none:'' };
+            stickerEl.textContent = symbols[choice('sticker', 'heart')] || '';
+        }
+        var counter = dialog.querySelector('#dedicationCounter');
+        if (counter && message) counter.textContent = message.value.length + ' / 140';
+    }
+
+    async function manageOwn(url, payload, button) {
+        var wall = document.getElementById('dedicationsWall');
+        if (!wall || !button) return;
+        button.disabled = true;
+        try {
+            var body = new URLSearchParams(payload);
+            var res = await fetch(url, {
+                method: 'POST', credentials: 'same-origin', redirect: 'manual',
+                headers: { 'RequestVerificationToken': token(wall), 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: body.toString()
+            });
+            if (handleSessionExpiry(res)) return;
+            var response = await res.json();
+            if (!res.ok || !response.ok) throw new Error(response.message || 'Unable to update this note.');
+            announce(response.message || 'Dedication updated.');
+            await loadWall();
+        } catch (error) {
+            announce(error.message || 'Unable to update this note.');
+        } finally {
+            button.disabled = false;
+        }
+    }
 
     document.addEventListener('submit', function (e) {
         var form = e.target;
@@ -218,7 +344,7 @@
                     if (counter) counter.textContent = '0 / 140';
                     if (errorEl) { errorEl.hidden = true; errorEl.textContent = ''; }
                     loadWall();
-                    announce('Dedication posted.');
+                    announce('Dedication saved.');
                 } else if (errorEl) {
                     errorEl.textContent = data.message || 'Something went wrong.';
                     errorEl.hidden = false;
