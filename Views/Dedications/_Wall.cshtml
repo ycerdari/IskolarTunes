@@ -14,7 +14,8 @@
     </div>
     <div class="ded-toolbar" aria-label="Dedication board options">
         <div class="ded-tabs" role="group" aria-label="Choose dedication collection">
-            <button type="button" class="ded-tab" data-ded-filter="public" aria-pressed="true">✧ For You</button>
+            <button type="button" class="ded-tab" data-ded-filter="for-you" aria-pressed="true">✧ For You</button>
+            <button type="button" class="ded-tab" data-ded-filter="public" aria-pressed="false">▤ Public Board</button>
             <button type="button" class="ded-tab" data-ded-filter="mine" aria-pressed="false">♡ My Dedications</button>
             <button type="button" class="ded-tab" data-ded-filter="archived" aria-pressed="false">▣ Archived</button>
         </div>
@@ -55,6 +56,7 @@
                                     <summary aria-label="Manage your dedication">•••</summary>
                                     <div class="ded-actions">
                                         <button type="button" data-ded-edit="@note.Id">✎ Edit</button>
+                                        <button type="button" data-ded-duplicate="@note.Id">⊕ Duplicate</button>
                                         @if (note.IsArchived)
                                         {
                                             <button type="button" data-ded-archive="@note.Id" data-archived="false">↩ Restore</button>
