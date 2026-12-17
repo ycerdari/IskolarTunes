@@ -2,6 +2,7 @@
 @{ var culture = System.Globalization.CultureInfo.InvariantCulture; }
 
 <section class="it-ded-wall it-ded-scrapbook" aria-labelledby="dedicationsTitle">
+    @Html.AntiForgeryToken()
     <div class="ded-scrapbook-hero">
         <div class="ded-polaroid" aria-hidden="true"><span>iskolar♡</span></div>
         <div class="ded-scrapbook-head">
