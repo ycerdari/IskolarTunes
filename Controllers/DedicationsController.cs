@@ -23,7 +23,7 @@ public class DedicationsController : Controller
     public IActionResult Index() => View();
 
     [HttpGet("wall")]
-    public async Task<IActionResult> Wall(string filter = "public", string? search = null, string sort = "recent")
+    public async Task<IActionResult> Wall(string filter = "for-you", string? search = null, string sort = "recent")
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId == null) return Challenge();
@@ -60,6 +60,17 @@ public class DedicationsController : Controller
         if (userId == null) return Challenge();
         var vm = await _dedications.GetEditComposeAsync(id, userId);
         return vm == null ? NotFound() : PartialView("_Composer", vm);
+    }
+
+    [HttpGet("duplicate/{id:int}")]
+    public async Task<IActionResult> Duplicate(int id)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId == null) return Challenge();
+        var vm = await _dedications.GetEditComposeAsync(id, userId);
+        if (vm == null) return NotFound();
+        vm.EditingId = null; // Duplicate is a draft until explicitly posted.
+        return PartialView("_Composer", vm);
     }
 
     [HttpPost("update/{id:int}"), ValidateAntiForgeryToken]
