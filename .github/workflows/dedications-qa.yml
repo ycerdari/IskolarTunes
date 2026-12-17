@@ -9,6 +9,18 @@ permissions:
   contents: read
 
 jobs:
+  release-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Release build
+        env:
+          SixLaborsLicenseKey: ${{ secrets.SIXLABORS_LICENSE_KEY }}
+        run: dotnet build IskolarTunes.csproj -c Release
   regression:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -20,8 +32,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Release build
-        run: dotnet build IskolarTunes.csproj -c Release
       - name: JavaScript regression suite
         run: node --test tests/*.test.js
       - name: Start isolated SQL Server
@@ -40,7 +50,7 @@ jobs:
           echo "Isolated SQL Server failed to become ready."
           exit 1
       - name: .NET regression and SQL migration tests
-        run: dotnet test tests/IskolarTunes.Tests/IskolarTunes.Tests.csproj -c Release --logger "console;verbosity=normal"
+        run: dotnet test tests/IskolarTunes.Tests/IskolarTunes.Tests.csproj -c Debug --logger "console;verbosity=normal"
       - name: Remove disposable SQL Server
         if: always()
         run: docker rm -f -v iskolar-qa || true
