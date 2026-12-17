@@ -1,3 +1,4 @@
+/* STREET-BOLD-V3 | IskolarTunes | after-class-controls.css */
 /* After Class — listener, authentication and Studio only. */
 :root {
     --ac-brass: linear-gradient(155deg,#fff0ae 0%,#ffdb70 38%,#eeb64d 85%,#ffcf68);
@@ -441,3 +442,209 @@ body.it-panel-open #itPlayerPanel { box-shadow: -18px 0 60px #07010544; }
     #itFullSeek { appearance: auto; }
 }
 html[data-it-spin="0"] #itArtwork[data-style=vinyl] #itFullCover { animation: none; }
+
+/* Street Bold button colors and interaction states */
+:root {
+    --sb-fill: #800d2f;
+    --sb-stripe: #a21b39;
+    --sb-ink: #fff4de;
+    --sb-shadow: #220d1d;
+    --sb-hover: #ad2145;
+    --sb-down: #530b23;
+    --sb-muted: #d5c6b2;
+    --sb-muted-ink: #543947;
+    --sb-soft: #fffcf8;
+    --sb-soft-stripe: #f4e6e6;
+    --sb-soft-selected: #f7e9e6;
+    --sb-soft-ink: #800d2f;
+    --sb-soft-edge: #cca9a5;
+    --sb-soft-shadow: #62233a;
+    --sb-soft-hover: #f3e1de;
+    --sb-soft-down: #ddc6c0;
+}
+:root[data-bs-theme=dark] {
+    --sb-fill: #ffbf35;
+    --sb-stripe: #f4ad18;
+    --sb-ink: #280d1b;
+    --sb-shadow: #821039;
+    --sb-hover: #ffe694;
+    --sb-down: #e99c10;
+    --sb-muted: #644f5f;
+    --sb-muted-ink: #e1cedc;
+    --sb-soft: #38212e;
+    --sb-soft-stripe: #4a343f;
+    --sb-soft-selected: #4a2236;
+    --sb-soft-ink: #fff6e9;
+    --sb-soft-edge: #6f3d51;
+    --sb-soft-shadow: #74102d;
+    --sb-soft-hover: #51223a;
+    --sb-soft-down: #26111e;
+}
+/* These backdrops stay dark when the page switches to light mode. */
+:root[data-bs-theme=light] :is(.it-hero, .it-journey, .it-collection-hero,
+    .it-admin-banner, .press-hero, .records-hero, #itExpanded) {
+    --sb-edge: #d36b80;
+    --sb-selected: #ffce6b;
+    --sb-soft: #381525;
+    --sb-soft-stripe: #4a2936;
+    --sb-soft-selected: #55162f;
+    --sb-soft-ink: #fff4de;
+    --sb-soft-edge: #b57e8b;
+    --sb-soft-shadow: #1b0615;
+    --sb-soft-hover: #611735;
+    --sb-soft-down: #240d1b;
+}
+
+/* Only the controls in the final rule use these properties. Each button
+   gets fresh values, including the inner spans in the player and uploader. */
+@media not (forced-colors: active) {
+    :where(a, button, input, .it-ctl-c, .it-upload-dropzone-button) {
+        --sb-btn-face: var(--sb-fill);
+        --sb-btn-slice: var(--sb-stripe);
+        --sb-btn-ink: var(--sb-ink);
+        --sb-btn-edge: var(--sb-edge, transparent);
+        --sb-btn-under: var(--sb-shadow);
+        --sb-btn-over: var(--sb-hover);
+        --sb-btn-down: var(--sb-down);
+        --sb-btn-offset: 3px;
+        --sb-btn-cut: 80%;
+        --sb-btn-image: linear-gradient(115deg, transparent calc(var(--sb-btn-cut) - .4px),
+            var(--sb-btn-slice) calc(var(--sb-btn-cut) + .4px));
+        --sb-btn-shadow: var(--sb-btn-offset) var(--sb-btn-offset) 0 var(--sb-btn-under);
+        --sb-btn-shift: none;
+        --sb-btn-duration: .095s;
+    }
+
+    :is(.it-ctl-c, .it-dock-play, .it-transport button, .it-tracks-play,
+        .it-collection-track-play, .edition-play, .press-listen, .mp-play) {
+        --sb-btn-cut: 69%;
+    }
+
+    /* Secondary actions keep a quieter fill. */
+    :is(.it-pill-ghost, .it-icon-btn:not(.it-dock-play), .it-auth-gb, .it-auth-toggle,
+        .btn-outline-primary, .btn-outline-secondary, .it-studio-theme, .it-studio-logout,
+        .it-tracks-button-quiet, .it-song-more, .it-library-cancel, .it-collection-manage,
+        .it-collection-shuffle, .press-save, .press-follow, .edition-save,
+        .vault-actions > :not(.vault-gold), [data-bulk]:not([data-bulk=play]),
+        .it-collab-secondary, .it-sessions-secondary, .tc-button:not(.tc-primary),
+        [data-sync]:not([data-sync=join], [data-sync=host], [data-sync=continue]),
+        .it-ctl:not(.it-ctl-main) > .it-ctl-c, .au-route-row > button,
+        .it-transport button:not([data-action=toggle]), .hf-aux .it-tool-row > button) {
+        --sb-btn-face: var(--sb-soft);
+        --sb-btn-slice: var(--sb-soft-stripe);
+        --sb-btn-ink: var(--sb-soft-ink);
+        --sb-btn-edge: var(--sb-soft-edge);
+        --sb-btn-under: var(--sb-soft-shadow);
+        --sb-btn-over: var(--sb-soft-hover);
+        --sb-btn-down: var(--sb-soft-down);
+        --sb-btn-offset: 2px;
+        --sb-btn-cut: 78%;
+    }
+
+    :is(a, button, .it-ctl-c):is(.on, [aria-pressed=true], [aria-expanded=true],
+        .it-ctl:is(.on, [aria-pressed=true]) > .it-ctl-c) {
+        --sb-soft: var(--sb-soft-selected);
+        --sb-soft-edge: var(--sb-selected, var(--sb-fill));
+        --sb-soft-ink: var(--sb-selected, var(--sb-fill));
+    }
+
+    /* Pointer and keyboard states work even when a touch screen is present. */
+    :root body :is(a, button, input, .it-ctl-c, .it-upload-dropzone-button):is(
+        :hover, :focus-visible, .it-ctl:is(:hover, :focus-visible) > .it-ctl-c,
+        .it-upload-dropzone:is(:hover, :focus-within) > .it-upload-dropzone-button) {
+        --sb-btn-face: var(--sb-btn-over);
+        --sb-btn-image: none;
+    }
+    :root body :is(a, button, input, .it-ctl-c, .it-upload-dropzone-button):is(
+        :active, .it-ctl:active > .it-ctl-c,
+        .it-upload-dropzone:active > .it-upload-dropzone-button) {
+        --sb-btn-face: var(--sb-btn-down);
+        --sb-btn-image: none;
+        --sb-btn-shadow: none;
+        --sb-btn-shift: var(--sb-btn-offset) var(--sb-btn-offset);
+    }
+    :root body :is(a, button, input, .it-ctl-c, .it-upload-dropzone-button):is(
+        :disabled, [aria-disabled=true], .disabled,
+        .it-ctl:is(:disabled, [aria-disabled=true]) > .it-ctl-c) {
+        --sb-btn-face: var(--sb-muted);
+        --sb-btn-ink: var(--sb-muted-ink);
+        --sb-btn-edge: transparent;
+        --sb-btn-image: none;
+        --sb-btn-shadow: none;
+        --sb-btn-shift: none;
+    }
+
+    /* The app loads several page themes after this file. Keep the solid
+       color independent of the diagonal detail and override their gloss. */
+    :root body :is(
+        .it-pill, .it-icon-btn, .it-auth-go, .it-auth-gb, .it-auth-toggle,
+        .btn-primary, .btn-outline-primary, .btn-outline-secondary,
+        .it-studio-theme, .it-studio-logout, .it-upload-dropzone-button,
+        .it-tracks-button, .it-tracks-play, .it-search-play, .it-song-more,
+        .it-library-create, .it-library-search-button, .it-library-cancel,
+        .vault-gold, .vault-actions > :is(button, a), button[data-bulk],
+        .it-collection-play, .it-collection-track-play, .it-collection-shuffle,
+        .it-collection-filter-button, .it-collection-manage,
+        .press-primary, .press-follow, .press-save, .press-listen, .edition-play, .edition-save,
+        .it-collab-primary, .it-collab-secondary, .it-sessions button, .tc-button,
+        .rw-primary, .ss-primary, .mp-play, button[data-save-mix], button[data-sync],
+        .it-ctl > .it-ctl-c, #iskoExpress .au-route-row > button[data-action],
+        #itExpanded .it-transport > button[data-action], #itExpanded .hf-aux .it-tool-row > button,
+        #itContinue, #sigRecovery [data-retry]
+    ):not(.it-pill-danger, .st-pill-danger, .it-tracks-button-danger, .ac-remove) {
+        background-color: var(--sb-btn-face, var(--sb-fill)) !important;
+        background-image: var(--sb-btn-image, none) !important;
+        background-origin: border-box;
+        background-clip: border-box;
+        background-size: 100% 100%;
+        background-position: center;
+        color: var(--sb-btn-ink, var(--sb-ink)) !important;
+        border-color: var(--sb-btn-edge, transparent) !important;
+        box-shadow: var(--sb-btn-shadow, none) !important;
+        text-shadow: none;
+        filter: none;
+        scale: none;
+        transform: none;
+        translate: var(--sb-btn-shift, none);
+        transition: box-shadow var(--sb-btn-duration) ease-out, translate var(--sb-btn-duration) ease-out;
+    }
+
+    :root body :is(
+        .it-pill, .it-icon-btn, .it-auth-go, .it-auth-gb, .it-auth-toggle,
+        .btn-primary, .btn-outline-primary, .btn-outline-secondary,
+        .it-studio-theme, .it-studio-logout, .it-upload-dropzone-button,
+        .it-tracks-button, .it-tracks-play, .it-search-play, .it-song-more,
+        .it-library-create, .it-library-search-button, .it-library-cancel,
+        .vault-gold, .vault-actions > :is(button, a), button[data-bulk],
+        .it-collection-play, .it-collection-track-play, .it-collection-shuffle,
+        .it-collection-filter-button, .it-collection-manage,
+        .press-primary, .press-follow, .press-save, .press-listen, .edition-play, .edition-save,
+        .it-collab-primary, .it-collab-secondary, .it-sessions button, .tc-button,
+        .rw-primary, .ss-primary, .mp-play, button[data-save-mix], button[data-sync],
+        .it-ctl > .it-ctl-c, #iskoExpress .au-route-row > button[data-action],
+        #itExpanded .it-transport > button[data-action], #itExpanded .hf-aux .it-tool-row > button,
+        #itContinue, #sigRecovery [data-retry]
+    ):not(.it-pill-danger, .st-pill-danger, .it-tracks-button-danger, .ac-remove):is(:disabled, [aria-disabled=true], .disabled,
+        .it-ctl:is(:disabled, [aria-disabled=true]) > .it-ctl-c) {
+        opacity: 1;
+        cursor: not-allowed;
+    }
+    :root body .it-journey .it-ctl:is(:active, :disabled, [aria-disabled=true]) {
+        opacity: 1;
+        filter: none;
+        scale: none;
+    }
+}
+@media (min-width: 768px) {
+    :root .it-ctl-main > .it-ctl-c { --sb-btn-offset: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    :root body :is(a, button, input, .it-ctl-c, .it-upload-dropzone-button) {
+        --sb-btn-duration: 0s;
+        --sb-btn-shift: none !important;
+    }
+}
+:root[data-it-rmot] body :is(a, button, input, .it-ctl-c, .it-upload-dropzone-button) {
+    --sb-btn-duration: 0s;
+    --sb-btn-shift: none !important;
+}
