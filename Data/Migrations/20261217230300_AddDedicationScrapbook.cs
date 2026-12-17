@@ -21,6 +21,7 @@ public sealed class AddDedicationScrapbook : Migration
         migrationBuilder.AddColumn<bool>(name: "IsArchived", table: "Dedications", type: "bit", nullable: false, defaultValue: false);
         migrationBuilder.AddColumn<DateTime>(name: "OwnerDeletedAt", table: "Dedications", type: "datetime2", nullable: true);
         migrationBuilder.AddColumn<DateTime>(name: "UpdatedAt", table: "Dedications", type: "datetime2", nullable: true);
+        migrationBuilder.AddColumn<string>(name: "ShareToken", table: "Dedications", type: "nvarchar(32)", maxLength: 32, nullable: true);
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
@@ -33,5 +34,6 @@ public sealed class AddDedicationScrapbook : Migration
         migrationBuilder.DropColumn(name: "IsArchived", table: "Dedications");
         migrationBuilder.DropColumn(name: "OwnerDeletedAt", table: "Dedications");
         migrationBuilder.DropColumn(name: "UpdatedAt", table: "Dedications");
+        migrationBuilder.DropColumn(name: "ShareToken", table: "Dedications");
     }
 }
