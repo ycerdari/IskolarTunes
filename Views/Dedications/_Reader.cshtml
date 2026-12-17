@@ -10,22 +10,45 @@
             </button>
         </div>
 
-        <h2 class="it-ded-reader-to">Para kay @Model.ToName</h2>
-        <p class="it-ded-reader-msg">&ldquo;@Model.Message&rdquo;</p>
-        <p class="it-ded-reader-from">from @Model.FromDisplay</p>
+        <div class="ded-reader-stationery ded-preview-note paper-@Model.PaperTemplate ink-@Model.PaperColor font-@Model.Handwriting">
+            <span class="ded-preview-tape" aria-hidden="true"></span>
+            <h2 class="it-ded-reader-to">Para kay @Model.ToName</h2>
+            <p class="it-ded-reader-msg">&ldquo;@Model.Message&rdquo;</p>
+            <p class="it-ded-reader-from">from @Model.FromDisplay</p>
+            <span class="ded-preview-sticker" aria-hidden="true">@(Model.Sticker switch { "star" => "☆", "sparkle" => "✧", "music" => "♫", "flower" => "✿", "coffee" => "☕", "none" => "", _ => "♡" })</span>
+        </div>
 
         <div class="it-ded-song-card">
             <div>
                 <div class="it-ded-song-title">@Model.TrackTitle</div>
                 <div class="it-ded-song-artist">@Model.TrackArtist</div>
             </div>
-            <button type="button" class="it-pill" data-ded-play="@Model.TrackId"
+            <button type="button" class="it-pill" disabled="@(Model.TrackId == 0 ? "disabled" : null)" data-ded-play="@Model.TrackId"
                     data-title="@Model.TrackTitle" data-artist="@Model.TrackArtist"
                     data-college="@Model.College" data-duration="@Model.DurationSeconds">
                 Play song
             </button>
         </div>
 
-        <button type="button" class="it-link" data-report="@Model.Id">Report</button>
+        @if (Model.IsMine)
+        {
+            <div class="ded-reader-owner">
+                <span>This is your note.</span>
+                <button type="button" class="it-pill" data-ded-edit="@Model.Id">Edit</button>
+                @if (Model.IsArchived)
+                {
+                    <button type="button" class="it-pill it-pill-ghost" data-ded-archive="@Model.Id" data-archived="false">Restore</button>
+                }
+                else
+                {
+                    <button type="button" class="it-pill it-pill-ghost" data-ded-archive="@Model.Id" data-archived="true">Archive</button>
+                }
+                <button type="button" class="ded-danger-button" data-ded-delete="@Model.Id">Delete</button>
+            </div>
+        }
+        else
+        {
+            <button type="button" class="it-link" data-report="@Model.Id">Report</button>
+        }
     </div>
 </dialog>
