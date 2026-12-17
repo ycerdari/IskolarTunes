@@ -172,6 +172,8 @@
 
         var editButton = target.closest('[data-ded-edit]');
         if (editButton) {
+            var previousDialog = editButton.closest('dialog');
+            if (previousDialog) previousDialog.close();
             loadInto('/dedications/edit/' + encodeURIComponent(editButton.getAttribute('data-ded-edit')), 'dedicationComposer', editButton);
             return;
         }
@@ -332,6 +334,8 @@
             var response = await res.json();
             if (!res.ok || !response.ok) throw new Error(response.message || 'Unable to update this note.');
             announce(response.message || 'Dedication updated.');
+            var activeReader = button.closest('dialog');
+            if (activeReader) activeReader.close();
             await loadWall();
         } catch (error) {
             announce(error.message || 'Unable to update this note.');
