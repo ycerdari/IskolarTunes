@@ -39,6 +39,10 @@ public class Dedication
     [StringLength(12)]
     public string Privacy { get; set; } = "Public";
 
+    // Unguessable token required for link-only access by another user.
+    [StringLength(32)]
+    public string? ShareToken { get; set; }
+
     public bool IsArchived { get; set; }
     public DateTime? OwnerDeletedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
