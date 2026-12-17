@@ -46,9 +46,9 @@ public class DedicationsController : Controller
     }
 
     [HttpGet("details/{id:int}")]
-    public async Task<IActionResult> Details(int id)
+    public async Task<IActionResult> Details(int id, string? key = null)
     {
-        var vm = await _dedications.GetDetailsAsync(id, User.FindFirstValue(ClaimTypes.NameIdentifier));
+        var vm = await _dedications.GetDetailsAsync(id, User.FindFirstValue(ClaimTypes.NameIdentifier), key);
         if (vm == null) return NotFound();
         return PartialView("_Reader", vm);
     }
@@ -120,12 +120,12 @@ public class DedicationsController : Controller
     }
 
     [HttpPost("report"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Report(int id, string? reason)
+    public async Task<IActionResult> Report(int id, string? reason, string? key = null)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId == null) return Challenge();
 
-        var result = await _dedications.ReportAsync(id, userId, reason);
+        var result = await _dedications.ReportAsync(id, userId, reason, key);
         return StatusCode(result.StatusCode, new
         {
             ok = result.Ok,
