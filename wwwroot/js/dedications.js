@@ -30,6 +30,7 @@
         var version = ++editorVersion;
         var current = dock.querySelector('dialog[open]');
         if (current && current.dataset.url === url && opener) {
+            setMode(current, false);
             current.querySelector('[name=toName]').focus();
             return;
         }

@@ -36,17 +36,16 @@ public sealed class DatabaseSeeder
 
     private static readonly DemoDedicationSeed[] DemoDedications =
     [
-        new("everyone finding their rhythm", "A little melody for the long days. Keep going; your next bright moment is closer than it feels.", "morning-signal"),
-        new("my classmates", "May this song make the walk home feel a little lighter. We made it through another week together.", "open-window"),
-        new("future me", "Remember to pause, breathe, and be proud of how far you have come.", "quiet-current"),
-        new("my study buddy", "Thanks for the coffee, notes, and motivation. Let’s ace this sem! ♡", "morning-signal"),
-        new("you", "Thank you for making ordinary days feel special.", "blue-hour"),
-        new("my pen pal", "See you by the library after class. Bring your favorite mixtape!", "open-window"),
-        new("crush…", "Hindi pa tayo close, pero this song is for you. Keep slaying! :)", "paper-satellites"),
-        new("mama", "All my wins are for you. Thank you always ♡", "blue-hour"),
-        new("section 1–2", "Ang chaotic natin pero ang solid! Labyu guys ♡", "quiet-current"),
-        new("my besties", "I love my seatmates from 1–2! Same classroom next sem, please ♡", "blue-hour"),
-        new("my blockmates", "Survived another hell week with you!! Proud of us always ♡", "morning-signal")
+        new("everyone finding their rhythm", "A little melody for the long days. Keep going; your next bright moment is closer than it feels.", "morning-signal", "cream", "torn"),
+        new("my classmates", "May this song make the walk home feel a little lighter. We made it through another week together.", "open-window", "sage", "label"),
+        new("future me", "Remember to pause, breathe, and be proud of how far you have come.", "quiet-current", "yellow", "sticky"),
+        new("my study buddy", "Thanks for the coffee, notes, and motivation. Let’s ace this sem! ♡", "morning-signal", "lilac", "torn"),
+        new("you", "Thank you for making ordinary days feel special.", "blue-hour", "cream", "notebook"),
+        new("crush…", "Hindi pa tayo close, pero this song is for you. Keep slaying! :)", "paper-satellites", "blue", "torn"),
+        new("mama", "All my wins are for you. Thank you always ♡", "blue-hour", "pink", "tag"),
+        new("section 1–2", "Ang chaotic natin pero ang solid! Labyu guys ♡", "quiet-current", "cream", "grid"),
+        new("my besties", "I love my seatmates from 1–2! Same classroom next sem, please ♡", "blue-hour", "cream", "torn"),
+        new("my blockmates", "Survived another hell week with you!! Proud of us always ♡", "morning-signal", "pink", "torn")
     ];
 
     private readonly ApplicationDbContext _db;
@@ -454,13 +453,9 @@ public sealed class DatabaseSeeder
         var local = DevelopmentDatabaseStartup.CanApplyMigrations(_environment.IsDevelopment(), true,
             !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME")),
             _db.Database.GetConnectionString() ?? "");
-        var papers = new[] { ("cream", "torn"), ("sage", "label"), ("yellow", "sticky"),
-            ("lilac", "torn"), ("cream", "notebook"), ("blue", "torn"),
-            ("pink", "tag"), ("cream", "grid"), ("cream", "torn"), ("pink", "torn") };
         foreach (var seed in DemoDedications.Take(local ? DemoDedications.Length : 3))
         {
             var track = tracks[seed.TrackKey];
-            var (color, template) = papers[Array.IndexOf(DemoDedications, seed)];
             var existing = await _db.Dedications.IgnoreQueryFilters().FirstOrDefaultAsync(
                 item => item.FromUserId == listener.Id && item.TrackId == track.Id && item.Message == seed.Message,
                 cancellationToken);
@@ -470,8 +465,8 @@ public sealed class DatabaseSeeder
                 existing.ToName = seed.ToName;
                 if (local && existing.UpdatedAt == null && existing.OwnerDeletedAt == null)
                 {
-                    existing.PaperColor = color;
-                    existing.PaperTemplate = template;
+                    existing.PaperColor = seed.Color;
+                    existing.PaperTemplate = seed.Template;
                 }
                 continue;
             }
@@ -480,8 +475,8 @@ public sealed class DatabaseSeeder
             {
                 FromUserId = listener.Id,
                 FromName = "IskolarTunes Demo Listener",
-                PaperColor = local ? color : "cream",
-                PaperTemplate = local ? template : "notebook",
+                PaperColor = local ? seed.Color : "cream",
+                PaperTemplate = local ? seed.Template : "notebook",
                 IsAnonymous = false,
                 ToName = seed.ToName,
                 TrackId = track.Id,
@@ -496,5 +491,5 @@ public sealed class DatabaseSeeder
 
     private sealed record DemoArtistSeed(string Key, string Email, string StageName, string College);
     private sealed record DemoTrackSeed(string Key, string Title, string ArtistKey, string[] Genres, int Frequency);
-    private sealed record DemoDedicationSeed(string ToName, string Message, string TrackKey);
+    private sealed record DemoDedicationSeed(string ToName, string Message, string TrackKey, string Color, string Template);
 }
