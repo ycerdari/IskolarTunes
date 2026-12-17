@@ -195,7 +195,8 @@ public class DedicationService
             return DedicationOperationResult.Fail("This artist does not accept dedications on this track.", StatusCodes.Status403Forbidden);
 
         var since = DateTime.UtcNow.AddHours(-1);
-        var recentCount = await _db.Dedications
+        // Deleted or moderated posts still count toward the hourly posting limit.
+        var recentCount = await _db.Dedications.IgnoreQueryFilters()
             .CountAsync(d => d.FromUserId == posterUserId && d.CreatedAt >= since);
         if (recentCount >= 5)
             return DedicationOperationResult.Fail("Please wait before posting again.", StatusCodes.Status429TooManyRequests);
@@ -338,13 +339,13 @@ public class DedicationService
 
     // Hides and detaches notes before track deletion; caller keeps both updates in one transaction.
     public Task<int> HideForTrackAsync(int trackId) =>
-        _db.Dedications.Where(d => d.TrackId == trackId)
+        _db.Dedications.IgnoreQueryFilters().Where(d => d.TrackId == trackId)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(d => d.IsHidden, true)
                 .SetProperty(d => d.TrackId, (int?)null));
 
     public Task<int> HideForUserTracksAsync(string userId) =>
-        _db.Dedications
+        _db.Dedications.IgnoreQueryFilters()
             .Where(d => d.Track != null && d.Track.UploaderId == userId)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(d => d.IsHidden, true)

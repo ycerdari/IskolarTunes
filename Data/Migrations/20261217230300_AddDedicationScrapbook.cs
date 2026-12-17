@@ -1,15 +1,11 @@
 using System;
-using IskolarTunes.Data;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace IskolarTunes.Data.Migrations;
 
-[DbContext(typeof(ApplicationDbContext))]
-[Migration("20261217230300_AddDedicationScrapbook")]
-public sealed class AddDedicationScrapbook : Migration
+public sealed partial class AddDedicationScrapbook : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
     {

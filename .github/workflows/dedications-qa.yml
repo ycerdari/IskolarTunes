@@ -1,0 +1,46 @@
+name: Dedications QA
+on:
+  push:
+    branches:
+      - feature/dedications-scrapbook-board
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Release build
+        run: dotnet build IskolarTunes.csproj -c Release
+      - name: JavaScript regression suite
+        run: node --test tests/*.test.js
+      - name: Start isolated SQL Server
+        shell: bash
+        run: |
+          password="Aa1!$(openssl rand -hex 20)"
+          echo "::add-mask::$password"
+          docker run --name iskolar-qa -d -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$password" -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+          for i in {1..60}; do
+            if docker exec iskolar-qa /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$password" -C -b -Q "SELECT 1" >/dev/null 2>&1; then
+              echo "ISKOLARTUNES_SQL_TEST_CONNECTION=Server=127.0.0.1,1433;Database=IskolarTunesDedicationsTest;User Id=sa;Password=$password;TrustServerCertificate=True;Encrypt=True;" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Isolated SQL Server failed to become ready."
+          exit 1
+      - name: .NET regression and SQL migration tests
+        run: dotnet test tests/IskolarTunes.Tests/IskolarTunes.Tests.csproj -c Release --logger "console;verbosity=normal"
+      - name: Remove disposable SQL Server
+        if: always()
+        run: docker rm -f -v iskolar-qa || true
