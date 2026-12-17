@@ -71,8 +71,9 @@
                 <fieldset class="ded-choice-group">
                     <legend>Who can read this note?</legend>
                     <label class="ded-privacy"><input type="radio" name="privacy" value="Public" checked="@(Model.Privacy == "Public")" /> Public board</label>
+                    <label class="ded-privacy"><input type="radio" name="privacy" value="Unlisted" checked="@(Model.Privacy == "Unlisted")" /> Link only</label>
                     <label class="ded-privacy"><input type="radio" name="privacy" value="Private" checked="@(Model.Privacy == "Private")" /> Only me</label>
-                    <p class="ded-editor-hint">Private notes can only be read by your account.</p>
+                    <p class="ded-editor-hint">Public notes appear on the board. Unlisted notes are readable with a direct link; private notes are yours alone.</p>
                 </fieldset>
             </div>
             <div class="ded-editor-preview" aria-live="polite">
