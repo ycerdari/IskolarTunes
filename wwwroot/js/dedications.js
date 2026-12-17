@@ -14,7 +14,7 @@
 
     function dialogsRoot() { return document.getElementById('dedicationDialogs'); }
 
-    var activeFilter = 'public';
+    var activeFilter = 'for-you';
     var boardSearch = '';
     var boardSort = 'recent';
     var boardSearchTimer = null;
@@ -173,6 +173,13 @@
         var editButton = target.closest('[data-ded-edit]');
         if (editButton) {
             loadInto('/dedications/edit/' + encodeURIComponent(editButton.getAttribute('data-ded-edit')), 'dedicationComposer', editButton);
+            return;
+        }
+
+        var duplicateButton = target.closest('[data-ded-duplicate]');
+        if (duplicateButton) {
+            loadInto('/dedications/duplicate/' + encodeURIComponent(duplicateButton.getAttribute('data-ded-duplicate')),
+                'dedicationComposer', duplicateButton);
             return;
         }
 
