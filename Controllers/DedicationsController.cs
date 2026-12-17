@@ -26,6 +26,7 @@ public class DedicationsController : Controller
     public async Task<IActionResult> Wall(string filter = "public", string? search = null, string sort = "recent")
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId == null) return Challenge();
         var notes = await _dedications.GetWallAsync(userId, filter, search, sort);
         return PartialView("_Wall", notes);
     }
