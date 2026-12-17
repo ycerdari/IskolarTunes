@@ -55,7 +55,7 @@ public class DedicationService
     }
 
     public async Task<IReadOnlyList<DedicationNoteViewModel>> GetWallAsync(
-        string? viewerId = null, string filter = "public", string? search = null, string sort = "recent", int take = 42)
+        string? viewerId = null, string filter = "for-you", string? search = null, string sort = "recent", int take = 42)
     {
         take = Math.Clamp(take, 1, 60);
         var notes = Visible();
@@ -68,7 +68,7 @@ public class DedicationService
         else
         {
             notes = notes.Where(d => d.Privacy == "Public" || d.Privacy == null
-                || (viewerId != null && d.FromUserId == viewerId));
+                || (filter == "for-you" && viewerId != null && d.FromUserId == viewerId));
         }
 
         if (!string.IsNullOrWhiteSpace(search))
