@@ -357,6 +357,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(12)
                     .HasColumnType("nvarchar(12)");
 
+                b.Property<string>("ShareToken")
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
                 b.Property<string>("Sticker")
                     .IsRequired()
                     .HasMaxLength(24)
