@@ -18,6 +18,11 @@
             <span class="ded-preview-sticker" aria-hidden="true">@(Model.Sticker switch { "star" => "☆", "sparkle" => "✧", "music" => "♫", "flower" => "✿", "coffee" => "☕", "none" => "", _ => "♡" })</span>
         </div>
 
+        @if (!Model.IsArchived)
+        {
+            <button type="button" class="it-pill it-pill-ghost" data-ded-copy-link="@Model.Id">Copy link to this dedication</button>
+        }
+
         <div class="it-ded-song-card">
             <div>
                 <div class="it-ded-song-title">@Model.TrackTitle</div>
