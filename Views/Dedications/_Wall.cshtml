@@ -1,28 +1,80 @@
 @model IReadOnlyList<IskolarTunes.ViewModels.DedicationNoteViewModel>
 @{ var culture = System.Globalization.CultureInfo.InvariantCulture; }
 
-<section class="it-ded-wall" aria-labelledby="dedicationsTitle">
-    <div class="it-section-head">
-        <h2 class="it-h2" id="dedicationsTitle">Dedications &middot; Para kay...</h2>
-        <button type="button" class="it-pill" id="dedicateBtn">Dedicate a song</button>
+<section class="it-ded-wall it-ded-scrapbook" aria-labelledby="dedicationsTitle">
+    <div class="ded-scrapbook-hero">
+        <div class="ded-polaroid" aria-hidden="true"><span>iskolar♡</span></div>
+        <div class="ded-scrapbook-head">
+            <span class="ded-chalk-kicker">ISKO NOTES · THE SCHOOL WALL</span>
+            <h2 id="dedicationsTitle">Dedications <span aria-hidden="true">♡</span></h2>
+            <p>Share a song, a message, and a little love.</p>
+        </div>
+        <span class="ded-hero-sketch" aria-hidden="true">♫ ✧</span>
     </div>
+    <div class="ded-toolbar" aria-label="Dedication board options">
+        <div class="ded-tabs" role="group" aria-label="Choose dedication collection">
+            <button type="button" class="ded-tab" data-ded-filter="public" aria-pressed="true">✧ For You</button>
+            <button type="button" class="ded-tab" data-ded-filter="mine" aria-pressed="false">♡ My Dedications</button>
+            <button type="button" class="ded-tab" data-ded-filter="archived" aria-pressed="false">▣ Archived</button>
+        </div>
+        <button type="button" class="it-pill ded-create" id="dedicateBtn">＋ Create dedication</button>
+    </div>
+    <div class="ded-board-search">
+        <label class="ded-search-label">
+            <span class="visually-hidden">Search dedications</span>
+            <input type="search" id="dedSearch" maxlength="80" placeholder="Search notes, songs, or recipients…" autocomplete="off" />
+        </label>
+        <label class="ded-sort-label">Sort
+            <select id="dedSort"><option value="recent">Most recent</option><option value="oldest">Oldest first</option></select>
+        </label>
+    </div>
+    <div class="ded-chalk-message" aria-live="polite" id="dedBoardStatus">Little notes, big feelings. Pick one to read or play its song.</div>
 
     @if (Model.Count == 0)
     {
-        <p class="it-muted">No dedications yet. Be the first to write one.</p>
+        <div class="ded-empty">
+            <span aria-hidden="true">♡ ✧ ♫</span>
+            <p>No notes on this board yet. Leave the first one!</p>
+            <button type="button" class="it-pill" data-ded-compose>Write a note</button>
+        </div>
     }
     else
     {
         <div class="it-ded-grid">
             @foreach (var note in Model)
             {
-                <button type="button" class="it-ded-note" data-dedication-url="@Url.Action("Details", "Dedications", new { id = note.Id })"
-                        style="--rot:@note.RotationDeg.ToString("0.0", culture)deg"
-                        aria-label="Read dedication for @note.ToName">
-                    <span class="it-ded-to">Para kay @note.ToName</span>
-                    <span class="it-ded-msg">&ldquo;@note.Message&rdquo;</span>
-                    <span class="it-ded-meta">&#9834; @note.TrackTitle &middot; @note.FromDisplay</span>
-                </button>
+                <article class="ded-note-wrap" style="--rot:@note.RotationDeg.ToString("0.0", culture)deg">
+                    <div class="ded-note-surface paper-@note.PaperTemplate ink-@note.PaperColor font-@note.Handwriting" data-ded-id="@note.Id">
+                        <span class="ded-note-attachment" aria-hidden="true"></span>
+                        @if (note.IsMine)
+                        {
+                            <div class="ded-note-owner">
+                                <span class="ded-mine-label">♡ Mine</span>
+                                <details class="ded-note-menu">
+                                    <summary aria-label="Manage your dedication">•••</summary>
+                                    <div class="ded-actions">
+                                        <button type="button" data-ded-edit="@note.Id">✎ Edit</button>
+                                        @if (note.IsArchived)
+                                        {
+                                            <button type="button" data-ded-archive="@note.Id" data-archived="false">↩ Restore</button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" data-ded-archive="@note.Id" data-archived="true">▤ Archive</button>
+                                        }
+                                        <button type="button" class="ded-danger" data-ded-delete="@note.Id">⌫ Delete</button>
+                                    </div>
+                                </details>
+                            </div>
+                        }
+                        <button type="button" class="it-ded-note" data-dedication-url="@Url.Action("Details", "Dedications", new { id = note.Id })" aria-label="Read dedication for @note.ToName">
+                            <span class="it-ded-to">Para kay @note.ToName</span>
+                            <span class="it-ded-msg">&ldquo;@note.Message&rdquo;</span>
+                            <span class="it-ded-meta">&#9834; @note.TrackTitle &middot; @note.FromDisplay</span>
+                            <span class="ded-sticker sticker-@note.Sticker" aria-hidden="true">@(note.Sticker switch { "star" => "☆", "sparkle" => "✧", "music" => "♫", "flower" => "✿", "coffee" => "☕", "none" => "", _ => "♡" })</span>
+                        </button>
+                    </div>
+                </article>
             }
         </div>
     }
