@@ -19,6 +19,22 @@ public sealed record DedicationOperationResult(bool Ok, string? Message, int? Id
 public class DedicationService
 {
     private const string DefaultReportReason = "Not specified";
+    private static readonly HashSet<string> Templates = new(StringComparer.Ordinal) { "notebook", "torn", "sticky", "tag", "label", "grid" };
+    private static readonly HashSet<string> Colors = new(StringComparer.Ordinal) { "cream", "pink", "blue", "sage", "yellow", "lilac" };
+    private static readonly HashSet<string> Fonts = new(StringComparer.Ordinal) { "diary", "notebook", "script", "marker", "typewriter" };
+    private static readonly HashSet<string> Stickers = new(StringComparer.Ordinal) { "heart", "star", "sparkle", "music", "flower", "coffee", "none" };
+    private static readonly HashSet<string> PrivacyOptions = new(StringComparer.Ordinal) { "Public", "Unlisted", "Private" };
+    private static string Pick(string? value, HashSet<string> allowed, string fallback) =>
+        value is not null && allowed.Contains(value) ? value : fallback;
+    private IQueryable<Dedication> Visible() =>
+        _db.Dedications.AsNoTracking()
+            .Where(d => d.OwnerDeletedAt == null && !d.IsArchived && !d.IsHidden
+                && d.TrackId != null && d.Track != null
+                && d.Track.Visibility == TrackVisibility.Public
+                && d.Track.Uploader!.ArtistProfile != null
+                && d.Track.Uploader.ArtistProfile.Status == ArtistStatus.Approved
+                && !_db.UserSettings.Any(setting => setting.UserId == d.Track.UploaderId
+                    && setting.Key == "allowded" && setting.Value == "0"));
 
     // TODO(decision): replace with the team's own list (roadmap section 9, item 3).
     private static readonly Regex BlockedWordPattern = new(
@@ -38,54 +54,92 @@ public class DedicationService
         _notifications = notifications;
     }
 
-    public async Task<IReadOnlyList<DedicationNoteViewModel>> GetWallAsync(int take = 6)
+    public async Task<IReadOnlyList<DedicationNoteViewModel>> GetWallAsync(
+        string? viewerId = null, string filter = "public", string? search = null, string sort = "recent", int take = 42)
     {
         take = Math.Clamp(take, 1, 60);
+        var notes = Visible();
+        if (filter == "mine" || filter == "archived")
+        {
+            notes = _db.Dedications.AsNoTracking().Where(d => d.FromUserId == viewerId && d.OwnerDeletedAt == null
+                && d.IsArchived == (filter == "archived"));
+        }
+        else
+        {
+            notes = notes.Where(d => d.Privacy == "Public" || d.Privacy == null
+                || (viewerId != null && d.FromUserId == viewerId));
+        }
 
-        return await _db.Dedications.AsNoTracking()
-            .Where(d => !d.IsHidden && d.TrackId != null && d.Track != null
-                && d.Track.Visibility == TrackVisibility.Public
-                && d.Track.Uploader!.ArtistProfile != null
-                && d.Track.Uploader.ArtistProfile.Status == ArtistStatus.Approved
-                && !_db.UserSettings.Any(setting => setting.UserId == d.Track.UploaderId
-                    && setting.Key == "allowded" && setting.Value == "0"))
-            .OrderByDescending(d => d.CreatedAt)
-            .ThenByDescending(d => d.Id)
-            .Take(take)
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            if (term.Length > 80) term = term[..80];
+            notes = notes.Where(d => d.ToName.Contains(term) || d.Message.Contains(term)
+                || d.FromName.Contains(term) || (d.Track != null && d.Track.Title.Contains(term)));
+        }
+
+        notes = sort == "oldest"
+            ? notes.OrderBy(d => d.CreatedAt).ThenBy(d => d.Id)
+            : notes.OrderByDescending(d => d.CreatedAt).ThenByDescending(d => d.Id);
+
+        var list = await notes.Take(take)
             .Select(d => new DedicationNoteViewModel
             {
-                Id = d.Id,
-                ToName = d.ToName,
-                Message = d.Message,
-                FromDisplay = d.FromName,
-                TrackTitle = d.Track!.Title,
-                RotationDeg = Rotation(d.Id)
-            })
-            .ToListAsync();
+                Id = d.Id, ToName = d.ToName, Message = d.Message,
+                FromDisplay = d.FromName, FromUserId = d.FromUserId,
+                TrackTitle = d.Track != null ? d.Track.Title : "Song unavailable",
+                PaperTemplate = d.PaperTemplate, PaperColor = d.PaperColor,
+                Handwriting = d.Handwriting, Sticker = d.Sticker,
+                Privacy = d.Privacy, IsArchived = d.IsArchived
+            }).ToListAsync();
+        foreach (var note in list)
+        {
+            note.IsMine = viewerId != null && note.FromUserId == viewerId;
+            note.RotationDeg = Rotation(note.Id);
+        }
+        return list;
     }
 
-    public async Task<DedicationDetailsViewModel?> GetDetailsAsync(int id)
+    public async Task<DedicationDetailsViewModel?> GetDetailsAsync(int id, string? viewerId = null)
     {
-        return await _db.Dedications.AsNoTracking()
-            .Where(d => d.Id == id && !d.IsHidden && d.TrackId != null
-                && d.Track != null && d.Track.Visibility == TrackVisibility.Public
-                && d.Track.Uploader!.ArtistProfile != null
-                && d.Track.Uploader.ArtistProfile.Status == ArtistStatus.Approved
-                && !_db.UserSettings.Any(setting => setting.UserId == d.Track.UploaderId
-                    && setting.Key == "allowded" && setting.Value == "0"))
-            .Select(d => new DedicationDetailsViewModel
-            {
-                Id = d.Id,
-                ToName = d.ToName,
-                Message = d.Message,
-                FromDisplay = d.FromName,
-                TrackId = d.TrackId!.Value,
-                TrackTitle = d.Track!.Title,
-                College = d.Track.College,
-                DurationSeconds = d.Track.DurationSeconds,
-                TrackArtist = d.Track.Uploader!.ArtistProfile!.StageName
-            })
-            .FirstOrDefaultAsync();
+        var notes = _db.Dedications.AsNoTracking().Where(d => d.Id == id && d.OwnerDeletedAt == null);
+        if (viewerId == null)
+            notes = notes.Where(d => !d.IsArchived && d.Privacy == "Public");
+        else
+            notes = notes.Where(d => (d.FromUserId == viewerId) || (!d.IsArchived && d.Privacy == "Public"));
+
+        var details = await notes.Select(d => new DedicationDetailsViewModel
+        {
+            Id = d.Id, ToName = d.ToName, Message = d.Message, FromDisplay = d.FromName,
+            TrackId = d.TrackId ?? 0,
+            TrackTitle = d.Track != null ? d.Track.Title : "Song unavailable",
+            College = d.Track != null ? d.Track.College : null,
+            DurationSeconds = d.Track != null ? d.Track.DurationSeconds : 0,
+            TrackArtist = d.Track != null && d.Track.Uploader != null && d.Track.Uploader.ArtistProfile != null
+                ? d.Track.Uploader.ArtistProfile.StageName : "",
+            PaperTemplate = d.PaperTemplate, PaperColor = d.PaperColor,
+            Handwriting = d.Handwriting, Sticker = d.Sticker, Privacy = d.Privacy,
+            IsArchived = d.IsArchived, IsMine = d.FromUserId == viewerId && viewerId != null
+        }).FirstOrDefaultAsync();
+        if (details == null) return null;
+        if (!details.IsMine && !await Visible().AnyAsync(d => d.Id == id && d.Privacy == "Public")) return null;
+        return details;
+    }
+
+    public async Task<DedicationComposeViewModel?> GetEditComposeAsync(int id, string userId)
+    {
+        var note = await _db.Dedications.AsNoTracking()
+            .FirstOrDefaultAsync(d => d.Id == id && d.FromUserId == userId && d.OwnerDeletedAt == null);
+        if (note == null) return null;
+        return new DedicationComposeViewModel
+        {
+            EditingId = note.Id, ToName = note.ToName, Message = note.Message,
+            TrackId = note.TrackId, FromName = note.IsAnonymous ? "" : note.FromName,
+            IsAnonymous = note.IsAnonymous, AnonymousByDefault = note.IsAnonymous,
+            PaperTemplate = note.PaperTemplate, PaperColor = note.PaperColor,
+            Handwriting = note.Handwriting, Sticker = note.Sticker, Privacy = note.Privacy,
+            Tracks = (await GetComposeOptionsAsync()).ToList()
+        };
     }
 
     public async Task<IReadOnlyList<DedicationTrackOption>> GetComposeOptionsAsync(bool allowExplicit = true)
@@ -106,7 +160,8 @@ public class DedicationService
     }
 
     public async Task<DedicationOperationResult> CreateAsync(
-        string posterUserId, string? toName, int trackId, string? message, string? fromName, bool anonymous)
+        string posterUserId, string? toName, int trackId, string? message, string? fromName, bool anonymous,
+        string? paperTemplate = null, string? paperColor = null, string? handwriting = null,\n        string? sticker = null, string? privacy = null)
     {
         toName = (toName ?? string.Empty).Trim();
         message = (message ?? string.Empty).Trim();
@@ -153,6 +208,11 @@ public class DedicationService
             ToName = toName,
             TrackId = trackId,
             Message = message,
+            PaperTemplate = Pick(paperTemplate, Templates, "notebook"),
+            PaperColor = Pick(paperColor, Colors, "cream"),
+            Handwriting = Pick(handwriting, Fonts, "diary"),
+            Sticker = Pick(sticker, Stickers, "heart"),
+            Privacy = Pick(privacy, PrivacyOptions, "Public"),
             CreatedAt = DateTime.UtcNow
         };
 
@@ -165,6 +225,63 @@ public class DedicationService
         return DedicationOperationResult.Success(dedication.Id);
     }
 
+    public async Task<DedicationOperationResult> UpdateAsync(int id, string userId, string? toName,
+        int trackId, string? message, string? fromName, bool anonymous, string? paperTemplate,
+        string? paperColor, string? handwriting, string? sticker, string? privacy)
+    {
+        var note = await _db.Dedications.FirstOrDefaultAsync(d =>
+            d.Id == id && d.FromUserId == userId && d.OwnerDeletedAt == null);
+        if (note == null) return DedicationOperationResult.Fail("Dedication not found.", 404);
+        toName = (toName ?? "").Trim();
+        message = (message ?? "").Trim();
+        fromName = (fromName ?? "").Trim();
+        if (toName.Length == 0 || message.Length == 0 || toName.Length > 40
+            || message.Length > 140 || fromName.Length > 40)
+            return DedicationOperationResult.Fail("Check the recipient and message length.");
+        if (LinkPattern.IsMatch(message) || BlockedWordPattern.IsMatch(message))
+            return DedicationOperationResult.Fail("Please rephrase your message.");
+        var allowExplicit = !await _db.UserSettings.AnyAsync(s =>
+            s.UserId == userId && s.Key == "expl" && s.Value == "0");
+        var validTrack = await _db.Tracks.PublicTracks(allowExplicit)
+            .AnyAsync(t => t.Id == trackId && !_db.UserSettings.Any(s =>
+                s.UserId == t.UploaderId && s.Key == "allowded" && s.Value == "0"));
+        if (!validTrack) return DedicationOperationResult.Fail("Choose an available song.", 400);
+        note.ToName = toName;
+        note.Message = message;
+        note.TrackId = trackId;
+        note.FromName = anonymous ? "Anonymous" : (fromName.Length == 0 ? "A fellow iskolar" : fromName);
+        note.IsAnonymous = anonymous;
+        note.PaperTemplate = Pick(paperTemplate, Templates, "notebook");
+        note.PaperColor = Pick(paperColor, Colors, "cream");
+        note.Handwriting = Pick(handwriting, Fonts, "diary");
+        note.Sticker = Pick(sticker, Stickers, "heart");
+        note.Privacy = Pick(privacy, PrivacyOptions, "Public");
+        note.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+        return DedicationOperationResult.Success(id, "Dedication updated.");
+    }
+
+    public async Task<DedicationOperationResult> SetArchiveAsync(int id, string userId, bool archived)
+    {
+        var note = await _db.Dedications.FirstOrDefaultAsync(d =>
+            d.Id == id && d.FromUserId == userId && d.OwnerDeletedAt == null);
+        if (note == null) return DedicationOperationResult.Fail("Dedication not found.", 404);
+        note.IsArchived = archived;
+        note.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+        return DedicationOperationResult.Success(id, archived ? "Dedication archived." : "Dedication restored.");
+    }
+
+    public async Task<DedicationOperationResult> DeleteOwnAsync(int id, string userId)
+    {
+        var note = await _db.Dedications.FirstOrDefaultAsync(d =>
+            d.Id == id && d.FromUserId == userId && d.OwnerDeletedAt == null);
+        if (note == null) return DedicationOperationResult.Fail("Dedication not found.", 404);
+        note.OwnerDeletedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+        return DedicationOperationResult.Success(id, "Dedication deleted.");
+    }
+
     public async Task<DedicationOperationResult> ReportAsync(int dedicationId, string reporterUserId, string? reason)
     {
         if (dedicationId <= 0)
@@ -175,7 +292,7 @@ public class DedicationService
             return DedicationOperationResult.Fail("Reason is too long.");
 
         var isVisible = await _db.Dedications.AnyAsync(d =>
-            d.Id == dedicationId && !d.IsHidden && d.TrackId != null
+            d.Id == dedicationId && d.OwnerDeletedAt == null && !d.IsArchived && d.Privacy == "Public" && !d.IsHidden && d.TrackId != null
             && d.Track != null && d.Track.Visibility == TrackVisibility.Public
             && d.Track.Uploader!.ArtistProfile != null
             && d.Track.Uploader.ArtistProfile.Status == ArtistStatus.Approved
