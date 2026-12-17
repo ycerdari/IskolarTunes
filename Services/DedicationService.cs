@@ -162,7 +162,8 @@ public class DedicationService
 
     public async Task<DedicationOperationResult> CreateAsync(
         string posterUserId, string? toName, int trackId, string? message, string? fromName, bool anonymous,
-        string? paperTemplate = null, string? paperColor = null, string? handwriting = null,\n        string? sticker = null, string? privacy = null)
+        string? paperTemplate = null, string? paperColor = null, string? handwriting = null,
+        string? sticker = null, string? privacy = null)
     {
         toName = (toName ?? string.Empty).Trim();
         message = (message ?? string.Empty).Trim();
