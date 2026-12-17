@@ -21,7 +21,7 @@
 - Live preview renders plain text (not user-authored HTML).
 - Personal board: edit, duplicate, archive, restore, delete.
 - Public board shows public notes only. The For You board includes public notes and one's own private notes.
-- `Private` notes are only readable by the owner. `Unlisted` notes aren't listed publicly and can be read from a direct link by a signed-in viewer. Direct links use `/dedications?note={id}`.
+- `Private` notes are only readable by the owner. `Unlisted` notes aren't listed publicly and can be read from a direct link by a signed-in viewer. Direct links use `/dedications?note={id}&key={shareToken}` with a random 32-character token. A predictable note ID alone does not provide access to an unlisted note.
 - Only public posts create recipient dedication notifications.
 - Owner delete is a **soft deletion** via `OwnerDeletedAt`; non-owners cannot delete notes. Deleted notes are excluded from standard queries and both boards. Historical rows remain for moderation/audit.
 
