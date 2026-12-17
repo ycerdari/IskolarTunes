@@ -198,7 +198,8 @@ public class DedicationService
         if (LinkPattern.IsMatch(message) || BlockedWordPattern.IsMatch(message))
             return DedicationOperationResult.Fail("Please rephrase your message.");
 
-        if (!await _notifications.CanReceiveDedicationAsync(toName))
+        var selectedPrivacy = Pick(privacy, PrivacyOptions, "Public");
+        if (selectedPrivacy == "Public" && !await _notifications.CanReceiveDedicationAsync(toName))
             return DedicationOperationResult.Fail("This dedication could not be sent.");
 
         var dedication = new Dedication
@@ -213,13 +214,15 @@ public class DedicationService
             PaperColor = Pick(paperColor, Colors, "cream"),
             Handwriting = Pick(handwriting, Fonts, "diary"),
             Sticker = Pick(sticker, Stickers, "heart"),
-            Privacy = Pick(privacy, PrivacyOptions, "Public"),
+            Privacy = selectedPrivacy,
             CreatedAt = DateTime.UtcNow
         };
 
         _db.Dedications.Add(dedication);
         await _db.SaveChangesAsync();
-        await _notifications.AddDedicationAsync(dedication);
+        // Notes not on the public board remain private or link-only: no recipient alert.
+        if (selectedPrivacy == "Public")
+            await _notifications.AddDedicationAsync(dedication);
         await _db.SaveChangesAsync();
         await transaction.CommitAsync();
 
@@ -241,7 +244,8 @@ public class DedicationService
             return DedicationOperationResult.Fail("Check the recipient and message length.");
         if (LinkPattern.IsMatch(message) || BlockedWordPattern.IsMatch(message))
             return DedicationOperationResult.Fail("Please rephrase your message.");
-        if (!await _notifications.CanReceiveDedicationAsync(toName))
+        if (Pick(privacy, PrivacyOptions, "Public") == "Public" &&
+            !await _notifications.CanReceiveDedicationAsync(toName))
             return DedicationOperationResult.Fail("This dedication could not be sent.");
         var allowExplicit = !await _db.UserSettings.AnyAsync(s =>
             s.UserId == userId && s.Key == "expl" && s.Value == "0");
