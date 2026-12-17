@@ -1,141 +1,245 @@
-/* Dedications — After Class scrapbook. Scope everything to the Dedications surface. */
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Patrick+Hand&family=Permanent+Marker&family=Special+Elite&display=swap');
+@font-face {
+    font-family: Classroom;
+    src: url('../fonts/classroom/caveat.ttf') format('truetype');
+    font-weight: 400 700;
+    font-display: swap;
+}
+.ded-workspace, #dedicationReader {
+    --wine:#641229;
+    --hand: Classroom, 'Segoe Print', cursive;
+    --grain: url('../images/dedications/grain.png');
+    --wood: repeating-linear-gradient(1deg,#53281955 0 1px,transparent 2px 5px),linear-gradient(88deg,#653920,#bd8154 20%,#81502e 40%,#b67243 75%,#6b422b);
+    --cream: #ffeed6;
+    --gold:linear-gradient(#ffe5a2,#ffc34f 65%,#efa135);
+    --tear:polygon(0 3%,7% 1%,11% 2%,21% 0,32% 1%,45% 0,60% 2%,73% 0,86% 1%,97% 0,100% 5%,99% 16%,100% 25%,99% 40%,100% 52%,99% 70%,100% 82%,98% 98%,83% 100%,71% 98%,56% 100%,40% 98%,32% 100%,16% 98%,8% 100%,1% 97%,0 85%,1% 65%,0 45%,1% 26%);
+    color-scheme:light;
+    font: 500 14px/1.3 Inter,Arial,sans-serif;
+}
+.ded-workspace *, #dedicationReader * {box-sizing:border-box}
+.ded-workspace {
+    position:relative;display:flex;align-items:stretch;gap:5px;
+    width:min(94vw,1510px);left:50%;transform:translateX(-50%);
+    margin:20px 0 32px;isolation:isolate;
+}
+#dedicationsWall {flex:1;min-width:0}
+.ac-cinema .ded-workspace #dedicationsWall {padding:0;border:0}
+#dedicationsWall .it-ded-scrapbook {
+    container-type:inline-size;position:relative;isolation:isolate;margin:0;min-height:100%;
+    border:14px solid transparent;border-radius:16px;color:#fff8e4;
+    background:var(--grain) padding-box,radial-gradient(ellipse at 40% 20%,#244c38,#113526 57%,#0a241a) padding-box,var(--wood) border-box;
+    box-shadow:inset 0 0 26px #0009,0 0 0 2px #432416,0 12px 28px #0006;
+}
+.ded-scrapbook-hero {
+    /* The supplied artwork is used only for the illustrated masthead. */
+    background:url('../images/dedications/classroom.webp') 12.65% 3.4% / 150.7% auto no-repeat;
+    aspect-ratio:955/146;mask-image:linear-gradient(black 79%,transparent 100%);
+    clip-path:polygon(0 0,100% 0,100% 81%,78% 81%,78% 86%,26% 86%,26% 89%,20% 89%,20% 100%,0 100%);
+}
+.ded-toolbar,.ded-tabs,.ded-board-search,.ded-board-search label,.ded-note-owner,.ded-submit,.ded-modes,.ded-editor-head,.ded-reader-owner,.ded-mixtape,.ded-choice-row,.ded-pair {display:flex;align-items:center;gap:8px}
+.ded-workspace button,#dedicationReader button {cursor:pointer;color:inherit;font:inherit;border:0;background:none;padding:0}
+.ded-toolbar {margin:-1.5% 3% 0 12%;gap:2.5%;position:relative}
+.ded-tabs {flex:1}
+.ded-toolbar button,.ded-empty button {
+    flex:auto;white-space:nowrap;padding:7px 8px;color:#29151a;
+    font:700 clamp(12px,1.55cqw,17px)/1.2 Inter,Arial,sans-serif;
+    background:var(--grain),linear-gradient(165deg,#fff5e7,#d9bdab);
+    border-radius:8px 5px 10px 6px;box-shadow:0 3px 3px #0007;transform:rotate(-.7deg)
+}
+.ded-tabs button:nth-child(odd){transform:rotate(.8deg)}
+.ded-toolbar [aria-pressed=true],#dedicateBtn,.ded-empty button,#dedicationReader [data-ded-play]{
+    background:var(--gold);border-radius:28px;box-shadow:0 2px 0 #ad642a,0 4px 7px #0008,inset 0 1px 3px #fffc;color:#35131b;
+}
+#dedicateBtn {flex:0 0 23%;padding:10px 8px}
+.ded-toolbar button:hover,.ded-submit button:hover,#dedicationReader button:hover {filter:brightness(1.09);text-decoration:underline}
+#dedBoardStatus {margin:10px 4% 6px 11%;width:fit-content;border:1px solid #eec16c;border-radius:20px;padding:3px 17px;color:white;font-size:clamp(12px,1.37cqw,15px);background:#071c1599}
+.ded-board-search {margin:0 7% 0 9%;gap:3%;font-size:clamp(12px,1.4cqw,15px)}
+.ded-board-search label:first-child {flex:1;position:relative}
+.ded-board-search label:first-child:before {content:'';border:2px solid #fff;border-radius:100%;width:12px;height:12px;position:absolute;left:14px}
+.ded-board-search label:first-child:after {content:'';width:7px;height:2px;background:white;position:absolute;left:25px;top:64%;transform:rotate(45deg)}
+.ded-board-search :is(input,select) {border:1px solid #ebefe0b0;border-radius:24px;background:#071d1680;color:white;padding:6px 16px;font:inherit;min-width:0;height:32px;color-scheme:dark}
+.ded-board-search #dedSearch {width:100%;padding-left:40px}
+#dedSearch::placeholder {color:#eee9dc;opacity:1}
+.ded-board-search select {min-width:15cqw}
+.ded-collage {
+    padding:22px 1.6% 24px;display:grid;grid-template-columns:repeat(20,minmax(0,1fr));
+    grid-auto-flow:row;gap:21px 8px;align-items:stretch;
+}
+.ded-note-wrap {position:relative;grid-column:span 4;transform:rotate(calc(var(--rot) * 2 - 1deg));filter:drop-shadow(1px 5px 3px #0007);transition:transform .18s}
+.ded-note-wrap:nth-child(10n+2) {grid-column:span 8;transform:rotate(-2deg)}
+.ded-note-wrap:nth-child(3n) {transform:rotate(-4deg)}
+.ded-note-wrap:nth-child(4n) {transform:rotate(3deg)}
+.ded-note-wrap:is(:hover,:focus-within,:has(details[open])) {z-index:4;transform:translateY(-4px) rotate(0)}
+.ded-note-wrap:nth-child(10n+3) {grid-column:span 5}
+.ded-note-wrap:nth-child(10n+4),.ded-note-wrap:nth-child(10n+7),.ded-note-wrap:nth-child(10n+8),.ded-note-wrap:nth-child(10n+9),.ded-note-wrap:nth-child(10n+10) {grid-column:span 3}
+.ded-note-wrap:nth-child(10n+7) {transform:translateY(12px) rotate(6deg)}
+.ded-note-wrap:nth-child(10n+8) {transform:translateY(-7px) rotate(-6deg)}
+.ded-note-wrap:only-child {grid-column:span 7}
+.ded-note-wrap:nth-child(10n+4) .ded-paper-button {font-size:clamp(16px,1.73cqw,21px)}
+.ded-note-wrap .paper-tag .ded-note-attachment {background:#382319;border:3px solid #d99a48;top:7px;left:46%;width:15px;height:15px;border-radius:50%}
+.ded-note-wrap .paper-tag .ded-note-attachment:before {content:'';position:absolute;bottom:4px;left:2px;width:16px;height:48px;border:2px solid #d3a65d;border-radius:60%;transform-origin:bottom;transform:rotate(20deg)}
+.ded-note-wrap .paper-tag .ded-paper-button {padding-top:28px}
+.ded-note-wrap:nth-child(10n+2):after {content:'';position:absolute;left:-5px;top:-4px;width:23%;height:22px;background:#f6a7aecc;transform:rotate(-19deg);pointer-events:none}
+.ded-collage:before {content:'✧　☆';position:absolute;left:1%;top:15cqw;color:#eec272;font:24px var(--hand);transform:rotate(-20deg)}
 
-.it-ded-scrapbook {
-    --ded-green: #17362d;
-    --ded-gold: #f2bc56;
-    --ded-cream: #fff0d2;
-    position: relative;
-    isolation: isolate;
-    width: 100%;
-    margin: clamp(1.3rem,3vw,3.5rem) 0;
-    padding: clamp(1.1rem,2.5vw,2.7rem);
-    border: 13px solid #71472c;
-    border-radius: 17px;
-    color: #f9eed7;
-    background:
-        radial-gradient(ellipse at 30% 10%,rgba(240,232,177,.075),transparent 48%),
-        repeating-linear-gradient(110deg,rgba(255,255,255,.014) 0 1px,transparent 1px 6px),
-        linear-gradient(145deg,#183b30,#09261f 80%);
-    box-shadow: inset 0 0 4px 3px #0f251e, inset 0 0 80px rgba(0,0,0,.36), 0 14px 42px rgba(0,0,0,.3);
+.ded-note-surface,.ded-preview-note,.ded-tile {--sheet:#ffe7bc;--lines:linear-gradient(transparent,transparent);color:#291b1d;position:relative;isolation:isolate}
+.ded-note-surface {height:100%;display:flex;flex-direction:column}
+.ink-pink {--sheet:#ffbfc5}.ink-blue {--sheet:#c7e5f0}.ink-sage {--sheet:#bfdc9b}.ink-yellow {--sheet:#ffeb91}.ink-lilac {--sheet:#f1c5e2}
+.paper-notebook {--lines:repeating-linear-gradient(transparent 0 22px,#78635236 22px 23px)}
+.paper-grid {--lines:repeating-linear-gradient(90deg,#3d59801a 0 1px,transparent 1px 15px),repeating-linear-gradient(#3d59801a 0 1px,transparent 1px 15px)}
+.ded-note-surface:before,.ded-preview-note:before,.ded-tile:before {
+    content:'';position:absolute;inset:0;z-index:-1;clip-path:var(--tear);
+    background:var(--grain),var(--lines),linear-gradient(135deg,#fff6,transparent 48%,#784d2812),var(--sheet);
 }
-.it-ded-scrapbook::before {content:"";position:absolute;inset:-12px;border:2px solid #a57b4c;border-radius:14px;pointer-events:none;}
-.ded-scrapbook-hero {display:flex;position:relative;align-items:center;justify-content:center;text-align:center;min-height:160px;padding:6px 0 18px;}
-.ded-scrapbook-head h2 {color:#fff2d6;font:700 clamp(3.4rem,7vw,6.8rem)/.95 'Caveat',cursive;letter-spacing:-.04em;text-shadow:2px 3px rgba(0,0,0,.25);text-transform:none;margin:.1em 0;}
-.ded-scrapbook-head h2 span {color:#fba5b0;font-size:.7em;}
-.ded-scrapbook-head p {width:max-content;max-width:100%;margin:.5em auto;background:#ffdfae;color:#4c251e;padding:.3rem 1.5rem;transform:rotate(-1.3deg);font:600 clamp(1rem,1.8vw,1.5rem) 'Caveat',cursive;clip-path:polygon(0 10%,2% 0,98% 5%,100% 0,99% 100%,3% 92%);}
-.ded-chalk-kicker,.ded-editor-kicker {font:500 .7rem 'DM Mono',monospace;letter-spacing:.14em;}
-.ded-polaroid {position:absolute;left:3%;top:0;transform:rotate(-10deg);width:98px;height:110px;padding:9px 9px 22px;background:#f4e6ca;box-shadow:0 4px 12px #0008;}
-.ded-polaroid span {display:grid;place-items:center;width:100%;height:100%;color:#f5daae;font:700 1.4rem 'Caveat';background:linear-gradient(150deg,#7d372d,#d8a96b);}
-.ded-hero-sketch {position:absolute;right:8%;top:18%;font:700 3rem 'Caveat';color:#e1bd6e;transform:rotate(10deg);}
-.ded-toolbar,.ded-board-search {display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;margin:1rem 0;}
-.ded-tabs {display:flex;gap:.45rem;flex-wrap:wrap;}
-.ded-tab,.ded-create,.ded-empty .it-pill {background:#f9e6c9!important;border:0!important;color:#502522!important;box-shadow:0 4px 0 #a87b63,0 8px 14px #0004;font-weight:750;border-radius:9px;padding:.62rem 1rem;transition:translate .2s ease;}
-.ded-tab[aria-pressed="true"],.ded-create {background:linear-gradient(#ffe5a9,#f1b44e)!important;}
-.ded-tab:hover,.ded-create:hover {translate:0 -2px;}
-.ded-search-label {flex:1;min-width:min(100%,280px);}
-.ded-search-label input,.ded-sort-label select {color:#fff9e9;background:#06201995;border:1px solid #9bb6a5;border-radius:100px;padding:.75rem 1.1rem;width:100%;font:inherit;}
-.ded-search-label input::placeholder {color:#d2d8cb;}
-.ded-sort-label {display:flex;align-items:center;gap:.5rem;font-size:.85rem;}
-.ded-sort-label select {width:auto;padding:.65rem .8rem;}
-.ded-chalk-message {font:600 1.3rem 'Caveat',cursive;color:#e9dcb1;margin:.5rem 0 1.5rem;}
-.it-ded-scrapbook .it-ded-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1.1rem,2.5vw,2.4rem);padding:.7rem .5rem 1.4rem;align-items:stretch;}
-.ded-note-wrap {min-width:0;transform:rotate(var(--rot,0deg));transition:transform .18s ease;position:relative;}
-.ded-note-wrap:hover,.ded-note-wrap:focus-within {transform:rotate(0) translateY(-5px);z-index:4;}
-.ded-note-surface,.ded-preview-note {
-    --paper:#f8e7c6;--ink:#472b28;
-    position:relative;color:var(--ink);
-    min-height:220px;background:var(--paper);padding:1rem;box-shadow:3px 7px 15px rgba(0,0,0,.32);
-    background-image:repeating-linear-gradient(0deg,transparent 0 30px,rgba(84,110,115,.14) 31px,transparent 32px);
-    clip-path:polygon(0 1%,2% 0,97% .5%,100% 2%,99% 96%,97% 100%,2% 98%,0 99%);
-}
-.ink-cream {--paper:#f8e7c6;--ink:#452b24;}
-.ink-pink {--paper:#f4bfcb;--ink:#532b40;}
-.ink-blue {--paper:#bcddea;--ink:#284259;}
-.ink-sage {--paper:#bdd4a5;--ink:#294b36;}
-.ink-yellow {--paper:#f7df8f;--ink:#5e4026;}
-.ink-lilac {--paper:#dfc6e3;--ink:#4a3458;}
-.paper-torn {clip-path:polygon(0 3%,4% 1%,8% 3%,13% 0,22% 2%,33% 0,43% 2%,59% 0,69% 2%,82% 0,93% 2%,100% 0,98% 8%,100% 17%,98% 34%,100% 42%,98% 60%,100% 73%,98% 90%,100% 100%,94% 95%,87% 100%,76% 97%,62% 100%,50% 97%,38% 100%,27% 97%,17% 100%,7% 97%,0 100%);}
-.paper-sticky {clip-path:polygon(0 0,100% 0,100% 100%,0 100%);border-radius:1px;}
-.paper-tag {clip-path:polygon(16% 0,84% 0,100% 18%,100% 100%,0 100%,0 18%);}
-.paper-label {border-radius:30% 8% 30% 8%/15% 25% 15% 25%;clip-path:none;border:4px double #8e9879;}
-.paper-grid {background-image:linear-gradient(#53789a24 1px,transparent 1px),linear-gradient(90deg,#53789a24 1px,transparent 1px);background-size:23px 23px;}
-.paper-notebook {border-left:10px dotted #41576b6b;}
-.ded-note-attachment,.ded-preview-tape {position:absolute;top:0;left:35%;width:85px;height:22px;z-index:2;background:#ffffff7a;transform:translateY(-8px) rotate(-4deg);border-inline:1px dashed #8b745a9c;box-shadow:0 2px 4px #0002;}
-.ded-note-owner {display:flex;align-items:center;justify-content:space-between;gap:.5rem;position:relative;z-index:5;margin-bottom:.1rem;}
-.ded-mine-label {font-size:.74rem;font-weight:700;background:#762941;color:white;padding:.15rem .6rem;border-radius:50px;}
-.ded-note-menu summary {list-style:none;cursor:pointer;font-weight:800;background:#ffffffb0;border:1px solid #b28a79;border-radius:7px;padding:0 .5rem;}
-.ded-note-menu summary::-webkit-details-marker {display:none;}
-.ded-actions {position:absolute;right:0;top:100%;z-index:10;min-width:130px;display:flex;flex-direction:column;gap:.1rem;padding:.35rem;background:#fff5e4;border:1px solid #b79374;border-radius:9px;box-shadow:0 6px 18px #0005;}
-.ded-actions button {border:0;background:transparent;color:#47242e;padding:.45rem;text-align:left;border-radius:5px;cursor:pointer;}
-.ded-actions button:hover,.ded-actions button:focus-visible {background:#f5ddc9;}
-.ded-actions .ded-danger {color:#a02138;}
-.it-ded-scrapbook .it-ded-note {all:unset;display:flex;box-sizing:border-box;flex-direction:column;gap:.6rem;text-align:left;width:100%;min-height:185px;color:var(--ink);cursor:pointer;overflow-wrap:anywhere;}
-.it-ded-scrapbook .it-ded-note::before {content:none;}
-.it-ded-scrapbook .it-ded-note:hover,.it-ded-scrapbook .it-ded-note:focus-visible {transform:none;box-shadow:none;}
-.it-ded-scrapbook .it-ded-to {font:800 clamp(1.2rem,2vw,1.85rem)/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#793345;}
-.it-ded-scrapbook .it-ded-msg {font:600 clamp(1.35rem,2vw,1.85rem)/1.15 'Caveat',cursive;overflow-wrap:anywhere;}
-.it-ded-scrapbook .it-ded-meta {font:600 .85rem 'Patrick Hand',cursive;opacity:.86;margin-top:auto;padding-right:1.2rem;}
-.ded-sticker {position:absolute;right:9px;bottom:20px;font:700 2rem 'Caveat';}
-.font-diary .it-ded-msg,.font-diary [data-preview-message] {font-family:'Caveat',cursive;}
-.font-notebook .it-ded-msg,.font-notebook [data-preview-message] {font-family:'Patrick Hand',cursive;}
-.font-script .it-ded-msg,.font-script [data-preview-message] {font-family:'Caveat',cursive;font-style:italic;}
-.font-marker .it-ded-msg,.font-marker [data-preview-message] {font-family:'Permanent Marker',cursive;font-size:1.1rem;}
-.font-typewriter .it-ded-msg,.font-typewriter [data-preview-message] {font-family:'Special Elite',monospace;font-size:1.05rem;}
-.ded-empty {text-align:center;padding:3rem 1rem;border:2px dashed #a2b3a1;border-radius:9px;}
-.ded-empty span {font:3rem 'Caveat';color:#f0be78;}
-.ded-empty p {font:1.6rem 'Caveat';}
-.ded-composer {width:min(1080px,96vw)!important;max-height:92dvh!important;background:#f9ecdc!important;color:#40272a!important;border:8px solid #71412e!important;box-shadow:0 20px 85px #0009;}
-.ded-composer .it-dialog-body {padding:clamp(1rem,2vw,2rem)!important;}
-.ded-composer .it-dialog-title {color:#703045;font:700 2rem 'Barlow Condensed',sans-serif;}
-.ded-composer .it-dialog-head {border-bottom:2px dashed #c3a08b;padding-bottom:.75rem;}
-.ded-composer .it-icon-btn {color:#582632;}
-.ded-editor-columns {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(240px,.7fr);gap:clamp(1rem,2vw,2rem);}
-.ded-editor-fields {display:flex;flex-direction:column;gap:.9rem;min-width:0;}
-.ded-choice-group {border:0;margin:0;padding:0;min-width:0;}
-.ded-choice-group legend {font-weight:750;font-size:.9rem;margin-bottom:.5rem;}
-.ded-choice-row {display:flex;gap:.5rem;flex-wrap:wrap;}
-.ded-template-option,.ded-color-option {cursor:pointer;position:relative;}
-.ded-template-option input,.ded-color-option input {position:absolute;opacity:0;width:1px;height:1px;}
-.ded-tile,.ded-font-sample {display:grid;place-items:center;min-width:65px;min-height:49px;background:#f1dfc7;border:2px solid #cdbba7;border-radius:5px;color:#472e29;font-size:.74rem;padding:.3rem;box-shadow:0 2px 4px #0002;}
-.ded-font-sample {font-size:1rem;min-width:68px;}
-.ded-template-option input:checked+span,.ded-template-option input:focus-visible+span {border-color:#8e334c;box-shadow:0 0 0 2px #edb5b4;}
-.ded-color-option span {display:block;width:31px;height:31px;border-radius:50%;background:var(--paper);border:2px solid #947a6d;}
-.ded-color-option input:checked+span,.ded-color-option input:focus-visible+span {outline:3px solid #8d3146;outline-offset:3px;}
-.ded-composer .it-field input,.ded-composer .it-field select,.ded-composer .it-field textarea {background:#fff8ed!important;color:#432933!important;border-color:#ad917d!important;}
-.ded-composer .it-field-error {color:#a62639;}
-.ded-privacy {margin-right:.8rem;display:inline-flex;align-items:center;gap:.3rem;font-size:.85rem;}
-.ded-privacy input,.ded-composer input[type="checkbox"] {accent-color:#873149;}
-.ded-editor-preview {min-width:0;display:flex;flex-direction:column;gap:1rem;align-items:center;padding:1.5rem .8rem;background:#e5d3b9;border:1px dashed #ba967c;border-radius:10px;}
-.ded-preview-note {width:100%;max-width:310px;min-height:270px;padding:2rem 1.1rem 1.4rem;display:flex;flex-direction:column;gap:1rem;transform:rotate(-2deg);overflow-wrap:anywhere;}
-.ded-preview-note strong {font:750 1.65rem 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#793345;}
-.ded-preview-note p {font:600 1.7rem 'Caveat',cursive;white-space:pre-wrap;flex:1;}
-.ded-preview-note small {font:600 .9rem 'Patrick Hand';}
-.ded-preview-sticker {position:absolute;right:17px;bottom:12px;font:2rem 'Caveat';}
-.ded-editor-hint {font-size:.74rem;color:#765b56;line-height:1.4;}
-.ded-composer .it-dialog-actions {border-top:1px dashed #bb9987;padding-top:.8rem;}
-#dedicationReader .ded-reader-stationery {padding:2rem;border-radius:6px;min-height:190px;position:relative;}
-#dedicationReader .ded-reader-stationery .it-ded-reader-msg {font-family:'Caveat',cursive;color:var(--ink);}
-#dedicationReader .ded-reader-stationery .it-ded-reader-to {color:#7e2d47;}
-@media (max-width:900px){.it-ded-scrapbook .it-ded-grid {grid-template-columns:repeat(2,minmax(0,1fr));}.ded-editor-columns {grid-template-columns:1fr;}.ded-editor-preview {order:-1}.ded-preview-note {min-height:170px}.ded-polaroid {width:60px;height:65px;}}
-@media (max-width:600px){.it-ded-scrapbook {border-width:7px;padding:.9rem;}.ded-polaroid,.ded-hero-sketch{display:none}.it-ded-scrapbook .it-ded-grid{grid-template-columns:1fr;gap:1.4rem;}.ded-scrapbook-hero{min-height:120px}.ded-toolbar .ded-create{width:100%;}.ded-composer {border-width:3px!important;}.ded-note-wrap{transform:none;}.ded-actions{min-width:130px;}}
-@media(prefers-reduced-motion:reduce){.ded-note-wrap,.ded-tab,.ded-create {transition:none;}}
+.paper-notebook:before {mask:radial-gradient(circle at 8px 8px,transparent 3px,black 4px) 0 0/100% 17px}
+.paper-label:before {border-radius:19% 14% 20% 12%;clip-path:none;outline:1px solid #493b2760;outline-offset:-6px}
+.paper-sticky:before {clip-path:polygon(0 0,100% 1%,99% 91%,92% 100%,1% 98%)}
+.paper-tag:before {clip-path:polygon(16% 0,84% 0,100% 14%,100% 98%,0 100%,0 14%);border-radius:12px}
+.ded-note-attachment,.ded-preview-tape {position:absolute;top:-8px;left:27%;width:42%;height:19px;transform:rotate(-4deg);z-index:2;background:repeating-linear-gradient(0deg,#fff5 0 4px,transparent 4px 8px),repeating-linear-gradient(90deg,#fff6 0 4px,transparent 4px 8px),#e89558;box-shadow:0 2px 3px #57271345}
+.ded-note-wrap:nth-child(3n) .ded-note-attachment {background:#e0b768bf;transform:rotate(-11deg)}
+.ded-note-wrap:nth-child(10n+2) .ded-note-attachment {left:45%;width:12%;height:20px;background:linear-gradient(#843049,#371326);border-bottom:2px solid #b77852}
+.ded-note-wrap:nth-child(10n+2) .ded-note-attachment:before {content:'';position:absolute;width:50%;height:26px;border:2px solid #b98143;border-radius:12px 12px 0 0;left:25%;bottom:5px}
+.ded-note-wrap:nth-child(4n) .ded-note-attachment,.paper-sticky .ded-note-attachment {width:21px;height:21px;border-radius:50%;left:48%;background:radial-gradient(circle at 32% 25%,#ffd7c9,#d32a46 40%,#711123 75%);box-shadow:2px 4px 3px #53221577}
+.ded-note-wrap:nth-child(5n) .ded-note-attachment {width:16px;height:42px;border:3px solid #ed867f;left:11%;border-radius:15px;transform:rotate(27deg);background:none}
+.ded-paper-button {display:flex;flex:1;flex-direction:column;width:100%;text-align:left;gap:5px}
+.ded-note-surface .ded-paper-button {padding:16px 10% 12px 12%;min-height:15cqw;font:600 clamp(17px,1.96cqw,24px)/1.04 var(--hand)}
+.ded-note-surface:has(.ded-note-owner) .ded-paper-button {padding-top:3px}
+.ded-to,.ded-message,.ded-credit {overflow-wrap:anywhere;max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:2}
+.ded-to {font-size:1.12em;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;padding-bottom:4px}
+.ded-message {-webkit-line-clamp:4;padding-left:6%}
+.ded-credit {font-size:.83em;margin-top:auto;padding-right:15px;-webkit-line-clamp:1}
+.ded-sticker,.ded-preview-sticker {position:absolute;bottom:8%;right:6%;font-size:1.2em}
+.ded-note-wrap:nth-child(10n+2) .ded-paper-button {font-size:clamp(20px,2.55cqw,30px);justify-content:center;padding:20px 7% 12px}
+.ded-note-wrap:nth-child(10n+2) .ded-to {font-weight:700;color:var(--wine);text-transform:uppercase;text-decoration:none}
+.ded-note-surface.font-marker .ded-paper-button,.font-marker {font-family:var(--hand);font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+.ded-note-surface.font-typewriter .ded-paper-button,.font-typewriter {font-family:monospace;font-size:14px}
+.ded-note-surface.font-notebook .ded-paper-button,.font-notebook {font-family:'Comic Sans MS',var(--hand);font-weight:500}
+.ded-note-surface.font-script .ded-paper-button,.font-script {font-family:var(--hand);font-style:italic;transform:skew(-6deg)}
+.ded-note-owner {justify-content:space-between;margin:12px 10% 0;font:600 11px/1.3 Arial}
+.ded-mine-label,.ded-note-menu summary {border-radius:12px;padding:3px 8px;color:white;background:var(--wine)}
+.ded-note-menu summary {list-style:none;cursor:pointer;background:#fff6e5;color:#351620;border:1px solid #672a32}
+.ded-actions {position:absolute;top:34px;right:2%;display:grid;min-width:116px;background:#fff3df;border-radius:9px;box-shadow:0 4px 14px #3006;z-index:5;padding:5px}
+.ded-actions button {padding:7px;text-align:left}
+.ded-actions button:hover {background:#f5d6b7}
+.ded-actions .ded-danger {color:#a7122a;background:#ffd6ce}
+.ded-empty {text-align:center;padding:65px 15px;font:600 25px var(--hand)}
+.ded-empty button {padding:10px 20px}
 
-/* Mixed stationery attachments and open owner menus remain visible above the board. */
-.ded-note-wrap:nth-child(5n+2) .ded-note-attachment {
-    left:44%;width:30px;height:17px;background:#8a3446;transform:translateY(-4px);
-    border:4px solid #c88677;border-radius:3px 3px 0 0;
+/* Parchment designer and folded letter */
+#dedDock {flex:0 0 clamp(330px,25.4vw,390px);min-width:0}
+#dedDock[hidden],#dedDock [hidden] {display:none!important}
+#dedDock #dedicationComposer,#dedicationDialogs #dedicationReader {
+    padding:0;background:var(--grain),linear-gradient(115deg,#f3d8ba,#fff1df 40%,#f5ddc6);
+    color:#341923;border:6px solid #ac7c50;box-shadow:inset 0 0 14px #75441e65,0 6px 20px #08020180;
+    border-radius:16px;overflow:auto;
 }
-.ded-note-wrap:nth-child(4n+3) .ded-note-attachment {
-    left:12%;width:28px;height:34px;border:3px solid #d89a74;
-    background:transparent;border-radius:22px;transform:rotate(24deg) translateY(-12px);
+#dedDock #dedicationComposer {width:100%;height:100%;max-width:none;max-height:none;position:relative;inset:auto;margin:0}
+#dedDock #dedicationForm {display:flex;flex-direction:column;gap:9px;min-height:100%;padding:0 14px 12px;font:500 12px/1.25 Inter,Arial,sans-serif}
+.ded-editor-head {background:var(--grain),linear-gradient(120deg,#481021,#701a33 50%,#3b0d1d);color:#fff4e4;padding:10px 15px;justify-content:space-between}
+#dedicationForm .ded-editor-head {margin:0 -14px -9px}
+.ded-editor-head h2 {margin:0;color:inherit;font:600 21px/1.2 Georgia,serif;text-transform:none;letter-spacing:0}
+.ded-editor-head button,#dedicationReader .ded-editor-head button {font:26px/1 Arial;width:30px;height:30px;padding:2px;color:white}
+.ded-modes {padding:7px 12px;background:#ffefd8;margin:0 -10px;box-shadow:0 2px 4px #78492655;border-radius:3px 3px 8px 6px}
+.ded-modes button,.ded-submit button {border-radius:30px;padding:5px 7px;flex:1;font-weight:600}
+.ded-modes [aria-pressed=true],#dedDock .ded-submit button[type=submit] {background:var(--wine);color:#fff4df}
+.ded-editor-fields {display:grid;gap:10px}
+#dedDock .ded-choice-group {padding:0;margin:0;border:0;min-width:0}
+#dedDock legend,#dedDock .it-field>span:first-child {display:block;float:none;font:700 12px/1.3 Inter,Arial,sans-serif;margin:0 0 4px;color:#2b141a;width:auto}
+.ded-choice-row {gap:5px;justify-content:space-between}
+.ded-choice-row label {position:relative;flex:auto;cursor:pointer}
+.ded-choice-row input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;z-index:2}
+.ded-choice-row label>span {display:grid;place-items:center;border:1px solid #84543642;border-radius:8px;min-height:30px;font-size:18px}
+.ded-choice-row label:has(input:checked)>span {border-color:var(--wine);box-shadow:0 0 0 1px var(--wine);background-color:#ffdb9a40}
+.ded-choice-row label:has(input:focus-visible) {outline:3px solid #2982a3;outline-offset:2px}
+.ded-choice-row label:has(input:checked):after {content:'✓';position:absolute;right:-2px;top:-4px;border-radius:50%;background:var(--wine);color:white;width:14px;text-align:center;font:700 10px/14px Arial;z-index:3;pointer-events:none}
+.ded-choice-row .ded-tile {height:42px;filter:drop-shadow(0 2px 1px #764c325c)}
+.ded-tile:before {inset:4px}
+.ded-tile.paper-torn {--sheet:#fff3df}.ded-tile.paper-sticky {--sheet:#ffc6cc}.ded-tile.paper-tag {--sheet:#b3d9e8}.ded-tile.paper-label {--sheet:#bcdc92}.ded-tile.paper-grid {--sheet:#f4f0ff}
+.ded-choice-row .ded-color-option {flex:none}
+.ded-choice-row .ded-color-option>span {background:var(--sheet)!important;width:32px;height:32px;border-radius:50%}
+.ded-choice-row:has([name=handwriting]) .ded-font-sample {font-size:10px;padding:4px 1px}
+.ded-font-sample b {font-size:17px;line-height:1.05}
+.font-diary {font-family:var(--hand)}
+.ded-pair>* {flex:1;min-width:0}
+#dedDock .it-field {gap:0;position:relative}
+#dedDock :is(input[type=text],textarea,select) {width:100%;min-width:0;max-width:100%;border-radius:8px;padding:7px 8px;background:#fff9ed77;border:1px solid #69352538;color:#331720;font:500 12px/1.3 Arial}
+#dedDock textarea {min-height:63px;resize:vertical;padding-bottom:18px}
+#dedDock #dedicationCounter {position:absolute;right:12px;bottom:4px;color:#735c51;font:11px Arial}
+#dedDock .it-check {font-size:11px;color:inherit}
+#dedDock input {accent-color:var(--wine)}
+.ded-privacy-group {display:flex;justify-content:space-between;gap:4px}
+.ded-privacy {cursor:pointer;font-size:12px}
+.ded-privacy input {vertical-align:middle;margin:0 3px 0 0}
+.ded-privacy small {display:block;padding-left:16px;font:10px Arial}
+.ded-submit {margin-top:auto;border-top:1px solid #ac785544;padding-top:9px}
+.ded-submit button {border:1px solid #94624244;padding:9px;font-size:13px}
+#dedDock .ded-submit button[type=submit] {flex:3;font-size:15px;box-shadow:0 3px 5px #5f171f44}
+#dedDock #dedicationError {color:#99132c;font-weight:bold}
+.ded-editor-preview {padding:30px 0;text-align:center}
+.ded-preview-note {font:600 25px/1.2 var(--hand);padding:36px 26px;transform:rotate(-2deg);filter:drop-shadow(2px 6px 4px #4e291b55);overflow-wrap:anywhere;margin:22px auto;text-align:left}
+.ded-preview-note.font-typewriter {font:18px/1.4 monospace}
+.ded-preview-note.font-marker {text-transform:uppercase;font-weight:700}
+.ded-preview-note.font-script {font-style:italic}
+.ded-preview-note.font-notebook {font-weight:500}
+#dedicationDialogs #dedicationReader {width:min(480px,94vw);max-height:90dvh;overflow-x:hidden;margin:auto}
+#dedicationReader::backdrop {background:#160c14b8;backdrop-filter:blur(4px)}
+.ded-reader-body {padding:0 21px 18px;text-align:center}
+#dedicationReader .ded-editor-head {margin:0 -21px 26px}
+#dedicationReader .ded-preview-note {padding:34px 9% 26px;margin:0 0 20px;transform:rotate(-1.6deg)}
+#dedicationReader .ded-salutation {font:700 1.22em/1.08 var(--hand);color:var(--wine);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;margin:0 0 17px;text-transform:none}
+#dedicationReader .ded-letter {font:inherit;color:#281b20;white-space:pre-line;margin:0 0 20px}
+#dedicationReader .ded-signature {color:#66273d;font:600 21px/1.1 var(--hand);text-align:right;margin:0 26px 0 0}
+#dedicationReader [data-ded-copy-link],#dedicationReader [data-report] {font-size:13px;text-decoration:underline;text-underline-offset:3px;color:var(--wine);padding:6px}
+.ded-mixtape {text-align:left;padding:12px 10px;margin:8px 0 13px;border-radius:11px;background:var(--grain),#521429;color:#fff3ce;box-shadow:0 3px 0 #35111e}
+.ded-mixtape:before {content:'';width:42px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#f9d79d 4%,#ad3a51 5% 24%,transparent 25%),repeating-radial-gradient(#22171a 0 2px,#514043 3px 4px);flex:none}
+.ded-mixtape>div {min-width:0;flex:1;overflow-wrap:anywhere}
+#dedicationReader .it-ded-song-title {font:700 15px/1.2 Inter,Arial;color:#fff2de}
+#dedicationReader .it-ded-song-artist {font:12px/1.35 Arial;color:#ffe2ae}
+#dedicationReader [data-ded-play] {font-size:13px;font-weight:700;padding:9px 12px;flex:none}
+.ded-reader-owner {justify-content:space-between;flex-wrap:wrap;color:var(--wine);font-weight:700}
+#dedicationReader .ded-reader-owner button {padding:7px 11px;background:#fff4e2;border-radius:15px;border:1px solid #b78a6e}
+#dedicationReader .ded-reader-owner .ded-danger-button {background:#981732;color:white}
+@container (max-width:830px) {
+    .ded-collage {grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 9px}
+    .ded-collage .ded-note-wrap:nth-child(n) {grid-column:span 1}
+    .ded-toolbar {margin:0 2%;gap:6px}
+    .ded-tabs {gap:5px}
+    .ded-toolbar button {padding:8px 4px}
+    #dedBoardStatus,.ded-board-search {margin-left:3%;margin-right:3%}
 }
-.ded-note-wrap:nth-child(6n+4) .ded-note-attachment {
-    left:50%;width:20px;height:20px;border:4px solid #b87883;border-radius:50%;
-    background:#d76f7e;box-shadow:0 2px 7px #0005;transform:translateY(-8px);
+@container (max-width:620px) {
+    .ded-toolbar {display:grid;grid-template-columns:1fr}
+    .ded-tabs {display:grid;grid-template-columns:1fr 1fr}
+    .ded-board-search {flex-wrap:wrap;gap:7px}
+    .ded-board-search label:first-child {flex-basis:100%}
+    .ded-board-search label:last-child {margin-left:auto}
+    .ded-collage {grid-template-columns:repeat(2,minmax(0,1fr));padding:20px 3%}
+    .ded-note-wrap:nth-child(n) .ded-paper-button {font-size:17px;padding:16px 11px 12px 17px}
 }
-.ded-note-wrap:has(.ded-note-menu[open]) { z-index:20;transform:rotate(0deg); }
-.ded-note-surface:has(.ded-note-menu[open]) { clip-path:none; }
-.ded-reader-owner {display:flex;align-items:center;flex-wrap:wrap;gap:.65rem;margin-top:.8rem;}
-.ded-danger-button {background:#ffe3dd;border:1px solid #ad5266;border-radius:999px;color:#7c2035;padding:.45rem 1rem;font-weight:700;}
-.ded-standalone-page {width:min(1480px,100%);margin-inline:auto;padding-inline:clamp(.3rem,1vw,1rem);}
+@media (max-width:999px) {
+    .ded-workspace {display:block}
+    #dedDock {position:fixed;inset:0;z-index:10;background:#150d15aa;padding:10px;overflow:auto}
+    .ded-workspace:has(#dedDock:not([hidden])) {transform:none;left:0;width:100%;isolation:auto;z-index:1000}
+    #dedDock #dedicationComposer {height:auto;max-width:440px;max-height:94dvh;margin:auto}
+}
+@media (max-width:600px) {
+    #dedicationsWall .it-ded-scrapbook {border-width:7px}
+    .ded-reader-owner span {display:none}
+    .ded-mixtape:before {width:30px}
+    .ded-scrapbook-hero {background-size:150.7% auto;background-position:12.65% 3.4%;aspect-ratio:955/146}
+}
+@media (prefers-reduced-motion:reduce) {
+    .ded-note-wrap {transition:none}
+}
+
+#dedDock .ded-submit button[type=submit] {background:var(--wine);color:var(--cream)}
+#dedDock #dedicationForm .ded-editor-fields[hidden] {display:none}
+#dedDock .ded-pair .it-check {display:flex;align-items:center;gap:5px}
+#dedDock .ded-modes [aria-pressed=true] {background:var(--wine);color:var(--cream)}
+#dedDock .ded-choice-row .ded-tile:before {z-index:0}
+.ded-preview-note.font-typewriter {font-family:monospace}
+.ded-reader-body .ded-editor-head svg {width:21px;height:21px}
+@container (max-width:620px) {
+    .ded-collage:before {display:none}
+    .ded-note-wrap:nth-child(10n+2) .ded-paper-button {padding:20px 10px 10px;font-size:17px}
+    .ded-note-wrap:nth-child(10n+7),.ded-note-wrap:nth-child(10n+8) {transform:rotate(-1deg)}
+}

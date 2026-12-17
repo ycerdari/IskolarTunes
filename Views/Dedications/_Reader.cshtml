@@ -1,59 +1,59 @@
 @model IskolarTunes.ViewModels.DedicationDetailsViewModel
 
 <dialog id="dedicationReader" class="it-dialog" aria-label="Dedication">
-    <div class="it-dialog-body">
+    <div class="ded-reader-body">
         @Html.AntiForgeryToken()
-        <div class="it-dialog-head">
-            <span class="it-kicker">DEDICATION</span>
-            <button type="button" class="it-icon-btn" data-close-dialog aria-label="Close">
+        <div class="ded-editor-head">
+            <h2>✉　A note for you ♡</h2>
+            <button type="button"  data-close-dialog aria-label="Close">
                 <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
             </button>
         </div>
 
         <div class="ded-reader-stationery ded-preview-note paper-@Model.PaperTemplate ink-@Model.PaperColor font-@Model.Handwriting">
             <span class="ded-preview-tape" aria-hidden="true"></span>
-            <h2 class="it-ded-reader-to">Para kay @Model.ToName</h2>
-            <p class="it-ded-reader-msg">&ldquo;@Model.Message&rdquo;</p>
-            <p class="it-ded-reader-from">from @Model.FromDisplay</p>
+            <h2 class="ded-salutation">Para kay @Model.ToName</h2>
+            <p class="ded-letter">&ldquo;@Model.Message&rdquo;</p>
+            <p class="ded-signature">from @Model.FromDisplay</p>
             <span class="ded-preview-sticker" aria-hidden="true">@(Model.Sticker switch { "star" => "☆", "sparkle" => "✧", "music" => "♫", "flower" => "✿", "coffee" => "☕", "none" => "", _ => "♡" })</span>
         </div>
 
         @if (!Model.IsArchived && Model.Privacy != "Private")
         {
-            <button type="button" class="it-pill it-pill-ghost" data-ded-copy-link="@Model.Id" data-ded-share-key="@Model.ShareToken">Copy link to this dedication</button>
+            <button type="button"  data-ded-copy-link="@Model.Id" data-ded-share-key="@Model.ShareToken">↗ Copy link</button>
         }
 
-        <div class="it-ded-song-card">
+        <div class="ded-mixtape">
             <div>
                 <div class="it-ded-song-title">@Model.TrackTitle</div>
                 <div class="it-ded-song-artist">@Model.TrackArtist</div>
             </div>
-            <button type="button" class="it-pill" disabled="@(Model.TrackId == 0 ? "disabled" : null)" data-ded-play="@Model.TrackId"
+            <button type="button"  disabled="@(Model.TrackId == 0 ? "disabled" : null)" data-ded-play="@Model.TrackId"
                     data-title="@Model.TrackTitle" data-artist="@Model.TrackArtist"
                     data-college="@Model.College" data-duration="@Model.DurationSeconds">
-                Play song
+                ▶ Play song
             </button>
         </div>
 
         @if (Model.IsMine)
         {
             <div class="ded-reader-owner">
-                <span>This is your note.</span>
-                <button type="button" class="it-pill" data-ded-edit="@Model.Id">Edit</button>
+                <span>♡ Mine</span>
+                <button type="button"  data-ded-edit="@Model.Id">Edit</button>
                 @if (Model.IsArchived)
                 {
-                    <button type="button" class="it-pill it-pill-ghost" data-ded-archive="@Model.Id" data-archived="false">Restore</button>
+                    <button type="button"  data-ded-archive="@Model.Id" data-archived="false">Restore</button>
                 }
                 else
                 {
-                    <button type="button" class="it-pill it-pill-ghost" data-ded-archive="@Model.Id" data-archived="true">Archive</button>
+                    <button type="button"  data-ded-archive="@Model.Id" data-archived="true">Archive</button>
                 }
-                <button type="button" class="ded-danger-button" data-ded-delete="@Model.Id">Delete</button>
+                <button type="button" class="ded-danger-button" data-ded-delete="@Model.Id">⌫ Delete</button>
             </div>
         }
         else
         {
-            <button type="button" class="it-link" data-report="@Model.Id" data-report-key="@Model.ShareToken">Report</button>
+            <button type="button"  data-report="@Model.Id" data-report-key="@Model.ShareToken">Report note</button>
         }
     </div>
 </dialog>

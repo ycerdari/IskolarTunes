@@ -22,7 +22,56 @@
     var readerVersion = 0;
     window.addEventListener('it:before-swap', function () { readerVersion++; });
 
+    var editorVersion = 0;
+
+    async function dockComposer(url, opener) {
+        var dock = document.getElementById('dedDock');
+        if (!dock) return;
+        var version = ++editorVersion;
+        var current = dock.querySelector('dialog[open]');
+        if (current && current.dataset.url === url && opener) {
+            current.querySelector('[name=toName]').focus();
+            return;
+        }
+        if (current && current.dataset.dirty && !window.confirm('Replace your unfinished dedication?')) return;
+        try {
+            var res = await fetch(url, { credentials: 'same-origin', redirect: 'manual' });
+            if (handleSessionExpiry(res)) return;
+            if (!res.ok) throw new Error();
+            var html = await res.text();
+            if (version !== editorVersion || !dock.isConnected) return;
+            dock.innerHTML = html;
+            var dialog = dock.querySelector('#dedicationComposer');
+            dialog.dataset.url = url;
+            dialog.addEventListener('input', function () { dialog.dataset.dirty = 'true'; });
+            dialog.addEventListener('close', function () {
+                dock.hidden = true;
+                if (opener && opener.isConnected) opener.focus();
+            });
+            dock.hidden = false;
+            dialog.setAttribute('open', '');
+            setupPreview(dialog);
+            if (opener) {
+                dialog.scrollIntoView({block:'nearest'});
+                dialog.querySelector('[name=toName]').focus({preventScroll:true});
+            }
+        } catch (_) {
+            dock.hidden = true;
+            announce('Could not load the designer. Select Create dedication to retry.');
+        }
+    }
+
+    function setMode(dialog, preview) {
+        dialog.querySelector('.ded-editor-fields').hidden = preview;
+        dialog.querySelector('.ded-editor-preview').hidden = !preview;
+        dialog.querySelectorAll('[data-ded-mode]').forEach(function (button) {
+            button.setAttribute('aria-pressed', String((button.dataset.dedMode === 'preview') === preview));
+        });
+        refreshPreview(dialog);
+    }
+
     async function loadInto(url, openId, opener) {
+        if (openId === 'dedicationComposer') return dockComposer(url, opener);
         var root = dialogsRoot();
         if (!root || !url) return;
         var version = ++readerVersion;
@@ -40,7 +89,7 @@
                 if (current() && opener?.isConnected) opener.focus();
             }, { once:true });
             dialog.showModal();
-            if (openId === 'dedicationComposer') setupPreview(dialog);
+
         } catch (_) {
             if (!current()) return;
             var box = document.createElement('p');
@@ -77,6 +126,18 @@
         var host = document.getElementById('dedicationsWall');
         if (!host || host.dataset.loading === 'true') return;
 
+        if (!host.closest('.ded-workspace')) {
+            var workspace = document.createElement('div');
+            workspace.className = 'ded-workspace';
+            host.before(workspace);
+            workspace.append(host);
+            var dock = document.createElement('aside');
+            dock.id = 'dedDock';
+            dock.hidden = true;
+            workspace.append(dock);
+            if (window.matchMedia('(min-width: 1000px)').matches && dialogsRoot())
+                dockComposer(dialogsRoot().dataset.composeUrl, null);
+        }
         function showLoadError() {
             host.replaceChildren();
             var message = document.createElement('p');
@@ -97,7 +158,7 @@
 
         var controller = new AbortController();
         host.dataset.loading = 'true';
-        host.textContent = 'Loading dedications...';
+        host.setAttribute('aria-busy', 'true');
         var timeout = window.setTimeout(function () { controller.abort(); }, 8000);
         try {
             var res = await fetch(url, {
@@ -107,22 +168,27 @@
             });
             if (handleSessionExpiry(res)) return;
             if (!res.ok) { showLoadError(); return; }
-            host.innerHTML = await res.text();
+            var html = await res.text();
+            var refocus = document.activeElement && document.activeElement.id === 'dedSearch';
+            host.innerHTML = html;
             var searchBox = host.querySelector('#dedSearch');
             var sortBox = host.querySelector('#dedSort');
             if (searchBox) searchBox.value = boardSearch;
+            if (refocus && searchBox) searchBox.focus({preventScroll:true});
             if (sortBox) sortBox.value = boardSort;
             host.querySelectorAll('[data-ded-filter]').forEach(function (button) {
                 button.setAttribute('aria-pressed', String(button.dataset.dedFilter === activeFilter));
             });
             var status = host.querySelector('#dedBoardStatus');
-            if (status && activeFilter === 'mine') status.textContent = 'Your notebook: edit, archive or delete notes you wrote.';
+            if (status && activeFilter === 'mine') status.textContent = '♙　My Dedications — Manage your posted notes (edit, duplicate, archive, or delete).';
+            if (status && activeFilter === 'public') status.textContent = '♧　Public Board — Notes shared with everyone.';
             if (status && activeFilter === 'archived') status.textContent = 'Archived notes are hidden from the public board. Restore them anytime.';
         } catch (error) {
             showLoadError();
         } finally {
             window.clearTimeout(timeout);
             host.dataset.loading = 'false';
+            host.removeAttribute('aria-busy');
         }
     }
 
@@ -145,6 +211,18 @@
         var target = e.target instanceof Element ? e.target : null;
         if (!target) return;
 
+        var mode = target.closest('[data-ded-mode]');
+        if (mode) {
+            setMode(mode.closest('dialog'), mode.dataset.dedMode === 'preview');
+            return;
+        }
+        if (target.closest('[data-ded-clear]')) {
+            var editor = target.closest('dialog');
+            editor.querySelector('form').reset();
+            delete editor.dataset.dirty;
+            setMode(editor, false);
+            return;
+        }
         var share = target.closest('[data-ded-copy-link]');
         if (share) {
             var shareKey = share.getAttribute('data-ded-share-key');
@@ -293,6 +371,7 @@
     });
 
     function setupPreview(dialog) {
+        dialog.addEventListener('invalid', function () { setMode(dialog, false); }, true);
         refreshPreview(dialog);
     }
 
