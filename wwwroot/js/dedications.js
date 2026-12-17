@@ -63,6 +63,14 @@
 
     window.itOpenDedication = function (url, opener) { return loadInto(url, 'dedicationReader', opener); };
 
+    function openLinkedNote() {
+        var params = new URLSearchParams(window.location.search);
+        var id = params.get('note');
+        if (id && /^[1-9][0-9]*$/.test(id) && document.getElementById('dedicationsWall')) {
+            loadInto('/dedications/details/' + encodeURIComponent(id), 'dedicationReader', null);
+        }
+    }
+
     async function loadWall() {
         var host = document.getElementById('dedicationsWall');
         if (!host || host.dataset.loading === 'true') return;
@@ -121,11 +129,33 @@
     } else {
         loadWall();
     }
-    window.addEventListener('it:init-page', loadWall);
+    window.addEventListener('it:init-page', function () {
+        loadWall();
+        openLinkedNote();
+    });
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', openLinkedNote, { once:true });
+    } else {
+        openLinkedNote();
+    }
 
     document.addEventListener('click', function (e) {
         var target = e.target instanceof Element ? e.target : null;
         if (!target) return;
+
+        var share = target.closest('[data-ded-copy-link]');
+        if (share) {
+            var link = window.location.origin + '/dedications?note=' +
+                encodeURIComponent(share.getAttribute('data-ded-copy-link'));
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(link).then(function () {
+                    announce('Dedication link copied.');
+                }).catch(function () { announce('Copy this link: ' + link); });
+            } else {
+                announce('Copy this link: ' + link);
+            }
+            return;
+        }
 
         var filterBtn = target.closest('[data-ded-filter]');
         if (filterBtn) {
