@@ -73,6 +73,10 @@
                     <a class="it-tab@(Active("home"))" data-nav="true" aria-current="@Current("home")" asp-area="" asp-controller="Home" asp-action="Index">Discover</a>
                     <a class="it-tab@(Active("tracks"))" data-nav="true" aria-current="@Current("tracks")" asp-area="" asp-controller="Tracks" asp-action="Index">Tracks</a>
                     <a class="it-tab@(Active("catalogues"))" data-nav="true" aria-current="@Current("catalogues")" asp-area="" asp-controller="Catalogues" asp-action="Index">Browse</a>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a class="it-tab@(Active("dedications"))" data-nav="true" aria-current="@Current("dedications")" asp-area="" asp-controller="Dedications" asp-action="Index">Dedications</a>
+                    }
                     @await Component.InvokeAsync("HeaderCounts")
                 </nav>
 
