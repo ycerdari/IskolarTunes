@@ -15,6 +15,7 @@ public class DedicationNoteViewModel
     public string Privacy { get; set; } = "Public";
     public bool IsMine { get; set; }
     public bool IsArchived { get; set; }
+    public string? ShareToken { get; set; }
     public string? FromUserId { get; set; }
 }
 
@@ -36,6 +37,7 @@ public class DedicationDetailsViewModel
     public string Privacy { get; set; } = "Public";
     public bool IsMine { get; set; }
     public bool IsArchived { get; set; }
+    public string? ShareToken { get; set; }
 }
 
 public class DedicationTrackOption
