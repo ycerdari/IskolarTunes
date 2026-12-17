@@ -90,6 +90,7 @@ public class ArtistSettingsController : Controller
                 StageName = profile.StageName,
                 College = profile.College,
                 Bio = profile.Bio,
+                PickReleaseId = profile.PickReleaseId,
                 Links = (profile.Links ?? [])
                     .Where(link => link != null && !string.IsNullOrWhiteSpace(link.Value))
                     .Select(link => new LinkInput
@@ -170,6 +171,9 @@ public class ArtistSettingsController : Controller
         return new ArtistSettingsPageViewModel
         {
             Profile = profile,
+            Releases = await _db.Releases.AsNoTracking().Where(r => r.OwnerId == user.Id)
+                .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+                .Select(r => new ArtistPickOption(r.Id, r.Title, r.ReleaseType, r.Year)).ToListAsync(),
             Values = await _settings.GetAllAsync(user.Id),
             Security = security,
             Status = status.Value

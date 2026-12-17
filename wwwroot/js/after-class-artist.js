@@ -41,25 +41,24 @@
             sizeObserver.observe(page);
         }
         page.querySelectorAll('img').forEach(image => {
-            let backing;
-            const failed = () => {
-                image.hidden = true;
-                backing?.remove();
-            };
-            const loaded = () => {
-                image.hidden = false;
-                // Keep the entire portrait visible, even for a landscape upload.
-                if (image.hasAttribute('data-portrait') && !backing && image.naturalWidth !== image.naturalHeight) {
-                    backing = image.cloneNode(false);
-                    backing.removeAttribute('data-portrait');
-                    backing.className = 'press-backing';
-                    image.before(backing);
-                }
-            };
+            const failed = () => { image.hidden = true; };
+            const loaded = () => { image.hidden = false; };
             image.addEventListener('error', failed, { once: true });
             image.addEventListener('load', loaded, { once: true });
             if (image.complete) image.naturalWidth ? loaded() : failed();
         });
+        const expand = page.querySelector('[data-expand-songs]');
+        if (expand && expand.previousElementSibling) {
+            const extras = Array.from(expand.previousElementSibling.children).slice(5);
+            function showAll(open) {
+                extras.forEach(row => { row.hidden = !open; });
+                expand.textContent = open ? 'Show less' : 'See more';
+                expand.setAttribute('aria-expanded', String(open));
+            }
+            showAll(false);
+            expand.hidden = false;
+            expand.addEventListener('click', () => showAll(expand.getAttribute('aria-expanded') !== 'true'));
+        }
         const more = page.querySelector('.edition-more');
         if (more) {
             more.addEventListener('keydown', event => {

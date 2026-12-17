@@ -92,19 +92,20 @@
     var photoSuccess = TempData["ListenerPhotoSuccess"] as string;
 }
 <div class="st-row it-profile-photo-row" data-search="profile picture photo avatar square" data-profile-photo
-     data-photo-url="@photoUrl" data-max-bytes="@ListenerPhotoService.MaxBytes" data-max-dimension="@ListenerPhotoService.MaxDimension">
+     data-photo-url="@photoUrl">
     <div class="it-profile-photo-preview" aria-label="Profile picture preview">
         <img data-photo-preview src="@photoUrl" alt="Your profile picture" width="112" height="112" hidden="@(!hasPhoto)" />
         <span data-photo-initial hidden="@hasPhoto" aria-hidden="true">@photoInitial</span>
     </div>
     <div class="it-profile-photo-controls">
         <h4 class="st-row-title">Profile picture</h4>
-        <p class="st-row-desc" id="listenerPhotoHelp">Choose a square picture (1:1) in JPG, PNG or WebP. Any size up to 4096 × 4096 pixels and 5 MB.</p>
+        <p class="st-row-desc" id="listenerPhotoHelp">Choose a JPG, PNG or WebP of any shape. Adjust the crop before saving your listener picture.</p>
         <p class="st-row-desc">Your picture follows your profile visibility setting.</p>
         <form asp-controller="Profile" asp-action="SavePhoto" asp-area="" method="post" enctype="multipart/form-data" data-photo-upload>
             <label class="it-profile-photo-label" for="listenerPhoto">Choose a picture</label>
             <input type="file" id="listenerPhoto" name="photo" accept="image/jpeg,image/png,image/webp"
                    aria-describedby="listenerPhotoHelp listenerPhotoStatus" required />
+            <partial name="_PhotoCropper" />
             <button type="submit" class="it-pill it-pill-ghost">Save picture</button>
         </form>
         <form asp-controller="Profile" asp-action="RemovePhoto" asp-area="" method="post" data-photo-remove hidden="@(!hasPhoto)">

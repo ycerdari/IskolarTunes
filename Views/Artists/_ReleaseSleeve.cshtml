@@ -1,6 +1,6 @@
 @model IskolarTunes.ViewModels.ArtistReleaseViewModel
 <li>
-    <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="release" asp-route-id="@Model.Id">
+    <a data-nav asp-controller="Collections" asp-action="Release" asp-route-id="@Model.Id">
         <span class="edition-case" aria-hidden="true">
             <span class="edition-print it-g@(Model.Id % 5)">
                 <span class="edition-initial">@System.Globalization.StringInfo.GetNextTextElement(Model.Title)</span>
@@ -11,6 +11,6 @@
             </span>
         </span>
         <strong>@Model.Title</strong>
-        <small>@CollectionService.ReleaseTypeLabel(Model.ReleaseType) · @Model.Year</small>
+        <small>@CollectionService.ReleaseTypeLabel(Model.ReleaseType, Model.CustomTypeName) · @Model.Year</small>
     </a>
 </li>

@@ -4,6 +4,23 @@
     const bell = document.getElementById('itNotificationBell');
     const dialog = document.getElementById('itNotificationDialog');
     if (!bell || !dialog) return;
+    // Artist settings share the persistent listener header. Switch the link and its
+    // badge together on both direct loads and partial navigation.
+    const studioBell = document.getElementById('studioNotificationBell');
+    function syncInbox() {
+        if (!studioBell) return;
+        const settings = document.querySelector('[data-studio-unread]');
+        bell.hidden = !!settings;
+        studioBell.hidden = !settings;
+        if (!settings) return;
+        const count = Number(settings.dataset.studioUnread);
+        const badge = studioBell.querySelector('.it-notification-badge');
+        badge.hidden = !count;
+        badge.textContent = String(count);
+        studioBell.setAttribute('aria-label', count ? 'Studio notifications, ' + count + ' unread' : 'Studio notifications');
+    }
+    syncInbox();
+    window.addEventListener('it:init-page', syncInbox);
     const modalHost = dialog.querySelector('[data-notification-host]');
     const badge = bell.querySelector('.it-notification-badge');
     const loading = new WeakMap();
@@ -19,7 +36,7 @@
     }
 
     async function refreshCount() {
-        if (document.hidden || refreshingCount) return;
+        if (bell.hidden || document.hidden || refreshingCount) return;
         refreshingCount = true;
         const version = countVersion;
         try {

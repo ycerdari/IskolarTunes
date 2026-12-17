@@ -40,7 +40,7 @@ public class ArtistsController : Controller
     }
 
     [HttpGet("artists/{id}")]
-    public async Task<IActionResult> Details(string id, int trackPage = 1)
+    public async Task<IActionResult> Details(string id, int trackPage = 1, ReleaseType? releaseType = null, int releasePage = 1)
     {
         var artist = await _context.Users.AsNoTracking()
             .Where(u => u.Id == id && u.ArtistProfile != null
@@ -50,6 +50,8 @@ public class ArtistsController : Controller
                 u.Id,
                 ProfileId = u.ArtistProfile!.Id,
                 Name = u.ArtistProfile.StageName,
+                u.ArtistProfile.IsVerified,
+                u.ArtistProfile.PickReleaseId,
                 HasProfilePhoto = u.ArtistProfile.ProfilePhotoPath != null
             })
             .FirstOrDefaultAsync();
@@ -57,12 +59,13 @@ public class ArtistsController : Controller
         if (artist == null) return NotFound();
 
         var me = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
-        var allowExplicit = id == me || await _settings.AllowsExplicitAsync(me);
+        var preference = await _settings.AllowsExplicitAsync(me);
+        var allowExplicit = id == me || preference;
         var isSavedInLibrary = me.Length > 0 && await _context.LibrarySavedArtists
             .AnyAsync(item => item.UserId == me && item.ArtistProfileId == artist.ProfileId);
         var profile = await _profiles.GetPublicAsync(id, me);
 
-        var songs = _context.Tracks.AsNoTracking().PublicTracks(allowExplicit).Where(track => track.UploaderId == id); 
+        var songs = _context.Tracks.AsNoTracking().PublicTracks(allowExplicit).Where(track => track.UploaderId == id);
         var showPlays = profile?.ShowPlays ?? true;
         var monthStart = DateTime.UtcNow.AddDays(-30);
         var trackCount = await songs.CountAsync();
@@ -72,6 +75,39 @@ public class ArtistsController : Controller
             .Skip((trackPage - 1) * ArtistViewModel.TracksPerPage).Take(ArtistViewModel.TracksPerPage);
         var tracks = await Rows(orderedTracks, showPlays).ToListAsync();
         var popular = await Rows(songs.OrderByDescending(track => track.PlayCount).ThenBy(track => track.Id).Take(10), showPlays).ToListAsync();
+
+        const int releasesPerPage = 12;
+        var discography = ReleaseCatalog.ForArtist(_context, songs, id);
+        var types = await discography.Select(r => r.ReleaseType).Distinct().OrderBy(type => type).ToListAsync();
+        if (releaseType is { } selected && !types.Contains(selected)) releaseType = null;
+        var filtered = releaseType == null ? discography : discography.Where(r => r.ReleaseType == releaseType);
+        var releaseCount = await filtered.CountAsync();
+        var lastReleasePage = Math.Max(1, (releaseCount + releasesPerPage - 1) / releasesPerPage);
+        releasePage = Math.Clamp(releasePage, 1, lastReleasePage);
+        var albums = await filtered.NewestFirst().Skip((releasePage - 1) * releasesPerPage)
+            .Take(releasesPerPage).Sleeves(songs).ToListAsync();
+        var spotlight = releaseType == null && releasePage == 1 ? albums.FirstOrDefault() : null;
+        if (artist.PickReleaseId != null || spotlight == null)
+            spotlight = await discography.OrderByDescending(r => r.Id == artist.PickReleaseId)
+                .ThenByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+                .Sleeves(songs).FirstOrDefaultAsync();
+
+        // Only feature public playlists containing a visible recording by this artist.
+        var playlists = await _context.Playlists.AsNoTracking()
+            .Where(p => p.IsPublic && p.PlaylistTracks.Any(link => songs.Any(t => t.Id == link.TrackId)))
+            .OrderByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id).Take(6)
+            .Select(p => new ArtistPlaylistCard(p.Id, p.Name, p.PlaylistTracks
+                .Where(link => songs.Any(t => t.Id == link.TrackId && t.CoverImagePath != null))
+                .OrderBy(link => link.Position).Select(link => (int?)link.TrackId).FirstOrDefault()))
+            .ToListAsync();
+
+        var genres = songs.Where(t => t.Genre != null && t.Genre != "Other").Select(t => t.Genre);
+        var others = _context.Tracks.AsNoTracking().PublicTracks(preference)
+            .Where(t => t.UploaderId != id && t.Genre != null && genres.Contains(t.Genre));
+        var related = await _context.ArtistProfiles.AsNoTracking()
+            .Where(a => a.Status == ArtistStatus.Approved && others.Any(t => t.UploaderId == a.UserId))
+            .OrderBy(a => a.StageName).ThenBy(a => a.Id).Take(6)
+            .Select(a => new RelatedArtistCard(a.UserId, a.StageName, a.ProfilePhotoPath != null)).ToListAsync();
 
         var vm = new ArtistViewModel
         {
@@ -97,15 +133,16 @@ public class ArtistsController : Controller
             TotalPlays = showPlays ? await songs.SumAsync(track => (int?)track.PlayCount) ?? 0 : 0,
             TotalLikes = await songs.SelectMany(track => track.Likes).CountAsync(),
             Popular = popular,
-            Albums = await _context.Releases.AsNoTracking()
-                .Where(release => release.OwnerId == id && songs.Any(track => track.ReleaseId == release.Id))
-                .OrderByDescending(release => release.Year).ThenBy(release => release.Title).ThenBy(release => release.Id)
-                .Take(60).Select(release => new ArtistReleaseViewModel(
-                    release.Id, release.Title, release.Year,
-                    songs.Where(track => track.ReleaseId == release.Id && track.CoverImagePath != null)
-                        .OrderBy(track => track.Id).Select(track => (int?)track.Id).FirstOrDefault(),
-                    release.ReleaseType))
-                .ToListAsync()
+            IsVerified = artist.IsVerified,
+            Albums = albums,
+            AvailableTypes = types,
+            ReleaseFilter = releaseType,
+            ReleasePage = releasePage,
+            LastReleasePage = lastReleasePage,
+            Spotlight = spotlight,
+            IsArtistPick = spotlight != null && spotlight.Id == artist.PickReleaseId,
+            FeaturedOn = playlists,
+            Related = related
         };
 
         return View(vm);

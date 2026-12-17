@@ -9,19 +9,28 @@ public sealed record InboxTarget(NotificationTargetType Kind, string Id, string?
     string? Title = null, string? Artist = null, string? College = null, int Duration = 0,
     string? Genre = null, bool HasCover = false, bool Liked = false, int Likes = 0);
 
+public enum InboxScope { Listener, Studio }
+
 public sealed class NotificationInboxService(ApplicationDbContext db, FollowService follows)
 {
-    private IQueryable<Notification> Inbox(string userId) =>
-        db.Notifications.Where(n => n.UserId == userId && !n.IsDeleted);
+    private IQueryable<Notification> Inbox(string userId, InboxScope scope)
+    {
+        // Older review notices predate ArtistReview. Other system messages stay in the listener inbox.
+        var studio = scope == InboxScope.Studio;
+        return db.Notifications.Where(n => n.UserId == userId && !n.IsDeleted &&
+            (n.Type == NotificationType.Follow || n.Type == NotificationType.ArtistReview ||
+                (n.Type == NotificationType.System && n.ActorName == "IskolarTunes" &&
+                    n.Text.StartsWith("Your artist request was "))) == studio);
+    }
 
-    public Task<int> UnreadCountAsync(string userId) => Inbox(userId).CountAsync(n => !n.IsRead);
+    public Task<int> UnreadCountAsync(string userId, InboxScope scope = InboxScope.Listener) => Inbox(userId, scope).CountAsync(n => !n.IsRead);
 
-    public async Task<NotificationPanelViewModel> PageAsync(string userId, string? tab, int page)
+    public async Task<NotificationPanelViewModel> PageAsync(string userId, string? tab, int page, InboxScope scope = InboxScope.Listener)
     {
         const int pageSize = 30;
         tab = string.Equals(tab, "unread", StringComparison.OrdinalIgnoreCase) ? "unread" : "all";
-        var unread = await UnreadCountAsync(userId);
-        var query = Inbox(userId).AsNoTracking();
+        var unread = await UnreadCountAsync(userId, scope);
+        var query = Inbox(userId, scope).AsNoTracking();
         if (tab == "unread") query = query.Where(n => !n.IsRead);
         var count = tab == "unread" ? unread : await query.CountAsync();
         var lastPage = count == 0 ? 1 : 1 + (count - 1) / pageSize;
@@ -39,25 +48,25 @@ public sealed class NotificationInboxService(ApplicationDbContext db, FollowServ
         return new NotificationPanelViewModel(tab, page, page < lastPage, unread, items);
     }
 
-    public async Task<Notification?> MarkAsync(string userId, int id, bool read)
+    public async Task<Notification?> MarkAsync(string userId, int id, bool read, InboxScope scope = InboxScope.Listener)
     {
-        var notification = await Inbox(userId).SingleOrDefaultAsync(n => n.Id == id);
+        var notification = await Inbox(userId, scope).SingleOrDefaultAsync(n => n.Id == id);
         if (notification == null) return null;
         notification.IsRead = read;
         await db.SaveChangesAsync();
         return notification;
     }
 
-    public Task<int> MarkAllAsync(string userId) =>
-        Inbox(userId).Where(n => !n.IsRead).ExecuteUpdateAsync(set => set.SetProperty(n => n.IsRead, true));
+    public Task<int> MarkAllAsync(string userId, InboxScope scope = InboxScope.Listener) =>
+        Inbox(userId, scope).Where(n => !n.IsRead).ExecuteUpdateAsync(set => set.SetProperty(n => n.IsRead, true));
 
-    public Task<int> RemoveAsync(string userId, int id) =>
-        Inbox(userId).Where(n => n.Id == id).ExecuteUpdateAsync(set => set.SetProperty(n => n.IsDeleted, true));
+    public Task<int> RemoveAsync(string userId, int id, InboxScope scope = InboxScope.Listener) =>
+        Inbox(userId, scope).Where(n => n.Id == id).ExecuteUpdateAsync(set => set.SetProperty(n => n.IsDeleted, true));
 
-    public async Task<FollowResult> FollowBackAsync(string userId, int id)
+    public async Task<FollowResult> FollowBackAsync(string userId, int id, InboxScope scope = InboxScope.Listener)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync();
-        var note = await Inbox(userId).SingleOrDefaultAsync(n => n.Id == id && n.Type == NotificationType.Follow
+        // Following is idempotent. Mark the notice only after the follow succeeds.
+        var note = await Inbox(userId, scope).SingleOrDefaultAsync(n => n.Id == id && n.Type == NotificationType.Follow
             && n.TargetType == NotificationTargetType.Artist);
         if (note == null) return new(false, false, "Notification unavailable.", Missing: true);
         var profileId = await db.ArtistProfiles.Where(p => p.UserId == note.TargetId && p.Status == ArtistStatus.Approved)
@@ -67,7 +76,6 @@ public sealed class NotificationInboxService(ApplicationDbContext db, FollowServ
         if (!result.Ok) return result;
         note.IsRead = true;
         await db.SaveChangesAsync();
-        await transaction.CommitAsync();
         return result;
     }
 

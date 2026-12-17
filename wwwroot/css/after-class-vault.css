@@ -435,8 +435,9 @@
     container: archive / inline-size;
     width: 100%; max-width: 76rem; margin: 0 auto 2rem; color: var(--ink);
 }
-.vault-archive .ac-history-head {
-    position: relative; padding: 0 0 1.5rem; display: block; background: none;
+/* The archive has a transparent surface, unlike the photographic discovery banners. */
+.it-main .vault-archive .ac-history-head {
+    position: relative; padding: 0 0 1.5rem; display: block; background: none; color: var(--ink);
 }
 .vault-archive .ac-history-head .vault-engrave { margin: .5rem 0 0; }
 .vault-archive .ac-history-head p { margin: 0; color: var(--it-mu); max-width: 60ch; }

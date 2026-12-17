@@ -3,6 +3,7 @@
 @using IskolarTunes.ViewModels
 @using System.Security.Claims
 @model ArtistSettingsPageViewModel
+@inject NotificationInboxService StudioInbox
 @{
     ViewData["Title"] = "Artist settings";
     ViewData["IsArtistSettings"] = true;
@@ -12,7 +13,7 @@
         (Id: "artist-profile", Title: "Artist profile", Keys: Array.Empty<string>()),
         (Id: "uploads", Title: "Uploads", Keys: new[] { "dgen", "expnew" }),
         (Id: "audience-privacy", Title: "Audience & privacy", Keys: new[] { "allowfollows", "allowded", "pubplays" }),
-        (Id: "notifications", Title: "Notifications", Keys: new[] { "nrel", "nded", "ngig", "nprod", "digest" }),
+        (Id: "notifications", Title: "Notifications", Keys: Array.Empty<string>()),
         (Id: "security", Title: "Security", Keys: new[] { "alertlogin" }),
         (Id: "display", Title: "Display", Keys: new[] { "theme", "spin", "dens", "txt", "showpnl", "rmot", "hic", "focus" }),
         (Id: "advanced", Title: "Advanced", Keys: Array.Empty<string>()),
@@ -23,7 +24,8 @@
 }
 @Html.AntiForgeryToken()
 
-<div class="st-shell" data-save-url="@Url.Action("Save", "Settings")"
+<div class="st-shell" data-studio-unread="@(userId == null ? 0 : await StudioInbox.UnreadCountAsync(userId, InboxScope.Studio))"
+     data-save-url="@Url.Action("Save", "Settings")"
      data-password-url="@Url.Action("ChangePassword", "Settings")"
      data-delete-url="@Url.Action("DeleteAccount", "Settings")">
     <nav class="st-nav" aria-label="Artist settings sections">
@@ -55,6 +57,7 @@
                 {
                     <form asp-controller="ArtistSettings" asp-action="SaveProfile" method="post" enctype="multipart/form-data" class="it-as-profile-form">
                         <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+                        <p class="st-row-desc">Your artist photo, stage name, college, bio and public links appear on your artist page. Your listener profile stays separate.</p>
                         <div class="it-as-photo-row">
                             <div class="it-as-photo" aria-label="Artist profile photo preview">
                                 @if (hasPhoto)
@@ -69,12 +72,14 @@
                             </div>
                             <div class="it-as-photo-copy">
                                 <label asp-for="Profile.ProfilePhoto" class="st-row-title">Profile photo</label>
-                                <p class="st-row-desc">PNG, JPG or WebP; square, at least 400 × 400 pixels and no more than 2 MB.</p>
+                                <p class="st-row-desc">Choose a JPG, PNG or WebP of any shape. Adjust the crop before saving your artist profile.</p>
                                 <input asp-for="Profile.ProfilePhoto" type="file" accept="image/png,image/jpeg,image/webp" class="form-control" />
                                 @if (hasPhoto)
                                 {
                                     <label class="it-as-link-public mt-2"><input asp-for="Profile.RemoveProfilePhoto" /> Remove current photo</label>
                                 }
+                                <p role="status" id="artistPhotoStatus"></p>
+                                <partial name="_PhotoCropper" />
                                 <span asp-validation-for="Profile.ProfilePhoto" class="text-danger"></span>
                             </div>
                         </div>
@@ -150,8 +155,30 @@
                             </div>
                         </template>
                         <span asp-validation-for="Profile.Links" class="text-danger"></span>
+                        <div class="mb-3">
+                            <label asp-for="Profile.PickReleaseId" class="form-label">Artist pick</label>
+                            <select asp-for="Profile.PickReleaseId" class="form-select">
+                                <option value="">Show latest release automatically</option>
+                                @foreach (var release in Model.Releases)
+                                {
+                                    <option value="@release.Id">@release.Title · @CollectionService.ReleaseTypeLabel(release.Type) · @release.Year</option>
+                                }
+                            </select>
+                            <p class="st-row-desc">Listeners will see this release when it has tracks they can play.</p>
+                            <span asp-validation-for="Profile.PickReleaseId" class="text-danger"></span>
+                        </div>
                         <button type="submit" class="it-pill">Save artist profile</button>
                     </form>
+                }
+                else if (group.Id == "notifications")
+                {
+                    <div class="st-row" data-search="studio notifications followers artist review">
+                        <div class="st-row-text">
+                            <div class="st-row-title">Studio inbox</div>
+                            <div class="st-row-desc">See new followers and updates to your artist application.</div>
+                        </div>
+                        <a class="it-pill it-pill-ghost" asp-controller="StudioNotifications" asp-action="Index">Open inbox</a>
+                    </div>
                 }
                 else if (group.Id == "security" && Model.Security != null)
                 {

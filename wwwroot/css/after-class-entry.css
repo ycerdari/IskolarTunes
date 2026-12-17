@@ -226,3 +226,7 @@
     .ac-entry .it-auth-form { gap: 12px; }
     .ac-entry-options a, .ac-entry .it-auth-chk { font-size: .81rem; }
 }
+
+/* Bootstrap's danger utility needs more contrast against the account surfaces. */
+.ac-entry :is(h1,h2,h3,h4,h5,h6).text-danger { --bs-danger-rgb: 151, 25, 56; }
+[data-bs-theme="dark"] .ac-entry :is(h1,h2,h3,h4,h5,h6).text-danger { --bs-danger-rgb: 255, 157, 174; }

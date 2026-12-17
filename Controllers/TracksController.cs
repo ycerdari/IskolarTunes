@@ -214,6 +214,7 @@ public class TracksController : Controller
 
         var track = await _context.Tracks
             .ViewableTracks(allowExplicit, viewerId)
+            .Include(t => t.Release)
             .Include(t => t.Uploader!)
                 .ThenInclude(u => u.ArtistProfile)
             .Include(t => t.Likes)

@@ -208,65 +208,32 @@ public class ProfileService
     // What another person may see. Only allowed columns are selected, so private data never leaves the database.
     public async Task<PublicProfileViewModel?> GetPublicAsync(string targetId, string viewerId)
     {
-        var u = await _db.Users.AsNoTracking()
-            .Where(x => x.Id == targetId)
-            .Select(x => new
-            {
-                x.College,
-                x.Program,
-                x.Birthdate,
-                x.Bio,
-                x.Location,
-                x.Website,
-                x.Pronouns,
-                x.PublicFields,
-                Links = x.SocialLinks
-                    .Where(l => l.IsPublic)
-                    .OrderBy(l => l.Id)
-                    .Select(l => new { l.Platform, l.Label, l.Value })
-                    .ToList()
-            })
-            .FirstOrDefaultAsync();
-        if (u == null) return null;
-
-        var isMe = targetId == viewerId;
-        var prefs = await _db.UserSettings.AsNoTracking()
-            .Where(s => s.UserId == targetId && (s.Key == "vis" || s.Key == "pubplays"))
-            .ToDictionaryAsync(s => s.Key, s => s.Value);
-
+        var artist = await _db.ArtistProfiles.AsNoTracking()
+            .Where(a => a.UserId == targetId && a.Status == ArtistStatus.Approved)
+            .Select(a => new { a.College, a.Bio, a.LinksJson })
+            .SingleOrDefaultAsync();
+        if (artist == null) return null;
         var profile = new PublicProfileViewModel
         {
-            ShowPlays = isMe || prefs.GetValueOrDefault("pubplays") != "0"
+            College = artist.College,
+            Bio = artist.Bio,
+            ShowPlays = targetId == viewerId || !await _db.UserSettings.AnyAsync(s =>
+                s.UserId == targetId && s.Key == "pubplays" && s.Value == "0")
         };
 
-        // "vis" = 1 means Only me
-        if (!isMe && prefs.GetValueOrDefault("vis") == "1") return profile;
-
-        var pub = u.PublicFields;
-        if (pub.HasFlag(ProfileField.College)) profile.College = u.College;
-        if (pub.HasFlag(ProfileField.Program)) profile.Program = u.Program;
-        if (pub.HasFlag(ProfileField.Pronouns)) profile.Pronouns = u.Pronouns;
-        if (pub.HasFlag(ProfileField.Location)) profile.Location = u.Location;
-        if (pub.HasFlag(ProfileField.Bio)) profile.Bio = u.Bio;
-
-        if (pub.HasFlag(ProfileField.Birthdate) && u.Birthdate is { } b)
-            profile.Birthdate = b.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture);
-
-        if (pub.HasFlag(ProfileField.Website) && u.Website != null
-            && u.Website.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-            profile.Website = u.Website;
-
-        foreach (var l in u.Links)
+        foreach (var l in ArtistSettingsService.ReadLinks(artist.LinksJson))
         {
-            var href = SocialLinkRules.ToHref(l.Platform, l.Value);
+            if (!l.IsPublic || !Enum.TryParse<SocialPlatform>(l.Platform, out var platform) ||
+                !Enum.IsDefined(platform)) continue;
+            var href = SocialLinkRules.ToHref(platform, l.Value);
             if (href != null
                 && !href.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
                 && !href.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) continue;
 
             profile.Links.Add(new PublicLinkViewModel
             {
-                Name = l.Platform == SocialPlatform.Other ? (l.Label ?? "Link") : SocialLinkRules.DisplayName(l.Platform),
-                Text = LinkText(l.Platform, l.Value),
+                Name = platform == SocialPlatform.Other ? (l.Label ?? "Link") : SocialLinkRules.DisplayName(platform),
+                Text = LinkText(platform, l.Value),
                 Href = href
             });
         }
@@ -310,7 +277,7 @@ public class ProfileService
             .ToListAsync();
         var artist = await _db.ArtistProfiles.AsNoTracking()
             .Where(profile => profile.UserId == userId)
-            .Select(profile => new { profile.StageName, profile.Status, profile.IsVerified })
+            .Select(profile => new { profile.StageName, profile.Status, profile.IsVerified, profile.College, profile.Bio, profile.LinksJson, profile.PickReleaseId })
             .SingleOrDefaultAsync();
 
         var collaborationRequests = await _db.CollaborationRequests.AsNoTracking()

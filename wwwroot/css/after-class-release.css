@@ -65,13 +65,13 @@
 .edition-center::after { content: ""; position: absolute; top: 45%; left: 45%; width: 10%; height: 10%; background: #170914; box-shadow: 0 0 0 1px #ffcd83; border-radius: 50%; }
 .edition-copy { min-width: 0; }
 .edition-copy p { margin: 0; }
-.edition-type { color: #ffe0a3; font-size: .79rem; text-transform: uppercase; letter-spacing: .15em; font-weight: 650; }
+.edition-copy .edition-type { color: #ffe0a3; font-size: .79rem; text-transform: uppercase; letter-spacing: .15em; font-weight: 650; }
 .it-main .ac-edition #editionName {
     margin: .12em 0 .21em; color: #fff1d9;
     font: italic 600 clamp(2.6rem,5.6vw,6.4rem)/1.08 var(--ac-serif);
     letter-spacing: -.045em; text-transform: none; text-wrap: balance; overflow-wrap: anywhere;
 }
-.edition-credit { font-weight: 600; font-size: clamp(1.05rem,1.55vw,1.4rem); }
+.edition-copy .edition-credit { color: #fff3e1; font-weight: 600; font-size: clamp(1.05rem,1.55vw,1.4rem); }
 .edition-credit a { color: inherit; text-decoration: none; }
 .edition-credit a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .edition-copy .edition-length { margin-top: 5px; font-size: .9rem; color: #ebcfc2; }
@@ -140,8 +140,8 @@
 .edition-narrow .edition-more { position: static; }
 .edition-narrow .edition-more > div { right: 5%; width: min(90%,275px); top: calc(100% + 6px); }
 .edition-small .edition-tracks li { flex-wrap: wrap; gap: 3px; }
-.edition-small .edition-title { flex-basis: 100%; gap: 9px; }
-.edition-small .edition-position { display: none; }
+.edition-small .edition-title { flex-basis: calc(100% - 2.5rem); gap: 9px; }
+.edition-small .edition-position { width: 2rem; flex: 0 0 2rem; }
 .edition-small .edition-time { margin-right: auto; }
 .edition-small .edition-thumb { width: 40px; height: 40px; }
 .edition-small .edition-save { padding-inline: 10px; }
@@ -185,3 +185,36 @@
     .edition-small .edition-time { margin-right: auto; }
     .edition-narrow .edition-jacket { margin-bottom: 22px; }
 }
+
+/* Shared shelf for a discography and for related releases. */
+.ac-edition .edition-title > div { min-width: 0; overflow-wrap: anywhere; }
+.ac-edition .edition-title a, .catalog-heading h2 a { color: inherit; text-decoration: none; }
+.ac-edition .edition-title a:hover, .catalog-heading h2 a:hover { text-decoration: underline; }
+.catalog-section { margin-block: clamp(2rem, 4vw, 3.5rem); min-width: 0; }
+.it-main [data-artist-edition] .catalog-section h2 {
+    color: var(--it-tx); margin: 0 0 1rem;
+    font: italic 600 clamp(1.8rem, 3.25vw, 2.75rem)/1.12 var(--ac-serif);
+    letter-spacing: -.035em; scroll-margin-top: calc(var(--it-sticky-header-h,75px) + 1rem);
+}
+.catalog-heading, .catalog-filters { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.catalog-heading { justify-content: space-between; }
+.catalog-heading > a, .catalog-section .press-pages a { color: var(--it-ac); }
+.catalog-shelf {
+    display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 1.6rem clamp(.9rem,1.65vw,1.8rem);
+    padding: 0; margin: 0; list-style: none;
+}
+.catalog-shelf a { display: grid; grid-template-columns: minmax(0,1fr); gap: .3rem; color: var(--it-tx); text-decoration: none; }
+.catalog-shelf small { color: var(--it-mu); font-size: .87rem; }
+.catalog-shelf strong { line-height: 1.3; overflow-wrap: anywhere; }
+.catalog-shelf a:hover strong, .catalog-shelf a:focus-visible strong { color: var(--it-ac); text-decoration: underline; }
+.catalog-shelf .edition-print { width: 100%; transform: none; margin-bottom: .45rem; }
+.catalog-shelf .edition-case { margin: 0; }
+.catalog-shelf .edition-case::before { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+    .catalog-shelf .edition-print { transition: transform .18s ease; }
+    .catalog-shelf a:is(:hover,:focus-visible) .edition-print { transform: translateY(-.25rem); }
+}
+@media (max-width: 1050px) { .catalog-shelf { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+[data-artist-edition].edition-narrow .catalog-shelf { grid-template-columns: repeat(3,minmax(0,1fr)); }
+[data-artist-edition].edition-small .catalog-shelf { grid-template-columns: repeat(2,minmax(0,1fr)); }
+[data-artist-edition].edition-tiny .catalog-shelf { grid-template-columns: minmax(0,1fr); }

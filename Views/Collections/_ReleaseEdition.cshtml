@@ -45,7 +45,7 @@
                     }
                 </p>
             }
-            <p class="edition-length">@(paged ? "On this page · " : "")@Model.Summary</p>
+            <p class="edition-length">@Model.Summary</p>
             <div class="edition-commands" role="group" aria-label="Release actions">
                 @if (first is not null)
                 {
@@ -95,20 +95,29 @@
     else
     {
         <h2 class="edition-heading">Track list</h2>
-        <ol class="edition-tracks">
+        <ol class="edition-tracks" start="@first.Position">
             @foreach (var track in Model.Tracks)
             {
                 <li>
                     <span class="edition-position" aria-hidden="true">@track.Position.ToString("00")</span>
-                    <a class="edition-title" data-nav asp-controller="Tracks" asp-action="Details" asp-route-id="@track.Id">
+                    <div class="edition-title">
                         <span class="edition-thumb" aria-hidden="true">
                             @if (track.HasCover)
                             {
                                 <img src="@Url.Action("Cover", "Media", new { id = track.Id })" loading="lazy" alt="" />
                             }
                         </span>
-                        <span><strong>@track.Title</strong><small>@track.ArtistName</small></span>
-                    </a>
+                        <div>
+                            <a data-nav asp-controller="Tracks" asp-action="Details" asp-route-id="@track.Id"><strong>@track.Title</strong></a>
+                            <small>
+                                <a data-nav asp-controller="Artists" asp-action="Details" asp-route-id="@track.ArtistId">@track.ArtistName</a>
+                                @if (!string.IsNullOrWhiteSpace(track.FeaturedArtists))
+                                {
+                                    <span> · feat. @track.FeaturedArtists</span>
+                                }
+                            </small>
+                        </div>
+                    </div>
                     <span class="edition-time">@(track.DurationSeconds > 0 ? $"{track.DurationSeconds / 60}:{track.DurationSeconds % 60:00}" : "—")</span>
                     <div class="tt">
                         <partial name="~/Views/Tracks/_LikeButton.cshtml" model="@(new IskolarTunes.ViewModels.LikeButtonViewModel
@@ -124,5 +133,27 @@
         </ol>
     }
     <partial name="_MusicPages" model="@((Model.Page, Model.HasMore))" />
+    @if (Model.ReleaseArtistId is string ownerId)
+    {
+        <section class="catalog-section" aria-labelledby="moreReleases">
+            <div class="catalog-heading">
+                <h2 id="moreReleases">More by <a data-nav asp-controller="Artists" asp-action="Details" asp-route-id="@ownerId">@Model.Creator</a></h2>
+                <a data-nav asp-controller="Artists" asp-action="Details" asp-route-id="@ownerId" asp-fragment="artistAlbums">See discography</a>
+            </div>
+            @if (Model.MoreByArtist.Count == 0)
+            {
+                <p class="it-muted">This is the artist’s only release so far.</p>
+            }
+            else
+            {
+                <ul class="catalog-shelf">
+                    @foreach (var other in Model.MoreByArtist)
+                    {
+                        <partial name="~/Views/Artists/_ReleaseSleeve.cshtml" model="other" />
+                    }
+                </ul>
+            }
+        </section>
+    }
     <a class="it-collection-back" data-nav asp-controller="Library" asp-action="Index">Back to Library</a>
 </div>

@@ -1,0 +1,12 @@
+.studio-inbox { max-width: 66rem; margin-inline: auto; color: var(--it-tx); }
+.studio-inbox header { padding-block: 2rem 1rem; }
+.studio-inbox header p, .studio-inbox small { color: var(--it-mu); }
+.studio-inbox h1 { font-size: clamp(2rem, 5vw, 4.5rem); color: var(--it-tx); }
+.studio-inbox :is(nav, article, form) { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.studio-inbox nav { margin-bottom: 1rem; }
+.studio-inbox nav form { margin-left: auto; }
+.studio-inbox :is(article, .studio-empty) { justify-content: space-between; border-top: 1px solid var(--it-ln); padding: 1.25rem 1rem; overflow-wrap: anywhere; }
+.studio-inbox article p { margin: .3rem 0 0; }
+.studio-inbox .is-unread { box-shadow: inset 3px 0 var(--it-ac); background: color-mix(in srgb, var(--it-ac) 8%, transparent); }
+.studio-inbox :is(button, a) { background: transparent; border: 1px solid var(--it-ln); border-radius: 2rem; padding: .55rem 1rem; font-size: .92rem; font-weight: 600; color: inherit; text-decoration: none; }
+.studio-inbox :is(button:hover, a:hover, [aria-current]) { border-color: var(--it-ac); color: var(--it-ac); background: color-mix(in srgb, var(--it-ac) 10%, transparent); }

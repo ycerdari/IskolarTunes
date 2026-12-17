@@ -1,3 +1,4 @@
+using System.Text.Json;
 using IskolarTunes.Data;
 using IskolarTunes.Models;
 using IskolarTunes.ViewModels;
@@ -20,30 +21,21 @@ public class ArtistSettingsService
 
     public async Task<ArtistSettingsProfileViewModel?> LoadProfileAsync(string userId)
     {
-        var profile = await _db.ArtistProfiles.AsNoTracking()
-            .Include(artist => artist.User)
-                .ThenInclude(user => user.SocialLinks)
-            .Where(artist => artist.UserId == userId)
-            .Select(artist => new ArtistSettingsProfileViewModel
-            {
-                StageName = artist.StageName,
-                College = artist.User.College,
-                Bio = artist.User.Bio,
-                ProfilePhotoPath = artist.ProfilePhotoPath,
-                Links = artist.User.SocialLinks.OrderBy(link => link.Id)
-                    .Select(link => new ArtistSettingsLinkViewModel
-                    {
-                        Platform = link.Platform.ToString(),
-                        Label = link.Label,
-                        Value = link.Value,
-                        IsPublic = link.IsPublic
-                    })
-                    .ToList()
-            })
-            .SingleOrDefaultAsync();
-
-        return profile;
+        var artist = await _db.ArtistProfiles.AsNoTracking().SingleOrDefaultAsync(a => a.UserId == userId);
+        if (artist == null) return null;
+        return new ArtistSettingsProfileViewModel
+        {
+            StageName = artist.StageName,
+            College = artist.College,
+            Bio = artist.Bio,
+            PickReleaseId = artist.PickReleaseId,
+            ProfilePhotoPath = artist.ProfilePhotoPath,
+            Links = ReadLinks(artist.LinksJson)
+        };
     }
+
+    internal static List<ArtistSettingsLinkViewModel> ReadLinks(string? json) =>
+        json == null ? [] : JsonSerializer.Deserialize<List<ArtistSettingsLinkViewModel>>(json) ?? [];
 
     public async Task<ArtistSettingsSaveResult> SaveProfileAsync(
         string userId,
@@ -67,12 +59,14 @@ public class ArtistSettingsService
         if (bio?.Length > 500)
             errors.Add(new FieldError("Profile.Bio", "Use at most 500 characters."));
 
-        var links = ValidateLinks(userId, input.Links, errors);
+        if (input.PickReleaseId is int pick &&
+            !await _db.Releases.AnyAsync(r => r.Id == pick && r.OwnerId == userId))
+            errors.Add(new FieldError("Profile.PickReleaseId", "Choose one of your own releases."));
+
+        var links = ValidateLinks(input.Links, errors);
         if (errors.Count > 0) return new ArtistSettingsSaveResult(errors, null);
 
         var artist = await _db.ArtistProfiles
-            .Include(profile => profile.User)
-                .ThenInclude(user => user.SocialLinks)
             .SingleOrDefaultAsync(profile => profile.UserId == userId);
         if (artist == null)
             return new ArtistSettingsSaveResult([new FieldError(string.Empty, "Artist account not found.")], null);
@@ -81,11 +75,10 @@ public class ArtistSettingsService
         artist.StageName = stageName;
         if (newPhotoPath != null) artist.ProfilePhotoPath = newPhotoPath;
         else if (removePhoto) artist.ProfilePhotoPath = null;
-        artist.User.College = college;
-        artist.User.Bio = bio;
-        artist.User.PublicFields |= ProfileField.FullName | ProfileField.College | ProfileField.Bio;
-        _db.UserSocialLinks.RemoveRange(artist.User.SocialLinks);
-        _db.UserSocialLinks.AddRange(links);
+        artist.College = college;
+        artist.Bio = bio;
+        artist.PickReleaseId = input.PickReleaseId;
+        artist.LinksJson = JsonSerializer.Serialize(links);
 
         try
         {
@@ -106,12 +99,11 @@ public class ArtistSettingsService
         return new ArtistSettingsSaveResult([], previousPhotoPath);
     }
 
-    private static List<UserSocialLink> ValidateLinks(
-        string userId,
+    private static List<ArtistSettingsLinkViewModel> ValidateLinks(
         List<LinkInput>? input,
         List<FieldError> errors)
     {
-        var links = new List<UserSocialLink>();
+        var links = new List<ArtistSettingsLinkViewModel>();
         if (input == null)
         {
             errors.Add(new FieldError("Profile.Links", "The links list is required."));
@@ -178,10 +170,9 @@ public class ArtistSettingsService
                 continue;
             }
 
-            links.Add(new UserSocialLink
+            links.Add(new ArtistSettingsLinkViewModel
             {
-                UserId = userId,
-                Platform = platform,
+                Platform = platform.ToString(),
                 Label = label,
                 Value = normalized,
                 IsPublic = link.IsPublic

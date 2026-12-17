@@ -4,6 +4,8 @@ public sealed class CollectionTrackViewModel
 {
     public int Id { get; init; }
     public string Title { get; init; } = string.Empty;
+    public string ArtistId { get; init; } = string.Empty;
+    public string? FeaturedArtists { get; init; }
     public string ArtistName { get; init; } = string.Empty;
     public string Album { get; init; } = string.Empty;
     public int? ReleaseId { get; init; }
@@ -31,6 +33,7 @@ public sealed class CollectionViewModel
     public bool IsPublicPlaylist { get; init; }
     public string? PlaylistDescription { get; init; }
     public bool IsOwnLikes { get; init; }
+    public IReadOnlyList<ArtistReleaseViewModel> MoreByArtist { get; init; } = [];
     public int? ReleaseYear { get; init; }
     public int? ReleaseCoverId { get; init; }
     public string? ReleaseArtistId { get; init; }
