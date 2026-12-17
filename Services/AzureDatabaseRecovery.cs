@@ -25,7 +25,7 @@ public sealed class DatabaseRecoveryGate
         _clock = clock;
         _stopping = stopping;
         _logger = logger;
-        // Production uses three seconds; tests can isolate scheduling from this limit.
+        // Default for requests without an explicit recovery budget.
         _visitorWait = visitorWait ?? TimeSpan.FromSeconds(3);
         if (_visitorWait < TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(visitorWait));
@@ -36,7 +36,7 @@ public sealed class DatabaseRecoveryGate
         get { lock (_sync) return _ready; }
     }
 
-    public async Task<bool> EnsureReadyAsync(CancellationToken requestAborted)
+    public async Task<bool> EnsureReadyAsync(CancellationToken requestAborted, TimeSpan? wait = null)
     {
         requestAborted.ThrowIfCancellationRequested();
         Task attempt;
@@ -60,7 +60,7 @@ public sealed class DatabaseRecoveryGate
         }
 
         // Keep the visitor's wait bounded. Disconnecting does not cancel shared recovery.
-        try { await attempt.WaitAsync(_visitorWait, requestAborted); }
+        try { await attempt.WaitAsync(wait ?? _visitorWait, requestAborted); }
         catch (TimeoutException) { }
         return IsReady;
     }
@@ -78,6 +78,7 @@ public sealed class DatabaseRecoveryGate
     private async Task RunAttemptAsync()
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(_stopping);
+        var started = _clock.GetTimestamp();
         deadline.CancelAfter(TimeSpan.FromSeconds(90));
         try
         {
@@ -89,7 +90,8 @@ public sealed class DatabaseRecoveryGate
                 _failures = 0;
                 _retryAt = DateTimeOffset.MinValue;
             }
-            _logger.LogInformation("Azure database recovery succeeded.");
+            _logger.LogInformation("Azure database recovery succeeded in {ElapsedMs} ms.",
+                _clock.GetElapsedTime(started).TotalMilliseconds);
         }
         catch (Exception ex)
         {
@@ -105,8 +107,8 @@ public sealed class DatabaseRecoveryGate
             if (_stopping.IsCancellationRequested) return;
             // Log only controlled metadata here, not connection strings or request details.
             if (transient)
-                _logger.LogWarning("Azure database temporarily unavailable ({Type}, SQL {SqlNumber}); next visitor may retry after {Delay}s.",
-                    ex.GetType().Name, AzureSqlTransientError.Number(ex), delay);
+                _logger.LogWarning("Azure database temporarily unavailable after {ElapsedMs} ms ({Type}, SQL {SqlNumber}); next visitor may retry after {Delay}s.",
+                    _clock.GetElapsedTime(started).TotalMilliseconds, ex.GetType().Name, AzureSqlTransientError.Number(ex), delay);
             else
                 _logger.LogError("Azure database initialization failed ({Type}, SQL {SqlNumber}); investigate configuration/schema. Next attempt in {Delay}s.",
                     ex.GetType().Name, AzureSqlTransientError.Number(ex), delay);
@@ -152,7 +154,8 @@ public sealed class AzureDatabaseRecovery
     }
 
     public bool IsReady => _gate.IsReady;
-    public Task<bool> EnsureReadyAsync(CancellationToken ct) => _gate.EnsureReadyAsync(ct);
+    public Task<bool> EnsureReadyAsync(CancellationToken ct, bool homepage = false) =>
+        _gate.EnsureReadyAsync(ct, homepage ? TimeSpan.FromSeconds(20) : null);
     public void MarkUnavailable() => _gate.MarkUnavailable();
 
     private async Task RecoverAsync(CancellationToken ct)

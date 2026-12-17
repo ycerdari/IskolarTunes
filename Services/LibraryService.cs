@@ -299,6 +299,13 @@ public sealed class LibraryService
         return new LibraryCreateResult(true, "Folder created.");
     }
 
+    // Keep text with different SQL collations in separate columns. Only format
+    // the bounded page in the final projection, after filtering and pagination.
+    private static string FolderCreator(string? artist, string? owner, string? releaseArtist) =>
+        artist ?? owner ?? releaseArtist ?? string.Empty;
+
+    private static string FolderTrackLabel(string title, string artist) => $"Track · {title} — {artist}";
+
     public async Task<LibraryFolderViewModel?> GetFolderAsync(string userId, int folderId,
         int page = 1, int choices = 1, string? find = null)
     {
@@ -327,8 +334,8 @@ public sealed class LibraryService
                 Id = item.Id,
                 Kind = item.TrackId != null ? "Track" : item.PlaylistId != null ? "Playlist" : "Release",
                 Name = item.TrackId != null ? item.Track!.Title : item.PlaylistId != null ? item.Playlist!.Name : item.Release!.Title,
-                Creator = item.TrackId != null ? item.Track!.Uploader!.ArtistProfile!.StageName
-                    : item.PlaylistId != null ? item.Playlist!.Owner!.FullName : item.Release!.Owner!.ArtistProfile!.StageName,
+                Creator = FolderCreator(item.Track!.Uploader!.ArtistProfile!.StageName,
+                    item.Playlist!.Owner!.FullName, item.Release!.Owner!.ArtistProfile!.StageName),
                 TrackId = item.TrackId,
                 PlaylistId = item.PlaylistId,
                 ReleaseId = item.ReleaseId,
@@ -362,7 +369,7 @@ public sealed class LibraryService
             .Select(track => new LibraryFolderEntryOption
             {
                 Value = "track:" + track.Id,
-                Label = "Track · " + track.Title + " — " + track.Uploader!.ArtistProfile!.StageName
+                Label = FolderTrackLabel(track.Title, track.Uploader!.ArtistProfile!.StageName)
             }).ToListAsync());
         AddChoices(await _db.Playlists.AsNoTracking()
             .Where(playlist => playlist.OwnerId == userId

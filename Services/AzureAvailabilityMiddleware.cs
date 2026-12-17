@@ -26,9 +26,14 @@ public sealed class AzureAvailabilityMiddleware(RequestDelegate next,
             }
         }
 
-        if (!await recovery.EnsureReadyAsync(context.RequestAborted))
+        // Give only a clean homepage navigation extra time to join a serverless resume.
+        var homepage = HttpMethods.IsGet(request.Method) && request.Path == "/"
+            && !request.QueryString.HasValue && request.GetTypedHeaders().Accept?.Any(
+                value => value.MediaType.Equals("text/html", StringComparison.OrdinalIgnoreCase)
+                    && value.Quality != 0) == true;
+        if (!await recovery.EnsureReadyAsync(context.RequestAborted, homepage))
         {
-            await WriteUnavailableAsync(context);
+            await WriteUnavailableAsync(context, "database_not_ready");
             return;
         }
 
@@ -36,12 +41,10 @@ public sealed class AzureAvailabilityMiddleware(RequestDelegate next,
         catch (Exception ex) when (AzureSqlTransientError.IsTransient(ex))
         {
             recovery.MarkUnavailable();
-            logger.LogWarning("Azure SQL transient error {SqlNumber} during request; recovery will run on demand.",
-                AzureSqlTransientError.Number(ex));
             // Never replay a controller action, payment, upload or Identity transaction.
             // A streaming response already sent cannot safely be replaced by an error page.
             if (context.Response.HasStarted || context.RequestAborted.IsCancellationRequested) throw;
-            await WriteUnavailableAsync(context);
+            await WriteUnavailableAsync(context, "sql_transient", AzureSqlTransientError.Number(ex));
         }
     }
 
@@ -60,12 +63,15 @@ public sealed class AzureAvailabilityMiddleware(RequestDelegate next,
         }, context.RequestAborted);
     }
 
-    private static async Task WriteUnavailableAsync(HttpContext context)
+    private async Task WriteUnavailableAsync(HttpContext context, string reason, int? sqlNumber = null)
     {
+        logger.LogWarning("HTTP 503 {Reason} request {RequestId}, SQL {SqlNumber}",
+            reason, context.TraceIdentifier, sqlNumber);
         var response = context.Response;
         // Discard incomplete downstream status, redirects and cookies from a failed action.
         var hsts = response.Headers["Strict-Transport-Security"].ToString();
         response.Clear();
+        response.Headers["X-Request-ID"] = context.TraceIdentifier;
         response.StatusCode = StatusCodes.Status503ServiceUnavailable;
         response.Headers["Cache-Control"] = "no-store";
         response.Headers["Retry-After"] = "10";

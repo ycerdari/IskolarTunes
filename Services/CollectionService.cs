@@ -92,16 +92,17 @@ public sealed class CollectionService
                         item.OwnerId,
                         item.IsPublic,
                         item.Description,
-                        Creator = item.Owner!.ArtistProfile != null && item.Owner.ArtistProfile.Status == ArtistStatus.Approved
+                        OwnerName = item.Owner!.FullName,
+                        StageName = item.Owner.ArtistProfile != null && item.Owner.ArtistProfile.Status == ArtistStatus.Approved
                             ? item.Owner.ArtistProfile.StageName
-                            : item.Owner.FullName
+                            : null
                     })
                     .FirstOrDefaultAsync();
                 if (playlist is null || (!playlist.IsPublic && playlist.OwnerId != userId
                     && !await PlaylistSharing.Invited(_db, playlist.Id, userId))) return null;
 
                 title = playlist.Name;
-                creator = playlist.Creator;
+                creator = playlist.StageName ?? playlist.OwnerName;
                 label = "PLAYLIST";
                 canManagePlaylist = playlist.OwnerId == userId;
                 publicPlaylist = playlist.IsPublic;
@@ -135,7 +136,8 @@ public sealed class CollectionService
                         item.ReleaseType,
                         ArtistId = item.Owner!.ArtistProfile != null && item.Owner.ArtistProfile.Status == ArtistStatus.Approved
                             ? item.OwnerId : null,
-                        Creator = item.Owner!.ArtistProfile != null ? item.Owner.ArtistProfile.StageName : item.Owner!.FullName
+                        OwnerName = item.Owner!.FullName,
+                        StageName = item.Owner.ArtistProfile != null ? item.Owner.ArtistProfile.StageName : null
                     })
                     .FirstOrDefaultAsync();
                 if (release is null) return null;
@@ -144,7 +146,7 @@ public sealed class CollectionService
                     releaseSaved = await _db.LibrarySavedReleases.AnyAsync(item => item.UserId == userId && item.ReleaseId == release.Id);
 
                 title = release.Title;
-                creator = release.Creator;
+                creator = release.StageName ?? release.OwnerName;
                 label = ReleaseLabel(release.ReleaseType);
                 releaseYear = release.Year;
                 releaseArtistId = release.ArtistId;

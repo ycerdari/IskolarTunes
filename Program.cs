@@ -31,7 +31,8 @@ Task HandleExternalAuthenticationFailure(RemoteFailureContext context)
     var logger = context.HttpContext.RequestServices
         .GetRequiredService<ILoggerFactory>()
         .CreateLogger("ExternalAuthentication");
-    logger.LogWarning(context.Failure, "External provider authentication failed.");
+    logger.LogWarning("External sign-in failed for {Provider} on request {RequestId} ({FailureType}).",
+        context.Scheme.Name, context.HttpContext.TraceIdentifier, context.Failure?.GetType().Name);
 
     context.HandleResponse();
     var redirectUrl = context.Properties?.RedirectUri;
@@ -44,7 +45,8 @@ Task HandleExternalAuthenticationFailure(RemoteFailureContext context)
     }
     else
     {
-        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        // Lost state has no trusted return URL. Start again through the local error handler.
+        context.Response.Redirect($"{context.Request.PathBase}/Identity/Account/ExternalLogin?handler=Callback&remoteError=provider_error");
     }
 
     return Task.CompletedTask;

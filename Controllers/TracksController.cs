@@ -135,13 +135,30 @@ public class TracksController : Controller
         if (info == null) return NotFound();
         if (info.UploaderId == userId) return NoContent();
 
+        var windowSeconds = Math.Clamp(info.DurationSeconds, 30, 180);
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        // Serialize the hourly check across tracks and app instances for this listener.
+        // A transaction-owned lock is released on commit or rollback.
+        var resource = "IskolarTunes:RecordPlay:" + userId;
+        try
+        {
+            await _context.Database.ExecuteSqlAsync($"""
+                DECLARE @result int;
+                EXEC @result = sys.sp_getapplock @Resource = {resource},
+                    @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 5000;
+                IF @result < 0 THROW 51001, 'Could not acquire listener play lock.', 1;
+                """);
+        }
+        catch (SqlException ex) when (ex.Number == 51001)
+        {
+            Response.Headers["Retry-After"] = "5";
+            return StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+
         var hourAgo = DateTime.UtcNow.AddHours(-1);
         if (await _context.TrackPlays.CountAsync(p => p.UserId == userId && p.PlayedAt > hourAgo) >= 120)
             return NoContent();
-
-        var windowSeconds = Math.Clamp(info.DurationSeconds, 30, 180);
-
-        await using var transaction = await _context.Database.BeginTransactionAsync();
 
         // Lock this track row so simultaneous play requests for it run one at a time.
         var trackFound = await _context.Tracks
