@@ -18,9 +18,9 @@
             <span class="ded-preview-sticker" aria-hidden="true">@(Model.Sticker switch { "star" => "☆", "sparkle" => "✧", "music" => "♫", "flower" => "✿", "coffee" => "☕", "none" => "", _ => "♡" })</span>
         </div>
 
-        @if (!Model.IsArchived)
+        @if (!Model.IsArchived && Model.Privacy != "Private")
         {
-            <button type="button" class="it-pill it-pill-ghost" data-ded-copy-link="@Model.Id">Copy link to this dedication</button>
+            <button type="button" class="it-pill it-pill-ghost" data-ded-copy-link="@Model.Id" data-ded-share-key="@Model.ShareToken">Copy link to this dedication</button>
         }
 
         <div class="it-ded-song-card">
@@ -53,7 +53,7 @@
         }
         else
         {
-            <button type="button" class="it-link" data-report="@Model.Id">Report</button>
+            <button type="button" class="it-link" data-report="@Model.Id" data-report-key="@Model.ShareToken">Report</button>
         }
     </div>
 </dialog>
