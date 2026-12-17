@@ -101,13 +101,15 @@ public class DedicationService
         return list;
     }
 
-    public async Task<DedicationDetailsViewModel?> GetDetailsAsync(int id, string? viewerId = null)
+    public async Task<DedicationDetailsViewModel?> GetDetailsAsync(int id, string? viewerId = null, string? accessKey = null)
     {
         var notes = _db.Dedications.AsNoTracking().Where(d => d.Id == id && d.OwnerDeletedAt == null);
         if (viewerId == null)
-            notes = notes.Where(d => !d.IsArchived && (d.Privacy == "Public" || d.Privacy == "Unlisted"));
+            notes = notes.Where(d => !d.IsArchived && (d.Privacy == "Public" ||
+                (d.Privacy == "Unlisted" && accessKey != null && d.ShareToken == accessKey)));
         else
-            notes = notes.Where(d => (d.FromUserId == viewerId) || (!d.IsArchived && (d.Privacy == "Public" || d.Privacy == "Unlisted")));
+            notes = notes.Where(d => d.FromUserId == viewerId || (!d.IsArchived && (d.Privacy == "Public" ||
+                (d.Privacy == "Unlisted" && accessKey != null && d.ShareToken == accessKey))));
 
         var details = await notes.Select(d => new DedicationDetailsViewModel
         {
@@ -120,10 +122,12 @@ public class DedicationService
                 ? d.Track.Uploader.ArtistProfile.StageName : "",
             PaperTemplate = d.PaperTemplate, PaperColor = d.PaperColor,
             Handwriting = d.Handwriting, Sticker = d.Sticker, Privacy = d.Privacy,
-            IsArchived = d.IsArchived, IsMine = d.FromUserId == viewerId && viewerId != null
+            IsArchived = d.IsArchived, IsMine = d.FromUserId == viewerId && viewerId != null,
+            ShareToken = d.ShareToken
         }).FirstOrDefaultAsync();
         if (details == null) return null;
-        if (!details.IsMine && !await Visible().AnyAsync(d => d.Id == id && (d.Privacy == "Public" || d.Privacy == "Unlisted"))) return null;
+        if (!details.IsMine && !await Visible().AnyAsync(d => d.Id == id && (d.Privacy == "Public" ||
+            (d.Privacy == "Unlisted" && accessKey != null && d.ShareToken == accessKey)))) return null;
         return details;
     }
 
@@ -216,6 +220,7 @@ public class DedicationService
             Handwriting = Pick(handwriting, Fonts, "diary"),
             Sticker = Pick(sticker, Stickers, "heart"),
             Privacy = selectedPrivacy,
+            ShareToken = selectedPrivacy == "Unlisted" ? Guid.NewGuid().ToString("N") : null,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -264,6 +269,7 @@ public class DedicationService
         note.Handwriting = Pick(handwriting, Fonts, "diary");
         note.Sticker = Pick(sticker, Stickers, "heart");
         note.Privacy = Pick(privacy, PrivacyOptions, "Public");
+        note.ShareToken = note.Privacy == "Unlisted" ? note.ShareToken ?? Guid.NewGuid().ToString("N") : null;
         note.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
         return DedicationOperationResult.Success(id, "Dedication updated.");
@@ -290,7 +296,7 @@ public class DedicationService
         return DedicationOperationResult.Success(id, "Dedication deleted.");
     }
 
-    public async Task<DedicationOperationResult> ReportAsync(int dedicationId, string reporterUserId, string? reason)
+    public async Task<DedicationOperationResult> ReportAsync(int dedicationId, string reporterUserId, string? reason, string? accessKey = null)
     {
         if (dedicationId <= 0)
             return DedicationOperationResult.Fail("Dedication not found.", StatusCodes.Status404NotFound);
@@ -300,7 +306,7 @@ public class DedicationService
             return DedicationOperationResult.Fail("Reason is too long.");
 
         var isVisible = await _db.Dedications.AnyAsync(d =>
-            d.Id == dedicationId && d.OwnerDeletedAt == null && !d.IsArchived && (d.Privacy == "Public" || d.Privacy == "Unlisted") && !d.IsHidden && d.TrackId != null
+            d.Id == dedicationId && d.OwnerDeletedAt == null && !d.IsArchived && (d.Privacy == "Public" || (d.Privacy == "Unlisted" && accessKey != null && d.ShareToken == accessKey)) && !d.IsHidden && d.TrackId != null
             && d.Track != null && d.Track.Visibility == TrackVisibility.Public
             && d.Track.Uploader!.ArtistProfile != null
             && d.Track.Uploader.ArtistProfile.Status == ArtistStatus.Approved
