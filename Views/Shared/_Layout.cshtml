@@ -43,6 +43,10 @@
     <link rel="stylesheet" href="~/css/edition.bundle.css" asp-append-version="true" />
     @await Html.PartialAsync("_PageStyles", "extras")
     <meta data-style-anchor="extras" />
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <link id="itMiniStyle" rel="stylesheet" href="~/css/mini-player.css" asp-append-version="true" />
+    }
     <link rel="stylesheet" href="~/css/database-recovery.css" asp-append-version="true" />
 </head>
 <body>
@@ -204,6 +208,7 @@
             </button>
             @if (User.Identity?.IsAuthenticated == true)
             {
+                <button type="button" class="it-icon-btn" data-mini-player aria-pressed="false" aria-label="Open mini player" title="Open mini player"><svg class="ac-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><rect x="11" y="11" width="8" height="6" rx="1" fill="currentColor" stroke="none"/></svg></button>
                 <button type="button" class="it-icon-btn hf-open" data-expand-player aria-label="Expand player" aria-haspopup="dialog">
                     <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg>
                 </button>
@@ -271,6 +276,7 @@
     {
         <partial name="_TrackActions" />
         <partial name="_NowPlaying" />
+        <partial name="_MiniPlayer" />
         <div id="dedicationDialogs" data-compose-url="@Url.Action("Compose", "Dedications")"></div>
     }
     <partial name="_ActionFeedback" />

@@ -6,7 +6,7 @@
     <FrontendBundle Include="wwwroot/css/appearance.bundle.css" Sources="after-class;after-class-controls;after-class-discovery;after-class-community;after-class-finish" />
     <FrontendBundle Include="wwwroot/css/edition.bundle.css" Sources="after-class-universe;after-class-signature" />
     <FrontendBundle Include="wwwroot/js/requests.bundle.js" Sources="after-class-feedback;database-recovery;session;likes" />
-    <FrontendBundle Include="wwwroot/js/controls.bundle.js" Sources="track-actions;media-session;now-playing" />
+    <FrontendBundle Include="wwwroot/js/controls.bundle.js" Sources="track-actions;media-session;now-playing;mini-player" />
     <FrontendBundle Include="wwwroot/js/features.bundle.js" Sources="feature-navigation;track-picker;dedications;notifications;search" />
     <Content Remove="@(FrontendBundle)" />
     <Content Include="@(FrontendBundle)" CopyToPublishDirectory="PreserveNewest" />

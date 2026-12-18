@@ -730,6 +730,7 @@
         if ($('itFullVolume')) $('itFullVolume').value = String(userVolume);
         if ($('itVolume')) $('itVolume').value = String(userVolume);
         setText('itMute', muted ? 'Unmute' : 'Mute');
+        window.dispatchEvent(new CustomEvent('player:sound', { detail: { muted, volume: userVolume } }));
         setText('itLevel', muted ? 'Muted' : Math.round(userVolume * 100) + '%');
     }
 
@@ -1930,6 +1931,12 @@
         details: () => refreshTracks(state.queue.slice(state.index, state.index + 1)),
         updateFromPage: loadQueueFromPage,
         togglePlay: toggle,
+        toggleShuffle: toggleShuffle,
+        toggleRepeat: toggleRepeat,
+        toggleFavorite: toggleFavorite,
+        toggleMute: () => toggleMute(),
+        setVolume: value => { if (Number.isFinite(value)) setVolume(value); },
+        getControls: () => ({ shuffle: state.shuffle, repeat: state.repeat, muted, volume: userVolume }),
         play: function () { if (audio.paused || failed) toggle(); },
         pause: () => pause(),
         yieldPlayback: () => pause(true),

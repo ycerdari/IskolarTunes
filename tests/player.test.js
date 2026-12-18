@@ -1034,3 +1034,45 @@ test('manual pause cancels an unresolved database recovery check', async () => {
     assert.equal(app.player.getCurrentTrack().id, 1);
     assert.equal(app.audio.playCalls, 1);
 });
+
+test('mini player shares the dock volume and mute state without restarting audio', () => {
+    const app = createPlayer({ queue: [{ id: 1, title: 'Test' }] });
+    const { player, audio, sandbox } = app;
+    player.togglePlay();
+    audio.currentTime = 32;
+    let sound;
+    sandbox.addEventListener('player:sound', e => { sound = e.detail; });
+    player.setVolume(0.35);
+    player.toggleMute();
+    assert.equal(audio.volume, 0.35);
+    assert.equal(audio.muted, true);
+    assert.equal(app.elements.get('itVolume').value, '0.35');
+    assert.deepEqual({ ...sound }, { volume: 0.35, muted: true });
+    app.key(app.document.body, 'm');
+    assert.equal(sound.muted, false);
+    player.setVolume(NaN);
+    assert.equal(player.getControls().volume, 0.35);
+    assert.equal(audio.currentTime, 32);
+    assert.equal(audio.playCalls, 1);
+});
+
+test('mini player actions use the current queue, favorite request and repeat mode', async () => {
+    const app = createPlayer({ queue: [{ id: 7 }, { id: 8 }] });
+    const { player } = app;
+    player.next();
+    player.toggleShuffle();
+    assert.equal(player.getControls().shuffle, true);
+    assert.equal(player.getCurrentTrack().id, 8);
+    for (const [repeat, mode] of [['1', 'all'], ['2', 'one'], ['0', 'off']]) {
+        player.toggleRepeat();
+        assert.equal(player.getControls().repeat, repeat);
+        assert.equal(app.elements.get('itRepeat').getAttribute('data-repeat-mode'), mode);
+    }
+    player.toggleFavorite();
+    player.toggleFavorite();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(app.favoriteRequests.length, 1);
+    assert.equal(new URL(app.favoriteRequests[0].url).searchParams.get('id'), '8');
+    assert.equal(player.getCurrentTrack().liked, true);
+    assert.equal(app.audio.playCalls, 1);
+});
