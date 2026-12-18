@@ -43,13 +43,13 @@
                 </fieldset>
                 <fieldset class="ded-choice-group"><legend>Stickers &amp; Elements</legend>
                     <div class="ded-choice-row">
-                        @foreach (var sticker in new[] { ("heart", "♡"), ("star", "⭐"), ("sparkle", "✧"), ("music", "♫"), ("flower", "🌸"), ("coffee", "☕"), ("none", "×") })
+                        @foreach (var sticker in new[] { "heart", "star", "sparkle", "music", "flower", "coffee", "none" })
                         {
-                            <label class="ded-template-option"><input type="radio" name="sticker" aria-label="@sticker.Item1" value="@sticker.Item1" checked="@(Model.Sticker == sticker.Item1)" /><span class="ded-font-sample">@sticker.Item2</span></label>
+                            <label class="ded-template-option"><input type="radio" name="sticker" aria-label="@sticker" value="@sticker" checked="@(Model.Sticker == sticker)" /><span class="ded-font-sample"><span data-sticker="@sticker" aria-hidden="true"></span></span></label>
                         }
                     </div>
                 </fieldset>
-                <div class="ded-pair"><label class="it-field"><span>✉ Recipient *</span>
+                <div class="ded-pair"><label class="it-field"><span>Recipient *</span>
                     <input type="text" name="toName" maxlength="40" value="@Model.ToName" placeholder="e.g. My blockmates" required />
                 </label>
                 <label class="it-field"><span>♫ Song *</span>
@@ -61,7 +61,7 @@
                         }
                     </select>
                 </label></div>
-                <label class="it-field"><span>☑ Message *</span>
+                <label class="it-field"><span>Message *</span>
                     <textarea name="message" id="dedicationMessage" maxlength="140" rows="3" placeholder="Write your dedication…" required>@Model.Message</textarea>
                     <span class="it-counter" id="dedicationCounter">@Model.Message.Length / 140</span>
                 </label>
@@ -86,7 +86,7 @@
                     <strong data-preview-to>Para kay @(string.IsNullOrWhiteSpace(Model.ToName) ? "someone special" : Model.ToName)</strong>
                     <p data-preview-message>@(string.IsNullOrWhiteSpace(Model.Message) ? "Your story starts here… ♡" : Model.Message)</p>
                     <small data-preview-song>♫ Choose a song</small>
-                    <span class="ded-preview-sticker" data-preview-sticker aria-hidden="true">♡</span>
+                    <span class="ded-preview-sticker" data-preview-sticker data-sticker="heart" aria-hidden="true"></span>
                 </div>
             </div>
         </div>

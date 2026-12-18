@@ -230,12 +230,24 @@
             var link = window.location.origin + '/dedications?note=' +
                 encodeURIComponent(share.getAttribute('data-ded-copy-link')) +
                 (shareKey && /^[0-9a-f]{32}$/.test(shareKey) ? '&key=' + encodeURIComponent(shareKey) : '');
+            var label = share.querySelector('span');
+            var field = share.parentElement.querySelector('.ded-manual-link');
+            function manualCopy() {
+                field.value = link;
+                field.hidden = false;
+                field.focus();
+                field.select();
+                label.textContent = 'Copy link';
+                announce('Link selected. Use your device’s Copy command.');
+            }
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(link).then(function () {
-                    announce('Dedication link copied.');
-                }).catch(function () { announce('Copy this link: ' + link); });
+                    field.hidden = true;
+                    label.textContent = 'Link copied';
+                    window.setTimeout(function () { label.textContent = 'Copy link'; }, 2000);
+                }).catch(manualCopy);
             } else {
-                announce('Copy this link: ' + link);
+                manualCopy();
             }
             return;
         }
@@ -397,10 +409,7 @@
         if (toEl) toEl.textContent = 'Para kay ' + (recipient && recipient.value.trim() || 'someone special');
         if (msgEl) msgEl.textContent = message && message.value.trim() || 'Your story starts here… ♡';
         if (songEl) songEl.textContent = '♫ ' + (song && song.selectedIndex >= 0 ? song.options[song.selectedIndex].text : 'Choose a song');
-        if (stickerEl) {
-            var symbols = { heart:'♡', star:'☆', sparkle:'✧', music:'♫', flower:'✿', coffee:'☕', none:'' };
-            stickerEl.textContent = symbols[choice('sticker', 'heart')] || '';
-        }
+        if (stickerEl) stickerEl.dataset.sticker = choice('sticker', 'heart');
         var counter = dialog.querySelector('#dedicationCounter');
         if (counter && message) counter.textContent = message.value.length + ' / 140';
     }

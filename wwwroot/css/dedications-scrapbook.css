@@ -188,7 +188,16 @@
 #dedicationReader .ded-salutation {font:700 1.22em/1.08 var(--hand);color:var(--wine);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;margin:0 0 17px;text-transform:none}
 #dedicationReader .ded-letter {font:inherit;color:#281b20;white-space:pre-line;margin:0 0 20px}
 #dedicationReader .ded-signature {color:#66273d;font:600 21px/1.1 var(--hand);text-align:right;margin:0 26px 0 0}
-#dedicationReader [data-ded-copy-link],#dedicationReader [data-report] {font-size:13px;text-decoration:underline;text-underline-offset:3px;color:var(--wine);padding:6px}
+#dedicationReader .ded-line-icon {width:1.1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#dedicationReader :is(.ded-editor-head h2,[data-ded-copy-link],[data-ded-play]) {display:inline-flex;align-items:center;justify-content:center;gap:8px}
+#dedicationReader [data-ded-copy-link] {
+    width:100%;min-height:42px;margin:2px 0 6px;border-radius:10px;
+    background:#fff6e6;color:var(--wine);font:700 14px/1.2 Inter,Arial,sans-serif;
+    border:1.5px solid var(--wine);box-shadow:0 2px 0 #64122966;
+}
+#dedicationReader [data-ded-copy-link]:is(:hover,:focus-visible) {background:var(--wine);color:white;text-decoration:none}
+#dedicationReader .ded-manual-link {width:100%;background:white;color:#381020;padding:8px;border:1px solid var(--wine);border-radius:6px}
+#dedicationReader [data-report] {font-size:13px;text-decoration:underline;text-underline-offset:3px;color:var(--wine);padding:6px}
 .ded-mixtape {text-align:left;padding:12px 10px;margin:8px 0 13px;border-radius:11px;background:var(--grain),#521429;color:#fff3ce;box-shadow:0 3px 0 #35111e}
 .ded-mixtape:before {content:'';width:42px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#f9d79d 4%,#ad3a51 5% 24%,transparent 25%),repeating-radial-gradient(#22171a 0 2px,#514043 3px 4px);flex:none}
 .ded-mixtape>div {min-width:0;flex:1;overflow-wrap:anywhere}
@@ -243,3 +252,14 @@
     .ded-note-wrap:nth-child(10n+2) .ded-paper-button {padding:20px 10px 10px;font-size:17px}
     .ded-note-wrap:nth-child(10n+7),.ded-note-wrap:nth-child(10n+8) {transform:rotate(-1deg)}
 }
+
+:is(.ded-workspace,#dedicationReader) [data-sticker] {display:inline-block;width:1em;height:1em;background:currentColor;mask:var(--sticker) center/contain no-repeat}
+.ded-choice-row [data-sticker] {font-size:17px}
+:is(.ded-sticker,.ded-preview-sticker)[data-sticker="none"] {visibility:hidden}
+[data-sticker="heart"] {--sticker:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='none' stroke='black' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.8' d='M12 21C-8 8 6-2 12 7c6-9 20 1 0 14Z'/></svg>")}
+[data-sticker="music"] {--sticker:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='none' stroke='black' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.8' d='M9 17V5l12-3v12M9 9l12-3M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0M21 14a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0'/></svg>")}
+[data-sticker="coffee"] {--sticker:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='none' stroke='black' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.8' d='M3 9h14v5a7 7 0 0 1-14 0zM17 10h2a3 3 0 0 1 0 6h-2M7 6q-2-2 0-4M12 6q-2-2 0-4'/></svg>")}
+[data-sticker="star"] {--sticker:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='none' stroke='black' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.8' d='M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z'/></svg>")}
+[data-sticker="sparkle"] {--sticker:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='none' stroke='black' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.8' d='M12 1Q12 12 1 12Q12 12 12 23Q12 12 23 12Q12 12 12 1Z'/></svg>")}
+[data-sticker="flower"] {--sticker:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='none' stroke='black' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.8' d='M9 8C6 0 18 0 15 8C23 4 25 16 17 14C24 21 12 25 12 17C12 25 0 21 7 14C-1 16 1 4 9 8ZM14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0'/></svg>")}
+[data-sticker="none"] {--sticker:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='none' stroke='black' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.8' d='M6 6l12 12M6 18L18 6'/></svg>")}
