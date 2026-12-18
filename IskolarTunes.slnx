@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="IskolarTunes.csproj" />
+  <Project Path="tests/IskolarTunes.NUnit.Tests/IskolarTunes.NUnit.Tests.csproj" />
   <Project Path="tests/IskolarTunes.Tests/IskolarTunes.Tests.csproj" />
 </Solution>
