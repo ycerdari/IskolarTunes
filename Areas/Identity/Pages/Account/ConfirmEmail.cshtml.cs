@@ -42,7 +42,12 @@ public class ConfirmEmailModel : PageModel
             return NotFound($"Unable to load user with ID '{userId}'.");
         }
 
-        code = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(code));
+        try { code = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(code)); }
+        catch (FormatException)
+        {
+            StatusMessage = "Error confirming your email. Request a new link.";
+            return Page();
+        }
         var result = await _userManager.ConfirmEmailAsync(user, code);
         StatusMessage = result.Succeeded ? "Thank you for confirming your email." : "Error confirming your email.";
         return Page();

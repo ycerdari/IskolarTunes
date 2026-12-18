@@ -65,7 +65,7 @@ public class LoginWithRecoveryCodeModel : PageModel
         var user = await _signInManager.GetTwoFactorAuthenticationUserAsync();
         if (user == null)
         {
-            throw new InvalidOperationException($"Unable to load two-factor authentication user.");
+            return RedirectToPage("./Login");
         }
 
         ReturnUrl = returnUrl;
@@ -83,7 +83,7 @@ public class LoginWithRecoveryCodeModel : PageModel
         var user = await _signInManager.GetTwoFactorAuthenticationUserAsync();
         if (user == null)
         {
-            throw new InvalidOperationException($"Unable to load two-factor authentication user.");
+            return RedirectToPage("./Login");
         }
 
         var recoveryCode = Input.RecoveryCode.Replace(" ", string.Empty);
@@ -95,7 +95,7 @@ public class LoginWithRecoveryCodeModel : PageModel
         if (result.Succeeded)
         {
             _logger.LogInformation("User with ID '{UserId}' logged in with a recovery code.", user.Id);
-            return LocalRedirect(returnUrl ?? Url.Content("~/"));
+            return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/"));
         }
         if (result.IsLockedOut)
         {

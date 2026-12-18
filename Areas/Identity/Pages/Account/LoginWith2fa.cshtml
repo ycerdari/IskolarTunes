@@ -20,10 +20,13 @@
             <span asp-validation-for="Input.TwoFactorCode" class="it-auth-err"></span>
         </div>
 
+        @if (!Model.IsAdmin)
+        {
         <label asp-for="Input.RememberMachine" class="it-auth-chk">
             <input asp-for="Input.RememberMachine" type="checkbox" />
             Remember this device
         </label>
+        }
 
         <button type="submit" class="it-auth-go">Verify</button>
     </form>

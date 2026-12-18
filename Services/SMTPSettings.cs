@@ -19,13 +19,13 @@ public class SmtpEmailSender : IEmailSender
 {
     private readonly SmtpSettings _settings;
     private readonly ILogger<SmtpEmailSender> _logger;
-    private readonly IHostEnvironment _env;
 
-    public SmtpEmailSender(IOptions<SmtpSettings> settings, ILogger<SmtpEmailSender> logger, IHostEnvironment env)
+
+    public SmtpEmailSender(IOptions<SmtpSettings> settings, ILogger<SmtpEmailSender> logger)
     {
         _settings = settings.Value;
         _logger = logger;
-        _env = env;
+
     }
 
     public async Task SendEmailAsync(string email, string subject, string htmlMessage)
@@ -34,11 +34,7 @@ public class SmtpEmailSender : IEmailSender
             || string.IsNullOrWhiteSpace(_settings.User)
             || string.IsNullOrWhiteSpace(_settings.Password))
         {
-            // Not configured: never throw. In Development, show the email (and its link) in the log.
-            if (_env.IsDevelopment())
-                _logger.LogWarning("SMTP is not configured. Email to {Email} not sent. Subject: {Subject}. Body: {Body}", email, subject, htmlMessage);
-            else
-                _logger.LogWarning("SMTP is not configured. Email to {Email} not sent. Subject: {Subject}", email, subject);
+            _logger.LogWarning("SMTP is not configured. Message was not sent.");
             return;
         }
 

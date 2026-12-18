@@ -1,5 +1,10 @@
 """Exercise the running Development app on loopback; never targets a remote site."""
+import base64
+import hmac
 import http.cookiejar
+import re
+import time
+import urllib.error
 import json
 import os
 import secrets
@@ -52,17 +57,78 @@ guest_audit = request("/admin/audit")
 assert "Input.Password" in guest_audit and "Completed administrative actions" not in guest_audit
 print("PASS guest redirected away from audit history")
 
-login = request("/Identity/Account/Login")
-token = Form(login).token
-assert token, "Login antiforgery token missing"
-home = request("/Identity/Account/Login", {
-    "Input.Email": os.environ["App__AdminEmail"],
-    "Input.Password": os.environ["Seed__AdminPassword"],
-    "Input.RememberMe": "false",
-    "__RequestVerificationToken": token,
+# Disposable local accounts only. Do not print the setup key, passwords or recovery codes.
+account = "/Identity/Account/"
+def sign_in(email, password):
+    token = Form(request(account + "Login")).token
+    assert token, "Login antiforgery token missing"
+    return request(account + "Login", {
+        "Input.Email": email, "Input.Password": password, "Input.RememberMe": "false",
+        "__RequestVerificationToken": token,
+    })
+
+for route in ["Register", "ArtistRegister"]:
+    address = secrets.token_hex(6) + "@example.invalid"
+    password = "Aa1!" + secrets.token_hex(14)
+    fields = {"Input.FullName": "Local tester", "Input.Email": address,
+              "Input.Password": password, "Input.ConfirmPassword": password,
+              "__RequestVerificationToken": Form(request(account + route)).token}
+    if route == "ArtistRegister":
+        fields.update({"Input.College": "CCIS", "Input.StageName": "Artist" + secrets.token_hex(4),
+                       "Input.RightsConfirmed": "true"})
+    notice = request(account + route, fields)
+    assert "Check your email" in notice and "confirm-link" not in notice, route
+    assert "Input.Password" in request("/admin/audit")
+    assert "Invalid login attempt" in sign_in(address, password)
+    print("PASS", route, "requires email confirmation before access")
+
+assert os.environ["App__AdminEmail"] == "launch-qa@example.invalid"
+def admin_login():
+    return sign_in(os.environ["App__AdminEmail"], os.environ["Seed__AdminPassword"])
+
+setup = admin_login()
+assert "Administrator access requires" in setup
+assert "Administrator access requires" in request("/admin/audit")
+assert "Administrator access requires" in request("/dedications")
+# Generate the current verification code solely for this newly seeded loopback fixture.
+key = base64.b32decode("".join(re.search(r"<kbd>([^<]+)</kbd>", setup)[1].upper().split()))
+def fixture_code():
+    counter = (int(time.time()) // 30).to_bytes(8, "big")
+    mac = hmac.digest(key, counter, "sha1")
+    pos = mac[-1] & 15
+    return f"{(int.from_bytes(mac[pos:pos+4], 'big') & 0x7fffffff) % 1000000:06d}"
+
+codes_page = request(account + "Manage/EnableAuthenticator", {
+    "Input.Code": fixture_code(), "__RequestVerificationToken": Form(setup).token,
 })
-assert 'id="sigDock"' in home, "Sign-in did not reach authenticated Discover"
-print("PASS sign-in and authenticated Discover")
+codes = re.findall(r'<code class="recovery-code">([^<]+)</code>', codes_page)
+assert len(codes) == 10, "Enrollment must issue recovery codes"
+assert "Completed administrative actions" in request("/admin/audit")
+try:
+    request(account + "Manage/Disable2fa")
+    raise AssertionError("An admin must not be allowed to disable the second factor")
+except urllib.error.HTTPError as error:
+    assert error.code == 403
+print("PASS forced administrator enrollment, recovery code issuance and disable protection")
+
+def sign_out():
+    request(account + "Logout", {"__RequestVerificationToken": Form(request("/dedications/compose")).token})
+
+sign_out()
+challenge = admin_login()
+assert "Input.TwoFactorCode" in challenge and "Input.RememberMachine" not in challenge
+home = request(account + "LoginWith2fa", {
+    "Input.TwoFactorCode": fixture_code(), "__RequestVerificationToken": Form(challenge).token,
+})
+assert 'id="sigDock"' in home, "Authenticator did not reach Discover"
+sign_out()
+assert "Input.TwoFactorCode" in admin_login()
+recovery = request(account + "LoginWithRecoveryCode")
+home = request(account + "LoginWithRecoveryCode", {
+    "Input.RecoveryCode": codes[0], "__RequestVerificationToken": Form(recovery).token,
+})
+assert 'id="sigDock"' in home, "Recovery did not reach Discover"
+print("PASS authenticator and recovery sign-in with authenticated Discover")
 
 page = request("/dedications")
 assert 'id="dedicationsWall"' in page and 'id="sigDock"' in page

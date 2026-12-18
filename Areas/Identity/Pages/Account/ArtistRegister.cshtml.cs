@@ -142,8 +142,9 @@ public class ArtistRegisterModel : PageModel
 
         await transaction.CommitAsync();
         _logger.LogInformation("Created a new pending artist account with user ID {UserId}.", user.Id);
-        await _signInManager.SignInAsync(user, isPersistent: false);
-        return RedirectToPage("./ArtistPending");
+        var sender = HttpContext.RequestServices.GetRequiredService<Microsoft.AspNetCore.Identity.UI.Services.IEmailSender>();
+        await ConfirmationMail.SendAsync(_userManager, sender, Url, Request.Scheme, user);
+        return RedirectToPage("./RegisterConfirmation");
     }
 
     private void PopulateColleges() => Colleges = IskolarTunes.Models.Colleges.ArtistRegistrationChoices

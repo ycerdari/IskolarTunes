@@ -4,6 +4,7 @@ on:
     branches:
       - fix/moderation-integrity
       - fix/admin-audit-trail
+      - fix/account-security
       - feature/dedications-scrapbook-board
       - feature/dedications-y2k-classroom
   workflow_dispatch:

@@ -21,17 +21,19 @@ public class EnableAuthenticatorModel : PageModel
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly ILogger<EnableAuthenticatorModel> _logger;
     private readonly UrlEncoder _urlEncoder;
+    private readonly SignInManager<ApplicationUser> _signIn;
 
     private const string AuthenticatorUriFormat = "otpauth://totp/{0}:{1}?secret={2}&issuer={0}&digits=6";
 
     public EnableAuthenticatorModel(
         UserManager<ApplicationUser> userManager,
         ILogger<EnableAuthenticatorModel> logger,
-        UrlEncoder urlEncoder)
+        UrlEncoder urlEncoder, SignInManager<ApplicationUser> signIn)
     {
         _userManager = userManager;
         _logger = logger;
         _urlEncoder = urlEncoder;
+        _signIn = signIn;
     }
 
     /// <summary>
@@ -124,7 +126,15 @@ public class EnableAuthenticatorModel : PageModel
             return Page();
         }
 
-        await _userManager.SetTwoFactorEnabledAsync(user, true);
+        if (!(await _userManager.SetTwoFactorEnabledAsync(user, true)).Succeeded)
+        {
+            ModelState.AddModelError(string.Empty, "Unable to save verification. Please try again.");
+            await LoadSharedKeyAndQrCodeUriAsync(user);
+            return Page();
+        }
+        // Enabling two-factor authentication rotates the stamp. Replace the
+        // enrollment cookie only after the authenticator code has been verified.
+        await _signIn.SignInWithClaimsAsync(user, false, [new System.Security.Claims.Claim("amr", "mfa")]);
         var userId = await _userManager.GetUserIdAsync(user);
         _logger.LogInformation("User with ID '{UserId}' has enabled 2FA with an authenticator app.", userId);
 
@@ -133,7 +143,12 @@ public class EnableAuthenticatorModel : PageModel
         if (await _userManager.CountRecoveryCodesAsync(user) == 0)
         {
             var recoveryCodes = await _userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
-            RecoveryCodes = recoveryCodes!.ToArray();
+            if (recoveryCodes == null)
+            {
+                StatusMessage = "Error generating recovery codes. Create a new set now.";
+                return RedirectToPage("./GenerateRecoveryCodes");
+            }
+            RecoveryCodes = recoveryCodes.ToArray();
             return RedirectToPage("./ShowRecoveryCodes");
         }
         else
@@ -148,7 +163,9 @@ public class EnableAuthenticatorModel : PageModel
         var unformattedKey = await _userManager.GetAuthenticatorKeyAsync(user);
         if (string.IsNullOrEmpty(unformattedKey))
         {
-            await _userManager.ResetAuthenticatorKeyAsync(user);
+            var reset = await _userManager.ResetAuthenticatorKeyAsync(user);
+            if (!reset.Succeeded) throw new InvalidOperationException("Could not initialize the authenticator.");
+            await _signIn.RefreshSignInAsync(user);
             unformattedKey = await _userManager.GetAuthenticatorKeyAsync(user);
         }
 
@@ -180,7 +197,7 @@ public class EnableAuthenticatorModel : PageModel
         return string.Format(
             CultureInfo.InvariantCulture,
             AuthenticatorUriFormat,
-            _urlEncoder.Encode("Microsoft.AspNetCore.Identity.UI"),
+            _urlEncoder.Encode("IskolarTunes"),
             _urlEncoder.Encode(email),
             unformattedKey);
     }

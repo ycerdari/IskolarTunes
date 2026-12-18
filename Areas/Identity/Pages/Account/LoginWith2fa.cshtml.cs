@@ -42,6 +42,7 @@ public class LoginWith2faModel : PageModel
     ///     directly from your code. This API may change or be removed in future releases.
     /// </summary>
     public bool RememberMe { get; set; }
+    public bool IsAdmin { get; private set; }
 
     /// <summary>
     ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
@@ -80,9 +81,10 @@ public class LoginWith2faModel : PageModel
 
         if (user == null)
         {
-            throw new InvalidOperationException($"Unable to load two-factor authentication user.");
+            return RedirectToPage("./Login");
         }
 
+        IsAdmin = await _userManager.IsInRoleAsync(user, RoleNames.Admin);
         ReturnUrl = returnUrl;
         RememberMe = rememberMe;
 
@@ -91,22 +93,20 @@ public class LoginWith2faModel : PageModel
 
     public async Task<IActionResult> OnPostAsync(bool rememberMe, string? returnUrl = null)
     {
-        if (!ModelState.IsValid)
-        {
-            return Page();
-        }
-
-        returnUrl = returnUrl ?? Url.Content("~/");
+        ReturnUrl = returnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/");
+        RememberMe = rememberMe;
 
         var user = await _signInManager.GetTwoFactorAuthenticationUserAsync();
         if (user == null)
         {
-            throw new InvalidOperationException($"Unable to load two-factor authentication user.");
+            return RedirectToPage("./Login");
         }
 
+        IsAdmin = await _userManager.IsInRoleAsync(user, RoleNames.Admin);
+        if (!ModelState.IsValid) return Page();
         var authenticatorCode = Input.TwoFactorCode.Replace(" ", string.Empty).Replace("-", string.Empty);
 
-        var result = await _signInManager.TwoFactorAuthenticatorSignInAsync(authenticatorCode, rememberMe, Input.RememberMachine);
+        var result = await _signInManager.TwoFactorAuthenticatorSignInAsync(authenticatorCode, rememberMe, !IsAdmin && Input.RememberMachine);
 
         var userId = await _userManager.GetUserIdAsync(user);
 

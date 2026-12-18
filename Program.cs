@@ -61,7 +61,7 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 {
-    options.SignIn.RequireConfirmedAccount = false;
+    options.SignIn.RequireConfirmedAccount = true;
     options.User.RequireUniqueEmail = true;
 
     options.Password.RequiredLength = 10;
@@ -75,10 +75,20 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
 })
 .AddRoles<IdentityRole>()
-.AddEntityFrameworkStores<ApplicationDbContext>();
+.AddEntityFrameworkStores<ApplicationDbContext>()
+.AddSignInManager<AccountSignInManager>();
 builder.Services.AddScoped<IUserClaimsPrincipalFactory<ApplicationUser>, AppClaimsPrincipalFactory>();
 builder.Services.Configure<SecurityStampValidatorOptions>(o =>
-    o.ValidationInterval = TimeSpan.FromMinutes(1));
+{
+    o.ValidationInterval = TimeSpan.FromMinutes(1);
+    o.OnRefreshingPrincipal = context =>
+    {
+        if (context.CurrentPrincipal?.HasClaim("amr", "mfa") == true
+            && context.NewPrincipal?.Identity is ClaimsIdentity identity && !identity.HasClaim("amr", "mfa"))
+            identity.AddClaim(new Claim("amr", "mfa"));
+        return Task.CompletedTask;
+    };
+});
 
 var externalAuthentication = builder.Services.AddAuthentication();
 var googleClientId = builder.Configuration["Authentication:Google:ClientId"];
@@ -90,6 +100,8 @@ if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(goo
         options.ClientId = googleClientId;
         options.ClientSecret = googleClientSecret;
         options.CallbackPath = "/signin-google";
+        options.ClaimActions.MapJsonKey("google:email_verified", "verified_email");
+        options.ClaimActions.MapJsonKey("google:email_verified", "email_verified");
         options.Events.OnRemoteFailure = HandleExternalAuthenticationFailure;
     });
 }
@@ -163,6 +175,7 @@ builder.Services.AddRazorPages(options =>
     {
         "/Account/Login",
         "/Account/LoginWith2fa",
+        "/Account/Manage/EnableAuthenticator",
         "/Account/LoginWithRecoveryCode",
         "/Account/ArtistLogin",
         "/Account/ArtistRegister",
@@ -252,8 +265,6 @@ builder.Services.ConfigureApplicationCookie(options =>
         await alerts.HandleSignInAsync(ctx.HttpContext, ctx.Principal!);
     };
 });
-
-// Use Identity's normal security-stamp validation interval to avoid a SQL query on every request.
 
 // Slows down automated login/registration attacks (per IP address)
 builder.Services.AddRateLimiter(options =>
@@ -356,6 +367,7 @@ if (useOnDemandDatabaseRecovery)
     app.UseMiddleware<AzureAvailabilityMiddleware>();
 
 app.UseAuthentication();
+app.UseMiddleware<AccountSecurity>();
 app.UseAuthorization();
 
 app.MapStaticAssets();

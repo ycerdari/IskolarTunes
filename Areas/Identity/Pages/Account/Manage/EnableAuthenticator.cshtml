@@ -1,14 +1,30 @@
 @page
 @model EnableAuthenticatorModel
 @{
+    var enrolling = User.IsInRole("Admin") && !User.HasClaim("iskolartunes:authenticator", "yes");
+    if (enrolling) Layout = "_AuthLayout";
     ViewData["Title"] = "Configure authenticator app";
     ViewData["ActivePage"] = ManageNavPages.TwoFactorAuthentication;
 }
 
+<div class="@(enrolling ? "it-auth-card" : "")">
 <div class="it-account-page-heading">
-    <a class="it-account-back" asp-page="./TwoFactorAuthentication">← Two-factor authentication</a>
+    @if (!enrolling)
+    {
+        <a class="it-account-back" asp-page="./TwoFactorAuthentication">← Two-factor authentication</a>
+    }
     <h2 id="account-page-title">@ViewData["Title"]</h2>
-    <p>Connect your authenticator app in three steps.</p>
+    @if (User.IsInRole("Admin"))
+    {
+        <p>Administrator access requires an authenticator. Verify a code below, then save your recovery codes privately.</p>
+        <form asp-page="/Account/Logout" asp-area="Identity" method="post">
+            <button type="submit" class="it-account-text-link">Sign out</button>
+        </form>
+    }
+    else
+    {
+        <p>Connect your authenticator app in three steps.</p>
+    }
 </div>
 <partial name="_StatusMessage" for="StatusMessage" />
 
@@ -51,11 +67,15 @@
             </div>
             <div class="it-account-actions">
                 <button type="submit" class="it-pill">Verify authenticator</button>
-                <a asp-page="./TwoFactorAuthentication" class="it-account-text-link">Cancel</a>
+                @if (!enrolling)
+                {
+                    <a asp-page="./TwoFactorAuthentication" class="it-account-text-link">Cancel</a>
+                }
             </div>
         </form>
     </li>
 </ol>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

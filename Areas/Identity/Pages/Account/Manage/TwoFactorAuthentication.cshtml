@@ -83,7 +83,7 @@
                 <span class="it-account-section-number" aria-hidden="true">03</span>
                 <div>
                     <h3 id="security-options-heading">Security options</h3>
-                    <p>Manage verification on this browser or turn off two-factor authentication.</p>
+                    <p>Administrators must keep two-factor authentication enabled.</p>
                 </div>
             </div>
             <div class="it-account-actions">
@@ -93,7 +93,10 @@
                         <button type="submit" class="it-pill it-pill-ghost">Forget this browser</button>
                     </form>
                 }
-                <a asp-page="./Disable2fa" class="it-account-text-link">Disable two-factor authentication</a>
+                @if (!User.IsInRole("Admin"))
+                {
+                    <a asp-page="./Disable2fa" class="it-account-text-link">Disable two-factor authentication</a>
+                }
             </div>
         </section>
     }

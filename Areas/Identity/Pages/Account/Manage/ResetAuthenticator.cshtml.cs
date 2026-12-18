@@ -53,8 +53,16 @@ public class ResetAuthenticatorModel : PageModel
             return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
         }
 
-        await _userManager.SetTwoFactorEnabledAsync(user, false);
-        await _userManager.ResetAuthenticatorKeyAsync(user);
+        var db = HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        if (!(await _userManager.SetTwoFactorEnabledAsync(user, false)).Succeeded ||
+            !(await _userManager.ResetAuthenticatorKeyAsync(user)).Succeeded ||
+            await _userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 0) == null)
+        {
+            StatusMessage = "Error resetting your authenticator. Please try again.";
+            return RedirectToPage("./TwoFactorAuthentication");
+        }
+        await transaction.CommitAsync();
         var userId = await _userManager.GetUserIdAsync(user);
         _logger.LogInformation("User with ID '{UserId}' has reset their authentication app key.", user.Id);
 

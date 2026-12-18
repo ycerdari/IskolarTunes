@@ -158,6 +158,8 @@ public class ExternalLoginModel : PageModel
         {
             return RedirectToPage("./LoginWith2fa", new { ReturnUrl = returnUrl, RememberMe = false });
         }
+        if (result.IsNotAllowed)
+            return RedirectToEntryPage(isArtist, "Sign-in unavailable. Confirm your email or request a new confirmation link.", isRegistration);
         if (result.IsLockedOut)
         {
             return RedirectToPage("./Lockout");
@@ -247,7 +249,7 @@ public class ExternalLoginModel : PageModel
             else
             {
                 var user = CreateUser();
-                user.EmailConfirmed = true;   // provider already verified this address
+                user.EmailConfirmed = IskolarTunes.Services.AccountSecurity.ProviderConfirmed(info);
                 var displayName = info.Principal.FindFirstValue(ClaimTypes.Name)?.Trim();
                 user.FullName = isArtist
                     ? Input.FullName!.Trim()
@@ -286,20 +288,11 @@ public class ExternalLoginModel : PageModel
                     await transaction.CommitAsync();
                     _logger.LogInformation("User created an {AccountType} account using {Name} provider.", isArtist ? "artist" : "listener", info.LoginProvider);
 
-                    var userId = await _userManager.GetUserIdAsync(user);
-                    var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-                    code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
-                    var callbackUrl = Url.Page(
-                        "/Account/ConfirmEmail",
-                        pageHandler: null,
-                        values: new { area = "Identity", userId = userId, code = code },
-                        protocol: Request.Scheme)!;
-
-                    await _emailSender.SendEmailAsync(verifiedEmail, "Confirm your email",
-                        $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
-
-                    if (_userManager.Options.SignIn.RequireConfirmedAccount)
-                        return RedirectToPage("./RegisterConfirmation", new { Email = verifiedEmail });
+                    if (!user.EmailConfirmed)
+                    {
+                        await IskolarTunes.Services.ConfirmationMail.SendAsync(_userManager, _emailSender, Url, Request.Scheme, user);
+                        return RedirectToPage("./RegisterConfirmation");
+                    }
 
                     await _signInManager.SignInAsync(user, isPersistent: false, info.LoginProvider);
                     return isArtist
