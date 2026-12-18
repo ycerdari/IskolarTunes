@@ -146,7 +146,7 @@ public class ArtistRegisterModel : PageModel
 
     private void PopulateColleges() => Colleges = IskolarTunes.Models.Colleges.ArtistRegistrationChoices
         .Select(college => new SelectListItem(college, college))
-        .Prepend(new SelectListItem("Select your college or department", string.Empty))
+        .Prepend(new SelectListItem("Select an option", string.Empty))
         .ToArray();
 
     private async Task LoadExternalLoginsAsync() =>

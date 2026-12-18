@@ -19,11 +19,17 @@
 </head>
 @{
     var studio = ViewData["ExternalIsArtist"] is true;
+    var accessPage = ViewContext.RouteData.Values["page"] is "/Account/Login" or "/Account/Register"
+        or "/Account/ArtistLogin" or "/Account/ArtistRegister";
 }
 <body>
     <a class="it-skip-link" href="#mainContent">Skip to main content</a>
-    <main class="it-auth ac-entry @(studio ? "ac-entry-studio" : "")" role="main" id="mainContent" tabindex="-1">
+    <main class="it-auth ac-entry @(accessPage ? "ac-entry-access" : "") @(studio ? "ac-entry-studio" : "")" role="main" id="mainContent" tabindex="-1">
         <div class="ac-entry-cover">
+            @if (accessPage)
+            {
+                <partial name="_AuthSlideshow" />
+            }
             <a class="it-auth-brand" asp-area="" asp-controller="Home" asp-action="Index">
                 <span class="it-auth-logo" aria-hidden="true"></span>IskolarTunes
             </a>
