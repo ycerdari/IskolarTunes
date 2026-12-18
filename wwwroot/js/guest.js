@@ -16,6 +16,16 @@
     const icon = (element, name) => { element.className = 'i-' + name; };
     let current = null, sourceFocus = null, unavailable = false, filterRequest, messageTimeout;
 
+    // Navigation, signup copy and the mobile player can wrap at different widths.
+    const footer = $('footer');
+    const bars = new Map([[$('header'), '--guest-top'], [footer, '--guest-bottom'], [booth, '--guest-player']]);
+    const barSizes = new ResizeObserver(entries => {
+        for (const { target } of entries) {
+            document.documentElement.style.setProperty(bars.get(target), target.getBoundingClientRect().height + 'px');
+        }
+    });
+    for (const bar of bars.keys()) barSizes.observe(bar, { box: 'border-box' });
+
     function message(text) {
         clearTimeout(messageTimeout);
         $('#status').textContent = text;
@@ -129,7 +139,8 @@
         if (selected.left < bounds.left) row.scrollLeft += selected.left - bounds.left;
         if (first && matchMedia('(min-width:951px)').matches) {
             const bottom = $('.transport').getBoundingClientRect().bottom;
-            if (bottom > innerHeight - 10) window.scrollBy(0, bottom - innerHeight + 20);
+            const available = footer.getBoundingClientRect().top;
+            if (bottom > available - 10) window.scrollBy(0, bottom - available + 20);
         }
         if (first && sourceFocus?.matches(':focus-visible')) $('#toggle').focus({ preventScroll: true });
     }
