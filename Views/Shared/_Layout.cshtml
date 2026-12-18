@@ -44,6 +44,7 @@
     @await Html.PartialAsync("_PageStyles", "extras")
     <meta data-style-anchor="extras" />
     <link rel="stylesheet" href="~/css/database-recovery.css" asp-append-version="true" />
+    @if (listener == null) { <link rel="stylesheet" href="~/css/guest.css" asp-append-version="true" /> }
 </head>
 <body>
     <a class="it-skip-link" href="#mainContent">Skip to main content</a>
@@ -63,7 +64,7 @@
                     {
                         <a class="it-tab@(Active("dedications"))" data-nav="true" aria-current="@Current("dedications")" asp-area="" asp-controller="Dedications" asp-action="Index">Dedications</a>
                     }
-                    @await Component.InvokeAsync("HeaderCounts")
+                    @if (listener != null) { @await Component.InvokeAsync("HeaderCounts") }
                 </nav>
 
                 <div class="it-search-wrap ms-lg-auto">
@@ -289,6 +290,7 @@
     <script src="~/js/after-class-express.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/features.bundle.js" asp-append-version="true"></script>
+    @if (listener == null) { <script src="~/js/guest.js" asp-append-version="true"></script> }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

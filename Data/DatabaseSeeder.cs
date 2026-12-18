@@ -414,9 +414,12 @@ public sealed class DatabaseSeeder
             && header[8..].SequenceEqual("WAVE"u8);
     }
 
-    private static byte[] CreateDemoWave(int baseFrequency)
+    internal static int? DemoFrequency(string name) =>
+        DemoTracks.FirstOrDefault(seed => name == $"demo-{seed.Key}.wav")?.Frequency;
+
+    internal static byte[] CreateDemoWave(int baseFrequency, int seconds = DemoDurationSeconds)
     {
-        var sampleCount = DemoSampleRate * DemoDurationSeconds;
+        var sampleCount = DemoSampleRate * seconds;
         var dataLength = sampleCount * sizeof(short);
         using var buffer = new MemoryStream(44 + dataLength);
         using var writer = new BinaryWriter(buffer);
@@ -437,7 +440,7 @@ public sealed class DatabaseSeeder
         for (var index = 0; index < sampleCount; index++)
         {
             var time = (double)index / DemoSampleRate;
-            var envelope = Math.Min(1, time * 8) * Math.Min(1, (DemoDurationSeconds - time) * 2);
+            var envelope = Math.Min(1, time * 8) * Math.Min(1, (seconds - time) * 2);
             var fundamental = Math.Sin(2 * Math.PI * baseFrequency * time);
             var harmony = Math.Sin(2 * Math.PI * baseFrequency * 1.5 * time) * 0.35;
             var sample = (short)((fundamental + harmony) * envelope * short.MaxValue * 0.22);

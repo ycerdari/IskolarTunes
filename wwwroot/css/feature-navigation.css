@@ -82,3 +82,6 @@ html:has(.it-feature-drawer[open]) { overflow: hidden; }
     .it-header-persistent .it-brand span:last-child { font-size: .95rem; }
     .it-header-persistent .it-logo { flex-basis: 25px; width: 25px; height: 25px; }
 }
+
+/* Show stop numbers only when Explore is sorted by number. */
+.it-feature-drawer [data-categories] .it-feature-number { display: none; }

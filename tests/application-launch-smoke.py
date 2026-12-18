@@ -56,6 +56,23 @@ def request(path, form=None, token=None):
 home = request("/")
 assert "IskolarTunes" in home
 print("PASS guest home HTTP 200")
+assert "data-guest-discovery" in home and 'id="itLibraryLink"' not in home
+for path in ["/Tracks", "/catalogues", "/catalogues?genre=Electronic", "/search?q=Morning"]:
+    guest_page = request(path)
+    assert "data-guest-discovery" in guest_page and "Morning Signal" in guest_page, path
+    assert "data-play=" not in guest_page and "Input.Password" not in guest_page
+preview_id = re.search(r'src="/media/preview/([0-9]+)"', home)[1]
+artist_path = re.search(r'href="(/artists/[^"]+)"', home)[1]
+assert "data-guest-discovery" in request(artist_path)
+assert "data-guest-discovery" in request("/Tracks/Details/" + preview_id)
+with client.open(BASE + "/media/preview/" + preview_id, timeout=20) as response:
+    clip = response.read()
+    assert clip.startswith(b"RIFF") and len(clip) == 44 + 4 * 22050 * 2
+    assert "no-store" in response.headers["Cache-Control"]
+for path in ["/media/audio/" + preview_id, "/Library", "/Tracks?queue=true", "/search?q=Morning&queue=true"]:
+    with client.open(BASE + path, timeout=20) as response:
+        assert "/Identity/Account/Login" in response.url and "returnurl=" in response.url.lower(), path
+print("PASS guest discovery, sample duration, protected full audio, library and queues")
 for bundle in ("css/listener.bundle.css", "css/appearance.bundle.css", "css/edition.bundle.css",
                "js/requests.bundle.js", "js/controls.bundle.js", "js/features.bundle.js"):
     assert "/" + bundle + "?v=" in home, f"Missing versioned {bundle}"

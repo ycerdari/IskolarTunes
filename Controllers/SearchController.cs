@@ -22,7 +22,7 @@ public sealed class SearchController : Controller
         _settings = settings;
     }
 
-    [HttpGet("")]
+    [AllowAnonymous, HttpGet("")]
     public async Task<IActionResult> Index(string? q, string type = "all", string sort = "popular", int page = 1, bool queue = false)
     {
         if (page is < 1 or > 1000000 || q?.Length > 200) return BadRequest();
@@ -30,6 +30,12 @@ public sealed class SearchController : Controller
         var skip = (page - 1) * ResultLimit;
         q = q?.Trim();
         if (string.IsNullOrEmpty(q)) return RedirectToAction("Index", "Home");
+
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            if (queue) return Challenge();
+            return await GuestDiscovery.Show(this, _context, "Search results", page, query: q);
+        }
 
         var supportedTypes = new[] { "all", "songs", "albums", "artists", "playlists", "genres" };
         var supportedSorts = new[] { "popular", "newest", "title" };

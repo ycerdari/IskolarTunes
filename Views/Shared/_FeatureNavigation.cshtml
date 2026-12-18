@@ -28,6 +28,7 @@
             <div>
                 <p class="it-feature-kicker">ISKOLARTUNES · AFTER CLASS</p>
                 <h2 id="itFeatureDrawerTitle">Explore</h2>
+                @if (User.Identity?.IsAuthenticated != true) { <p>Sign in to use these features.</p> }
             </div>
             <button type="button" class="it-icon-btn" data-feature-close aria-label="Close feature menu" autofocus>
                 <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>

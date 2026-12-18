@@ -103,10 +103,27 @@ public class MediaController : Controller
         return ServeFile(fileName, "profile-photos");
     }
 
+    [AllowAnonymous, HttpGet("media/preview/{id:int}")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Preview(int id, CancellationToken ct)
+    {
+        var song = await GuestDiscovery.Eligible(_context).Where(t => t.Id == id)
+            .Select(t => new { t.AudioFilePath, t.DurationSeconds }).SingleOrDefaultAsync(ct);
+        if (song == null) return NotFound();
+        var clip = await GuestClips.ReadAsync(_env, song.AudioFilePath, song.DurationSeconds, ct);
+        return clip == null ? NotFound() : File(clip, "audio/wav");
+    }
+
     [AllowAnonymous]
     [HttpGet("media/cover/{id:int}")]
     public async Task<IActionResult> Cover(int id)
     {
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            var cover = await GuestDiscovery.Eligible(_context).Where(t => t.Id == id)
+                .Select(t => t.CoverImagePath).SingleOrDefaultAsync(HttpContext.RequestAborted);
+            return ServeFile(cover, "covers", noStore: true);
+        }
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var isAdmin = User.IsInRole(RoleNames.Admin);
         var fileName = await _context.Tracks.AsNoTracking()

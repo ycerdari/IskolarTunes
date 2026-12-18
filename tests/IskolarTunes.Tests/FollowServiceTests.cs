@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using IskolarTunes.Data;
 using IskolarTunes.Controllers;
 using IskolarTunes.Models;
@@ -96,7 +97,7 @@ public sealed class FollowServiceTests
         await db.SaveChangesAsync();
         var controller = new ArtistsController(db, new FollowService(db, new NotificationService(db)), new ProfileService(db, null!), null!, null!, null!, new UserSettingsService(db))
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+            ControllerContext = new ControllerContext { HttpContext = ListenerContext() }
         };
 
         var first = Assert.IsType<ArtistViewModel>(Assert.IsType<ViewResult>(await controller.Details("artist", -1)).Model);
@@ -121,7 +122,7 @@ public sealed class FollowServiceTests
         await db.SaveChangesAsync();
         var controller = new ArtistsController(db, new FollowService(db, new NotificationService(db)), new ProfileService(db, null!), null!, null!, null!, new UserSettingsService(db))
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+            ControllerContext = new ControllerContext { HttpContext = ListenerContext() }
         };
 
         var result = Assert.IsType<ViewResult>(await controller.Details("artist"));
@@ -135,6 +136,11 @@ public sealed class FollowServiceTests
         result = Assert.IsType<ViewResult>(await controller.Details("artist"));
         Assert.Null(Assert.Single(Assert.IsType<ArtistViewModel>(result.Model).Albums).CoverTrackId);
     }
+
+    private static DefaultHttpContext ListenerContext() => new()
+    {
+        User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "listener")], "test"))
+    };
 
     private static async Task<ApplicationDbContext> OpenAsync()
     {

@@ -194,11 +194,18 @@ public class TracksController : Controller
     }
 
     // READ (list + legacy search redirect)
+    [AllowAnonymous, HttpGet]
     public async Task<IActionResult> Index(string? search, int page = 1, bool queue = false)
     {
         if (page is < 1 or > 1000000) return BadRequest();
         if (!string.IsNullOrWhiteSpace(search))
             return RedirectToAction("Index", "Search", new { q = search.Trim() });
+
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            if (queue) return Challenge();
+            return await GuestDiscovery.Show(this, _context, "Tracks", page);
+        }
 
         var viewerId = _userManager.GetUserId(User);
         var allowExplicit = await _settings.AllowsExplicitAsync(viewerId);
@@ -238,9 +245,12 @@ public class TracksController : Controller
     }
 
     // READ (one)
+    [AllowAnonymous, HttpGet]
     public async Task<IActionResult> Details(int? id)
     {
         if (id == null) return NotFound();
+        if (User.Identity?.IsAuthenticated != true)
+            return await GuestDiscovery.Show(this, _context, "Track", track: id);
 
         var viewerId = _userManager.GetUserId(User);
         var allowExplicit = await _settings.AllowsExplicitAsync(viewerId);

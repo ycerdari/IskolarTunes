@@ -39,9 +39,12 @@ public class ArtistsController : Controller
         _settings = settings;
     }
 
-    [HttpGet("artists/{id}")]
+    [AllowAnonymous, HttpGet("artists/{id}")]
     public async Task<IActionResult> Details(string id, int trackPage = 1, ReleaseType? releaseType = null, int releasePage = 1)
     {
+        if (User.Identity?.IsAuthenticated != true)
+            return await GuestDiscovery.Show(this, _context, "Artist", trackPage, artist: id);
+
         var artist = await _context.Users.AsNoTracking()
             .Where(u => u.Id == id && u.ArtistProfile != null
                 && u.ArtistProfile.Status == ArtistStatus.Approved)

@@ -24,8 +24,8 @@ namespace IskolarTunes.Controllers
         {
             var vm = new HomeViewModel();
 
-            // Guests only see the hero; track data stays behind login.
-            if (User.Identity?.IsAuthenticated != true) return View(vm);
+            if (User.Identity?.IsAuthenticated != true)
+                return await GuestDiscovery.Show(this, _context, "Discover", home: true);
 
             if (college != null && !Colleges.Filters.Contains(college)) college = null;
             genre = string.IsNullOrWhiteSpace(genre) ? null : genre.Trim();
