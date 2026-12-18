@@ -31,7 +31,7 @@ public sealed class UnheardController(ApplicationDbContext db, UserSettingsServi
         var genres = primaryGenres.Concat(linkedGenres).Where(g => !string.IsNullOrWhiteSpace(g))
             .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(g => g, StringComparer.OrdinalIgnoreCase).ToArray();
         var filtered = all;
-        if (genre != null) filtered = filtered.Where(t => t.Genre == genre || t.TrackGenres.Any(g => g.Genre.Name == genre || g.CustomName == genre));
+        if (genre != null) filtered = filtered.InGenre(genre);
         if (college != null) filtered = filtered.Where(t => t.College == college);
         var ids = (await FairRotation.PickAsync(filtered, DateTime.UtcNow, cancellationToken)).ToArray();
         var position = trackId.HasValue ? Array.IndexOf(ids, trackId.Value) : 0;

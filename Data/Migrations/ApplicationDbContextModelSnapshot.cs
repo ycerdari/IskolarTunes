@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218090000_DedicationIntegrity";
+    public override string LastMigrationId => "20261218100000_ListenerActivityIndexes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1378,6 +1378,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId", "TrackId")
                     .IsUnique();
 
+                b.HasIndex("UserId", "LikedAt", "TrackId")
+                    .IsDescending(false, true, false);
+
                 b.ToTable("TrackLikes");
             });
 
@@ -1458,11 +1461,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("UserId");
-
                 b.HasIndex("PlayedAt", "TrackId");
 
                 b.HasIndex("TrackId", "PlayedAt");
+
+                b.HasIndex("UserId", "PlayedAt", "TrackId")
+                    .IsDescending(false, true, false);
 
                 b.ToTable("TrackPlays");
             });

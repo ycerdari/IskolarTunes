@@ -1,4 +1,5 @@
 using IskolarTunes.Models;
+using IskolarTunes.ViewModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace IskolarTunes.Data;
@@ -19,6 +20,23 @@ public static class TrackQueries
             && track.Uploader.ArtistProfile.Status == ArtistStatus.Approved);
         return allowExplicit ? query : query.Where(track => !track.IsExplicit);
     }
+
+    // Older uploads can have only a text genre. Keep them discoverable without rewriting metadata.
+    public static IQueryable<Track> InGenre(this IQueryable<Track> tracks, string genre) =>
+        tracks.Where(t => t.Genre == genre || t.TrackGenres.Any(g => g.Genre.Name == genre || g.CustomName == genre));
+
+    public static IQueryable<TrackReadModel> ForDisplay(this IQueryable<Track> tracks, string? viewerId, bool details = false) =>
+        tracks.AsNoTracking().Select(t => new TrackReadModel
+        {
+            Id = t.Id, Title = t.Title, UploaderId = t.UploaderId,
+            ArtistName = t.Uploader!.ArtistProfile!.StageName, Genre = t.Genre, College = t.College,
+            DurationSeconds = t.DurationSeconds, UploadedAt = t.UploadedAt, Visibility = t.Visibility,
+            HasCover = t.CoverImagePath != null && t.CoverImagePath != "",
+            Description = details ? t.Description : null,
+            Release = details && t.Release != null ? new TrackRelease(t.Release.Id, t.Release.OwnerId,
+                t.Release.Title, t.Release.ReleaseType, t.Release.CustomTypeName) : null,
+            LikeCount = details ? t.Likes.Count() : 0, LikedByMe = details && t.Likes.Any(l => l.UserId == viewerId)
+        });
 
     // Public or unlisted. An artist can always open their own explicit songs.
     public static IQueryable<Track> ViewableTracks(

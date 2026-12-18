@@ -30,9 +30,10 @@ public class TracksController : Controller
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var since = DateTime.UtcNow.AddDays(-7);
-        var allowExplicit = await _settings.AllowsExplicitAsync(userId);
-        var all = _context.Tracks.AsNoTracking().PublicTracks(allowExplicit);
-        var fair = userId != null && (await _settings.GetAllAsync(userId))["fair"] == "1";
+        if (userId == null) return Challenge();
+        var prefs = await _settings.GetAllAsync(userId);
+        var all = _context.Tracks.AsNoTracking().PublicTracks(prefs["expl"] != "0");
+        var fair = prefs["fair"] == "1";
         ViewData["FairRotation"] = fair;
         var query = all.Select(t => new TrendingTrackViewModel
         {
@@ -90,11 +91,16 @@ public class TracksController : Controller
             _context.Entry(likeToAdd).State = EntityState.Detached;
         }
 
-        var liked = await _context.TrackLikes.AnyAsync(l => l.TrackId == id && l.UserId == userId);
-        var count = await _context.TrackLikes.CountAsync(l => l.TrackId == id);
         var allowExplicit = await _settings.AllowsExplicitAsync(userId);
-        var favoriteCount = await _context.Tracks.PublicTracks(allowExplicit)
-            .CountAsync(t => t.Likes.Any(l => l.UserId == userId));
+        var summary = await _context.Tracks.ViewableTracks().Where(t => t.Id == id)
+            .Select(t => new
+            {
+                Liked = t.Likes.Any(l => l.UserId == userId),
+                Count = t.Likes.Count(),
+                Favorites = _context.Tracks.PublicTracks(allowExplicit).Count(song => song.Likes.Any(l => l.UserId == userId))
+            }).SingleOrDefaultAsync();
+        if (summary == null) return NotFound();
+        var (liked, count, favoriteCount) = (summary.Liked, summary.Count, summary.Favorites);
         return Json(new
         {
             ok = true,
@@ -197,26 +203,36 @@ public class TracksController : Controller
         var viewerId = _userManager.GetUserId(User);
         var allowExplicit = await _settings.AllowsExplicitAsync(viewerId);
 
-        var query = _context.Tracks
-            .PublicTracks(allowExplicit)
-            .Include(t => t.Uploader!)
-                .ThenInclude(u => u.ArtistProfile)
-            .Include(t => t.Likes)
-            .AsQueryable();
+        var query = _context.Tracks.PublicTracks(allowExplicit);
 
         ViewData["Search"] = search;
         ViewData["UserId"] = viewerId;
         var tracks = await query.OrderByDescending(t => t.UploadedAt).ThenBy(t => t.Id)
-            .Skip((page - 1) * 60).Take(61).ToListAsync();
+            .Skip((page - 1) * 60).Take(61).ForDisplay(viewerId).ToListAsync();
         ViewData["Page"] = page;
         ViewData["HasMore"] = tracks.Count > 60;
         if (tracks.Count > 60) tracks.RemoveAt(60);
+        if (tracks.Count > 0)
+        {
+            // Aggregate only the visible page, without loading individual likes.
+            var ids = tracks.Select(t => t.Id).ToArray();
+            var totals = await _context.TrackLikes.Where(l => ids.Contains(l.TrackId))
+                .GroupBy(l => l.TrackId)
+                .Select(g => new { Id = g.Key, Count = g.Count(), Mine = g.Max(l => l.UserId == viewerId ? 1 : 0) })
+                .ToDictionaryAsync(g => g.Id);
+            foreach (var track in tracks)
+            {
+                if (!totals.TryGetValue(track.Id, out var total)) continue;
+                track.LikeCount = total.Count;
+                track.LikedByMe = total.Mine == 1;
+            }
+        }
         if (queue) return Json(new { ok = true, message = "", data = new
         {
             hasMore = ViewData["HasMore"],
-            tracks = tracks.Select(t => new { t.Id, t.Title, artist = t.Uploader!.ArtistProfile!.StageName,
-                t.Genre, t.College, duration = t.DurationSeconds, liked = t.Likes.Any(l => l.UserId == viewerId),
-                hasCover = t.CoverImagePath != null })
+            tracks = tracks.Select(t => new { t.Id, t.Title, artist = t.ArtistName,
+                t.Genre, t.College, duration = t.DurationSeconds, liked = t.LikedByMe,
+                hasCover = t.HasCover })
         } });
         return View(tracks);
     }
@@ -231,11 +247,7 @@ public class TracksController : Controller
 
         var track = await _context.Tracks
             .ViewableTracks(allowExplicit, viewerId)
-            .Include(t => t.Release)
-            .Include(t => t.Uploader!)
-                .ThenInclude(u => u.ArtistProfile)
-            .Include(t => t.Likes)
-            .FirstOrDefaultAsync(t => t.Id == id);
+            .Where(t => t.Id == id).ForDisplay(viewerId, details: true).SingleOrDefaultAsync();
 
         if (track == null) return NotFound();
         ViewData["UserId"] = viewerId;

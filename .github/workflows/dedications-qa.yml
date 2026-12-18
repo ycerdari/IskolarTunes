@@ -10,6 +10,7 @@ on:
       - feature/reporting-improvements
       - fix/dedication-integrity
       - feature/unified-track-picker
+      - perf/database-optimization
       - feature/dedications-scrapbook-board
       - feature/dedications-y2k-classroom
   workflow_dispatch:

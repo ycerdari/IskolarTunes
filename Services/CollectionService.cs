@@ -300,8 +300,7 @@ public sealed class CollectionService
     private static IQueryable<Track> ApplyGenreFilter(IQueryable<Track> tracks, string genre) =>
         string.IsNullOrEmpty(genre)
             ? tracks
-            : tracks.Where(track => track.Genre == genre
-                || track.TrackGenres.Any(link => link.CustomName == genre || link.Genre.Name == genre));
+            : tracks.InGenre(genre);
 
     private IQueryable<CollectionTrackViewModel> ProjectTracks(IQueryable<Track> tracks, string userId, int skip) =>
         tracks.Skip(skip).Take(MaxTracks + 1).Select(track => new CollectionTrackViewModel

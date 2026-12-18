@@ -70,6 +70,7 @@ public class DedicationSqlMigrationTests
         db.ChangeTracker.Clear();
         Assert.True(await db.Tracks.AnyAsync(t => t.Id == track.Id));
         Assert.False(await db.AdminAuditEntries.AnyAsync(e => e.Reason == "Rollback check"));
+        await DatabaseOptimizationTests.VerifySqlReadsAsync(db, poster.Id, track.Id);
         var service = new DedicationService(db, new NotificationService(db));
         Assert.NotEqual(await service.CodeAsync(artist.Id), await service.CodeAsync(poster.Id));
         var addressed = await service.CreateAsync(artist.Id, "Campus", track.Id, "Welcome", null, true,

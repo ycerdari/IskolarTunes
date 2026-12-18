@@ -47,10 +47,9 @@ namespace IskolarTunes.Controllers
                 var shelf = all;
                 if (college != null) shelf = shelf.Where(t => t.College == college);
                 if (genre != null)
-                    shelf = shelf.Where(t => t.Genre == genre
-                        || t.TrackGenres.Any(l => l.Genre.Name == genre || l.CustomName == genre));
+                    shelf = shelf.InGenre(genre);
 
-                vm.Shelf = await Project(shelf.OrderByDescending(t => t.UploadedAt).Take(10), userId, since)
+                vm.Shelf = await Project(shelf.OrderByDescending(t => t.UploadedAt).ThenByDescending(t => t.Id).Take(10), userId, since)
                     .ToListAsync();
             }
             else
@@ -60,22 +59,15 @@ namespace IskolarTunes.Controllers
 
             var weekly = all.Where(track => track.Plays.Any(play => play.PlayedAt >= since));
 
-            vm.Spotlight = await Project(weekly, userId, since)
+            vm.FairRotationEnabled = prefs["fair"] == "1";
+            var ranked = await Project(weekly, userId, since)
                 .OrderByDescending(track => track.WeeklyPlays)
                 .ThenByDescending(track => track.LikeCount)
                 .ThenBy(track => track.Id)
-                .FirstOrDefaultAsync() ?? vm.Latest.FirstOrDefault();
-
-            vm.FairRotationEnabled = prefs["fair"] == "1";
+                .Take(vm.FairRotationEnabled ? 1 : 5).ToListAsync();
+            vm.Spotlight = ranked.FirstOrDefault() ?? vm.Latest.FirstOrDefault();
             if (!vm.FairRotationEnabled)
-            {
-                vm.Trending = await Project(weekly, userId, since)
-                    .OrderByDescending(track => track.WeeklyPlays)
-                    .ThenByDescending(track => track.LikeCount)
-                    .ThenBy(track => track.Id)
-                    .Take(5)
-                    .ToListAsync();
-            }
+                vm.Trending = ranked;
             else
             {
                 var pickedIds = (await FairRotation.PickAsync(all, DateTime.UtcNow))
@@ -85,11 +77,7 @@ namespace IskolarTunes.Controllers
                 vm.Trending = pickedIds.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
             }
 
-            vm.Genres = await _context.TrackGenres.AsNoTracking()
-                .Where(tg => tg.Track.Visibility == TrackVisibility.Public
-                    && (allowExplicit || !tg.Track.IsExplicit)
-                    && tg.Track.Uploader!.ArtistProfile != null
-                    && tg.Track.Uploader.ArtistProfile.Status == ArtistStatus.Approved)
+            vm.Genres = await all.SelectMany(t => t.TrackGenres)
                 .GroupBy(tg => tg.Genre.Name)
                 .Select(g => new HomeGenreViewModel { Name = g.Key, Count = g.Count() })
                 .OrderByDescending(g => g.Count).ThenBy(g => g.Name)

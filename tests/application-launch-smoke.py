@@ -178,6 +178,19 @@ chosen = json.loads(request(choices_url))["tracks"][0]["id"]
 request("/Playlists/AddTrack", {"playlistId":playlist_id, "trackId":chosen, "__RequestVerificationToken":form.token})
 assert all(t["id"] != chosen for t in json.loads(request(choices_url))["tracks"])
 print("PASS shared picker projections, search, capsule field and playlist membership")
+assert 'data-play=' in request("/Tracks")
+assert 'data-play=' in request(f"/Tracks/Details/{chosen}")
+assert "Picker QA" in request("/library")
+queue = json.loads(request("/Tracks?queue=true"))["data"]["tracks"]
+assert queue and len(queue) <= 60
+target = queue[0]
+for expected in (not target["liked"], target["liked"]):
+    summary = json.loads(request("/Tracks/ToggleLike", {"id": target["id"]}, form.token))["data"]
+    assert summary["liked"] == expected
+    assert summary["favoriteCount"] == json.loads(request("/Tracks/FavoriteCount"))["count"]
+    refreshed = json.loads(request("/Tracks?queue=true"))["data"]["tracks"]
+    assert next(t for t in refreshed if t["id"] == target["id"])["liked"] == expected
+print("PASS Library, track details, queue and like totals before and after restoring likes")
 report_page = request("/settings/report?trackId=" + form.tracks[0])
 report_marker = "Check credits " + secrets.token_hex(6)
 submission = {"trackId": form.tracks[0], "category": "Misleading credits", "reason": report_marker,

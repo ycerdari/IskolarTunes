@@ -1,5 +1,5 @@
 @using System.Security.Claims
-@model IEnumerable<Track>
+@model IEnumerable<IskolarTunes.ViewModels.TrackReadModel>
 @{
     ViewData["Title"] = "Tracks";
     var pageNumber = (int)ViewData["Page"]!;
@@ -66,7 +66,7 @@ else
                 {
                     <tr>
                         <td class="it-tracks-art-cell">
-                            @if (!string.IsNullOrEmpty(item.CoverImagePath))
+                            @if (item.HasCover)
                             {
                                 <img class="it-tracks-art" src="@Url.Action("Cover", "Media", new { id = item.Id })" alt="Cover art for @item.Title" width="48" height="48" />
                             }
@@ -77,7 +77,7 @@ else
                         </td>
                         <td class="it-tracks-title"><a data-nav="true" asp-action="Details" asp-route-id="@item.Id">@item.Title</a></td>
                         <td class="it-tracks-col-artist">
-                            @(item.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")
+                            @(item.ArtistName)
                             @if (!string.IsNullOrWhiteSpace(item.College))
                             {
                                 <small class="ac-college">@item.College</small>
@@ -90,14 +90,14 @@ else
                                 <partial name="_LikeButton" model="@(new IskolarTunes.ViewModels.LikeButtonViewModel
                                          {
                                              TrackId = item.Id,
-                                             Liked = item.Likes.Any(l => l.UserId == currentUserId),
-                                             Count = item.Likes.Count
+                                             Liked = item.LikedByMe,
+                                             Count = item.LikeCount
                                          })" />
                             </div>
                         </td>
                         <td class="it-tracks-col-play"><button type="button" class="it-tracks-play" data-play="@item.Id" aria-label="Play @item.Title"
-                                    data-title="@item.Title" data-artist="@(item.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")"
-                                    data-college="@item.College" data-duration="@item.DurationSeconds" data-genre="@item.Genre" data-has-cover="@(!string.IsNullOrEmpty(item.CoverImagePath) ? "true" : "false")">
+                                    data-title="@item.Title" data-artist="@(item.ArtistName)"
+                                    data-college="@item.College" data-duration="@item.DurationSeconds" data-genre="@item.Genre" data-has-cover="@(item.HasCover ? "true" : "false")">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"></path></svg>
                         </button></td>
                         <td class="it-tracks-col-actions">

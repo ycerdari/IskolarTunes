@@ -254,6 +254,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
+        // Per-listener feeds seek by account, then read the newest rows first.
+        builder.Entity<TrackLike>()
+            .HasIndex(l => new { l.UserId, l.LikedAt, l.TrackId }).IsDescending(false, true, false);
+        builder.Entity<TrackPlay>()
+            .HasIndex(p => new { p.UserId, p.PlayedAt, p.TrackId }).IsDescending(false, true, false);
+
         // One like per user per track
         builder.Entity<TrackLike>()
             .HasQueryFilter(like => like.Track != null && like.Track.AdminDeletedAt == null && like.Track.ActiveTakedownReportId == null && like.Track.OwnerDeletedAt == null

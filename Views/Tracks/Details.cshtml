@@ -1,5 +1,5 @@
 @using System.Security.Claims
-@model Track
+@model IskolarTunes.ViewModels.TrackReadModel
 @{
     ViewData["Title"] = Model.Title;
     var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -16,7 +16,7 @@
 
 <div class="it-track-detail">
     <div class="it-track-detail-art">
-        @if (!string.IsNullOrEmpty(Model.CoverImagePath))
+        @if (Model.HasCover)
         {
             <img src="@Url.Action("Cover", "Media", new { id = Model.Id })" alt="Cover art for @Model.Title" />
         }
@@ -28,7 +28,7 @@
     <div class="it-track-detail-body">
         <div class="it-kicker it-kicker-dark">TRACK</div>
         <h1>@Model.Title</h1>
-        <p class="it-track-detail-artist">by <a class="it-link" data-nav asp-controller="Artists" asp-action="Details" asp-route-id="@Model.UploaderId">@Model.Uploader?.ArtistProfile?.StageName</a></p>
+        <p class="it-track-detail-artist">by <a class="it-link" data-nav asp-controller="Artists" asp-action="Details" asp-route-id="@Model.UploaderId">@Model.ArtistName</a></p>
         @if (Model.Visibility == TrackVisibility.Public && Model.Release is { } release && release.OwnerId == Model.UploaderId)
         {
             <p>@CollectionService.ReleaseTypeLabel(release.ReleaseType, release.CustomTypeName) ·
@@ -44,8 +44,8 @@
             <p class="it-track-detail-desc">@Model.Description</p>
         }
         <button type="button" class="it-pill my-3" data-play="@Model.Id"
-                data-title="@Model.Title" data-artist="@(Model.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")"
-                data-college="@Model.College" data-duration="@Model.DurationSeconds" data-genre="@Model.Genre" data-has-cover="@(!string.IsNullOrEmpty(Model.CoverImagePath) ? "true" : "false")">
+                data-title="@Model.Title" data-artist="@(Model.ArtistName)"
+                data-college="@Model.College" data-duration="@Model.DurationSeconds" data-genre="@Model.Genre" data-has-cover="@(Model.HasCover ? "true" : "false")">
             <svg class="it-icon it-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"></path></svg>
             Play
         </button>
@@ -55,8 +55,8 @@
                 <partial name="_LikeButton" model="@(new IskolarTunes.ViewModels.LikeButtonViewModel
                          {
                              TrackId = Model.Id,
-                             Liked = Model.Likes.Any(l => l.UserId == userId),
-                             Count = Model.Likes.Count
+                             Liked = Model.LikedByMe,
+                             Count = Model.LikeCount
                          })" />
             </div>
 
