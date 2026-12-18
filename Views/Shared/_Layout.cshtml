@@ -22,43 +22,27 @@
     <link rel="icon" href="~/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="192x192" href="~/images/icon-192.png" />
     <link rel="apple-touch-icon" href="~/images/apple-touch-icon.png" />
+    <script src="~/js/page-styles.js" asp-append-version="true"></script>
     <script src="~/js/theme-init.js" asp-append-version="true"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Caveat:wght@600;700&amp;display=swap" />
+    <link rel="stylesheet" media="print" data-optional-font href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;display=swap" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
 
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/playback.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/profile-photo.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/account-manage.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/feature-navigation.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/song-story.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/notifications.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/campus.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/unheard.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/campus-pulse.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/dedications.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/upload.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/listener.bundle.css" asp-append-version="true" />
+    @await Html.PartialAsync("_PageStyles", "base")
+    <meta data-style-anchor="base" />
     <link rel="stylesheet" href="~/IskolarTunes.styles.css" asp-append-version="true" />
 
-    <link rel="stylesheet" href="~/css/after-class.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/after-class-controls.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/after-class-discovery.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/after-class-community.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/after-class-finish.css" asp-append-version="true" />
-    @if (ctrl != "admin")
-    {
-        <link rel="stylesheet" href="~/css/after-class-prestige.css" asp-append-version="true" />
-    }
+    <link rel="stylesheet" href="~/css/appearance.bundle.css" asp-append-version="true" />
+    @await Html.PartialAsync("_PageStyles", "prestige")
+    <meta data-style-anchor="prestige" />
     <link rel="stylesheet" href="~/css/after-class-hifi.css" asp-append-version="true" />
     @* Reserve record artwork before the first paint, including partial navigation. *@
     <link rel="stylesheet" href="~/css/after-class-vault.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/after-class-universe.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/after-class-signature.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/dedications-scrapbook.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/track-picker.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/edition.bundle.css" asp-append-version="true" />
+    @await Html.PartialAsync("_PageStyles", "extras")
+    <meta data-style-anchor="extras" />
     <link rel="stylesheet" href="~/css/database-recovery.css" asp-append-version="true" />
 </head>
 <body>
@@ -292,14 +276,9 @@
     <partial name="_ActionFeedback" />
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/after-class-feedback.js" asp-append-version="true"></script>
-    <script src="~/js/database-recovery.js" asp-append-version="true"></script>
-    <script src="~/js/session.js" asp-append-version="true"></script>
-    <script src="~/js/likes.js" asp-append-version="true"></script>
+    <script src="~/js/requests.bundle.js" asp-append-version="true"></script>
     <script src="~/js/player.js" asp-append-version="true"></script>
-    <script src="~/js/track-actions.js" asp-append-version="true"></script>
-    <script src="~/js/media-session.js" asp-append-version="true"></script>
-    <script src="~/js/now-playing.js" asp-append-version="true"></script>
+    <script src="~/js/controls.bundle.js" asp-append-version="true"></script>
     <script src="~/device/storage.js" asp-append-version="true"></script>
     <script src="~/js/offline-save.js" asp-append-version="true"></script>
     <script src="~/js/together.js" asp-append-version="true"></script>
@@ -309,11 +288,7 @@
     <script src="~/js/prefs.js" asp-append-version="true"></script>
     <script src="~/js/after-class-express.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
-    <script src="~/js/feature-navigation.js" asp-append-version="true"></script>
-    <script src="~/js/track-picker.js" asp-append-version="true"></script>
-    <script src="~/js/dedications.js" asp-append-version="true"></script>
-    <script src="~/js/notifications.js" asp-append-version="true"></script>
-    <script src="~/js/search.js" asp-append-version="true"></script>
+    <script src="~/js/features.bundle.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

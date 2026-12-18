@@ -1,0 +1,29 @@
+@model string
+@{
+    var controller = (ViewContext.RouteData.Values["controller"]?.ToString() ?? "").ToLowerInvariant();
+    var discover = controller == "home" && User.Identity?.IsAuthenticated == true;
+    var wall = discover || controller == "dedications";
+    var styles = new List<string>();
+    if (Model == "base")
+    {
+        if (ViewContext.RouteData.Values["area"]?.ToString() == "Identity") styles.Add("account-manage");
+        if (controller == "admin") styles.Add("admin");
+        if (discover || controller == "campus") styles.Add("campus");
+        if (discover || controller == "unheard") styles.Add("unheard");
+        if (discover || controller == "campuspulse") styles.Add("campus-pulse");
+        if (wall) styles.Add("dedications");
+        if (controller == "tracks" && ViewContext.RouteData.Values["action"]?.ToString() is "Edit" or "Create")
+            styles.Add("upload");
+    }
+    if (Model == "prestige" && controller != "admin") styles.Add("after-class-prestige");
+    if (Model == "extras")
+    {
+        if (wall) styles.Add("dedications-scrapbook");
+        if (wall || controller is "settings" or "artistsettings" or "playlists" or "iskosessions" or "dedicationcapsule")
+            styles.Add("track-picker");
+    }
+}
+@foreach (var name in styles)
+{
+    <link rel="stylesheet" data-page-style="@Model" href="~/css/@(name).css" asp-append-version="true" />
+}

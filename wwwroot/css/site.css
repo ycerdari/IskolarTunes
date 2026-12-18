@@ -3962,3 +3962,10 @@ dialog { border-radius: var(--it-r-md); }
             transform: none;
         }
 }
+/* Reuse the variable typeface already shipped with the dedication board. */
+@font-face {
+    font-family: "Caveat";
+    src: url("../fonts/classroom/caveat.ttf") format("truetype");
+    font-weight: 400 700;
+    font-display: swap;
+}

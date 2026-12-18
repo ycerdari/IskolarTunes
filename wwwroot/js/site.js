@@ -13,6 +13,7 @@ window.itAnnounceStatus = function (message) {
 };
 
 (function () {
+    if (window.itNavigate) return;
     var navigating = false;
     var pendingRead = null;
     var activeRead = null;
@@ -82,17 +83,23 @@ window.itAnnounceStatus = function (message) {
         });
     }
 
+    // Scripts inserted in #content disappear on the next swap, but their
+    // document-level listeners survive. Remember only successful loads.
+    var loadedScripts = new Set();
     function loadPageScripts(parsed) {
         return Array.prototype.reduce.call(parsed.querySelectorAll('script[src]'), function (chain, source) {
             return chain.then(function () {
                 var src = new URL(source.getAttribute('src'), window.location.href).href;
                 var exists = Array.prototype.some.call(document.scripts, function (script) { return script.src === src; });
-                if (exists) return;
+                if (exists || loadedScripts.has(src)) {
+                    loadedScripts.add(src);
+                    return;
+                }
                 return new Promise(function (resolve, reject) {
                     var script = document.createElement('script');
                     script.dataset.partialPage = 'true';
                     script.src = src;
-                    script.onload = resolve;
+                    script.onload = function () { loadedScripts.add(src); resolve(); };
                     script.onerror = function () { script.remove(); reject(new Error('Page script failed to load.')); };
                     document.body.appendChild(script);
                 });
@@ -128,16 +135,16 @@ window.itAnnounceStatus = function (message) {
             navigating = false;
             return;
         }
+        if (addHistory !== 'replace') window.dispatchEvent(new Event('it:navigation-start'));
         var delegated = false;
         // A redirect chain shares its first loading indicator.
         var finishLoading = redirectCount ? null : window.itFeedback?.startLoading();
         try {
-            if (requestOptions.method === 'GET' && window.itRead && !requestOptions.signal) {
+            if (requestOptions.method === 'GET' && typeof AbortController !== 'undefined' && !requestOptions.signal) {
                 activeRead = new AbortController();
                 requestOptions.signal = activeRead.signal;
             }
             var response = await (window.itRead || fetch)(target.href, requestOptions);
-            activeRead = null;
             if (pendingRead && requestOptions.method === 'GET') return;
             if (window.itCheckSessionExpired && window.itCheckSessionExpired(response)) {
                 window.location.href = target.href;
@@ -174,6 +181,7 @@ window.itAnnounceStatus = function (message) {
 
             if (response.headers.get('content-type')?.includes('application/json')) {
                 var destinationUrl = (await response.json()).data?.location;
+                if (pendingRead && requestOptions.method === 'GET') return;
                 if (!destinationUrl || new URL(destinationUrl, target).origin !== target.origin || redirectCount >= 3)
                     throw new Error('Invalid navigation destination.');
                 delegated = true;
@@ -187,6 +195,12 @@ window.itAnnounceStatus = function (message) {
             if (!nextContent || !content) { window.location.href = target.href; return; }
 
             if (pendingRead && requestOptions.method === 'GET') return;
+            var applyStyles = await window.itPageStyles?.(parsed, requestOptions.signal);
+            if (pendingRead && requestOptions.method === 'GET') {
+                applyStyles?.(false);
+                return;
+            }
+            activeRead = null;
             var keepSearch = addHistory === 'replace' && document.activeElement?.id === 'itSearchInput';
             if (addHistory === true) rememberPosition(content);
 
@@ -194,6 +208,7 @@ window.itAnnounceStatus = function (message) {
             var blind = document.getElementById('itUnheardAudio');
             if (blind) blind.pause();
             window.dispatchEvent(new Event('it:before-swap'));
+            applyStyles?.(true);
             content.replaceChildren.apply(content, Array.from(nextContent.childNodes));
             if (parsed.title) document.title = parsed.title;
             await loadPageScripts(parsed);

@@ -13,6 +13,13 @@
 
     if (!form || !input || !historyPanel) return;
 
+    // Leaving via a link or Back must win over an unsent typeahead request.
+    window.addEventListener('it:navigation-start', function () {
+        clearTimeout(searchTimer);
+        clearTimeout(historyTimer);
+        searchTimer = historyTimer = null;
+    });
+
     function historyIsPrivate() {
         return listener === 'guest' || !!window.itPlayer?.isPrivate?.();
     }

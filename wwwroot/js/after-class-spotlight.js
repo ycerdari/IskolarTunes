@@ -188,5 +188,5 @@
         dispose = page?.querySelector('.ac-pressing') ? attach(page) : null;
     }
     window.addEventListener('it:init-page', mount);
-    mount();
+    if (document.currentScript?.dataset.partialPage !== 'true') mount();
 })();

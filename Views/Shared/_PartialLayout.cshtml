@@ -2,6 +2,9 @@
     Layout = null;
 }
 <title>@ViewData["Title"] - IskolarTunes</title>
+@await Html.PartialAsync("_PageStyles", "base")
+@await Html.PartialAsync("_PageStyles", "prestige")
+@await Html.PartialAsync("_PageStyles", "extras")
 <div id="content">
     @RenderBody()
 </div>

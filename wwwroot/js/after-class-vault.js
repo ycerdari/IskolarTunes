@@ -92,6 +92,10 @@
 
     // Only the listener's own favorites and library change here. Keep the player,
     // search field, active navigation and any dialogs outside the replacement.
+    window.addEventListener('it:before-swap', () => {
+        pending?.abort();
+        pending = null;
+    });
     window.addEventListener('favorite:changed', async event => {
         const host = document.querySelector(results);
         if (!host || typeof event.detail?.liked !== 'boolean') return;
@@ -99,7 +103,7 @@
         const request = pending = new AbortController();
         const url = location.href;
         try {
-            const response = await fetch(url, {
+            const response = await (window.itRead || fetch)(url, {
                 signal: request.signal, credentials: 'same-origin', redirect: 'manual',
                 cache: 'no-store', headers: { 'X-Partial': '1', Accept: 'text/html' }
             });
@@ -131,5 +135,5 @@
                 window.itPlayer?.notice('Your like was updated. Reload to refresh this list.');
         }
     });
-    mount();
+    if (document.currentScript?.dataset.partialPage !== 'true') mount();
 })();

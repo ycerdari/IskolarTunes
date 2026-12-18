@@ -81,5 +81,5 @@
     window.addEventListener('it:init-page', init);
     window.addEventListener('player:changed', current);
     if (typeof ResizeObserver !== 'function') window.addEventListener('resize', measure);
-    init();
+    if (document.currentScript?.dataset.partialPage !== 'true') init();
 })();

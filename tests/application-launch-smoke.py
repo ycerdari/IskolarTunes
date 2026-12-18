@@ -56,6 +56,13 @@ def request(path, form=None, token=None):
 home = request("/")
 assert "IskolarTunes" in home
 print("PASS guest home HTTP 200")
+for bundle in ("css/listener.bundle.css", "css/appearance.bundle.css", "css/edition.bundle.css",
+               "js/requests.bundle.js", "js/controls.bundle.js", "js/features.bundle.js"):
+    assert "/" + bundle + "?v=" in home, f"Missing versioned {bundle}"
+    asset = request("/" + bundle)
+    assert len(asset) > 1000 and "<!doctype html" not in asset.lower()
+assert "/css/admin.css" not in home and "/css/dedications-scrapbook.css" not in home
+print("PASS versioned frontend bundles and guest stylesheet selection")
 
 privacy = request("/Home/Privacy")
 inquiry = "Inquiry " + secrets.token_hex(6)

@@ -1,0 +1,38 @@
+<Project>
+  <!-- Keep bundles beside their sources so relative image and font URLs stay valid.
+       Explicit Content items also register outputs on the first clean build. -->
+  <ItemGroup>
+    <FrontendBundle Include="wwwroot/css/listener.bundle.css" Sources="site;playback;profile-photo;feature-navigation;song-story;notifications" />
+    <FrontendBundle Include="wwwroot/css/appearance.bundle.css" Sources="after-class;after-class-controls;after-class-discovery;after-class-community;after-class-finish" />
+    <FrontendBundle Include="wwwroot/css/edition.bundle.css" Sources="after-class-universe;after-class-signature" />
+    <FrontendBundle Include="wwwroot/js/requests.bundle.js" Sources="after-class-feedback;database-recovery;session;likes" />
+    <FrontendBundle Include="wwwroot/js/controls.bundle.js" Sources="track-actions;media-session;now-playing" />
+    <FrontendBundle Include="wwwroot/js/features.bundle.js" Sources="feature-navigation;track-picker;dedications;notifications;search" />
+    <Content Remove="@(FrontendBundle)" />
+    <Content Include="@(FrontendBundle)" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <UsingTask TaskName="CombineFrontendAssets" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Bundles ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        foreach (var bundle in Bundles)
+        {
+            var path = bundle.GetMetadata("FullPath");
+            var extension = Path.GetExtension(path);
+            var files = bundle.GetMetadata("Sources").Split(';')
+                .Select(name => Path.Combine(Path.GetDirectoryName(path), name + extension));
+            var output = string.Join(extension == ".js" ? "\n;\n" : "\n", files.Select(file => File.ReadAllText(file)));
+            if (!File.Exists(path) || File.ReadAllText(path) != output)
+                File.WriteAllText(path, output);
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="BuildFrontendAssets" BeforeTargets="PrepareForBuild;ResolveStaticWebAssetsInputs">
+    <CombineFrontendAssets Bundles="@(FrontendBundle)" />
+  </Target>
+</Project>

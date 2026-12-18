@@ -33,4 +33,5 @@
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
   </ItemGroup>
 
+  <Import Project="Frontend.targets" />
 </Project>
