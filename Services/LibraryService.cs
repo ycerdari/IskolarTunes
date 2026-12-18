@@ -44,6 +44,9 @@ public sealed class LibraryService
             .Where(track => track.CoverImagePath != null).Select(track => track.Id);
         var includePlaylists = selectedFilter is "all" or "playlists";
         var includeReleases = selectedFilter is "all" or "albums" or "singles" or "extended-plays" or "mixtapes";
+        // StageName has a dedicated uniqueness collation. Match the other text columns
+        // only in the mixed SQL projection, leaving artist identity rules unchanged.
+        var normalizeStageName = selectedFilter == "all" && _db.Database.IsSqlServer();
         // Compose one UNION ALL before ordering and paging. Only one page crosses the connection.
         IQueryable<LibraryItemViewModel>? combined = null;
         void IncludeItems(IQueryable<LibraryItemViewModel> source) =>
@@ -197,7 +200,9 @@ public sealed class LibraryService
                     : item.Release.ReleaseType == ReleaseType.Single ? LibraryItemKind.Single
                     : item.Release.ReleaseType == ReleaseType.EP ? LibraryItemKind.ExtendedPlay : LibraryItemKind.Mixtape,
                 Name = item.Release.Title,
-                Creator = item.Release.Owner!.ArtistProfile!.StageName,
+                Creator = normalizeStageName
+                    ? EF.Functions.Collate(item.Release.Owner!.ArtistProfile!.StageName, "DATABASE_DEFAULT")
+                    : item.Release.Owner!.ArtistProfile!.StageName,
                 Count = item.Release.Tracks.Count(track => track.Visibility == TrackVisibility.Public
                     && (allowExplicit || !track.IsExplicit)
                     && track.Uploader != null && track.Uploader.ArtistProfile != null
@@ -248,7 +253,9 @@ public sealed class LibraryService
                               {
                                   Id = artist.Id,
                                   Kind = LibraryItemKind.Artist,
-                                  Name = artist.StageName,
+                                  Name = normalizeStageName
+                                      ? EF.Functions.Collate(artist.StageName, "DATABASE_DEFAULT")
+                                      : artist.StageName,
                                   Creator = item.College ?? string.Empty,
                                   Count = publicTracks.Count(track => track.UploaderId == artist.UserId),
                                   AddedAt = added,
