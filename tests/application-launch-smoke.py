@@ -397,7 +397,11 @@ if os.environ.get("ISKOLARTUNES_LAUNCH_FIXTURE") == "isolated-docker":
     assert "Studio QA" not in request("/studio/tracks?status=Public")
     assert "No active takedowns" in request("/studio/tracks?status=TakenDown")
     assert "Studio QA" in request("/studio?days=28") and "Listening trends" in request("/studio")
-    assert "data-preview-url" in request("/studio/preview") and "Studio QA" not in request("/studio/preview?search=Studio%20QA")
+    assert "data-preview-url" in request("/studio/preview")
+    # The query remains in the search field. Check the rendered results and media controls.
+    preview = request("/studio/preview?search=Studio%20QA")
+    assert 'value="Studio QA"' in preview and "No songs match your search." in preview
+    assert "data-preview-url" not in preview and "it-studio-preview-row" not in preview
     options = json.loads(request("/studio/release-options?type=EP&q=Launch"))
     assert [item["title"] for item in options["items"]] == ["Launch EP"]
     assert not json.loads(request("/studio/release-options?type=Single"))["items"]
