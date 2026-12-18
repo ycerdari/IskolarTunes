@@ -58,6 +58,7 @@
     var seeking = false, seekPreviewTime = null, draggedRange = null;
     // Transport intent and actual media flow differ during loading and stalls.
     var flow = 'paused', queueSeconds = 0, queueKnown = false;
+    var waitingAt = null;
     function paintBuffer() {
         const bar = $('itFullSeek');
         if (!bar) return;
@@ -76,9 +77,9 @@
         if (flow === next) return;
         if (flow === 'waiting' && $('itPlaybackMessage')?.textContent === 'Buffering…') notice('');
         flow = next;
+        waitingAt = next === 'waiting' ? audio.currentTime : null;
         if ($('sigDock')) $('sigDock').dataset.flow = next;
         if ($('acRouteStatus')) setText('acRouteStatus', routeStatus());
-        if (route && flow !== 'playing') route.fill.classList.remove('ac-glide');
         window.dispatchEvent(new CustomEvent('player:flow', { detail: next }));
     }
     var listenedSeconds = 0, lastCurrentTime = null;
@@ -433,6 +434,9 @@
         var lead = Math.min(leadSeconds(), audio.duration / 2);
         if (lead <= 0) return;
         if (audio.duration - audio.currentTime > lead + 0.05) return;
+        // One full song per Express leg. Crossfade and gapless normally promote
+        // the next song early. Here only the active audio's ended event may do so.
+        if ($('iskoExpress')) return;
         var nx = peekNext();
         if (nx < 0 || spare.readyState < 2 || spare._id !== state.queue[nx].id) return;
         crossTo(nx, (Number(pref('xfade')) || 0) > 0 ? lead : 0);
@@ -559,7 +563,19 @@
         unavailable.clear();
         if (loopEnd !== null) { audio.currentTime = loopStart; tryPlay(); return; }
         var nx = peekNext();
-        if (nx >= 0) { goTo(nx, true); return; }
+        if (nx >= 0) {
+            // Keep preloading useful without overlapping songs on the Express page.
+            // Recheck the next ID in case the listener edited or shuffled the queue.
+            if ($('iskoExpress') && leadSeconds() > 0 && spare._id === state.queue[nx].id &&
+                spare.paused && spare.readyState >= 2 && !spare.error && !spare._backing) {
+                var finished = audio;
+                audio = spare;
+                spare = finished;
+                unload(spare);
+            }
+            goTo(nx, true);
+            return;
+        }
         playing = false;
         var allowNext = !stopAfter && pref('autoplay') === '1';
         if (stopAfter && $('itSleep')) $('itSleep').value = '0';
@@ -758,6 +774,13 @@
             updateProgress();
             return;
         }
+        // A delayed waiting event can leave the scene stopped after audio resumes.
+        // Require actual forward playback with buffered data. A seek is not a resume.
+        if (flow === 'waiting' && playing && !failed && !seeking && !audio.paused &&
+            !audio.ended && audio.readyState >= 3 && audio.currentTime > waitingAt) {
+            lastCurrentTime = null;
+            setFlow('playing');
+        }
         if (lastCurrentTime !== null && !audio.paused && flow === 'playing') {
             var delta = audio.currentTime - lastCurrentTime;
             if (delta > 0 && delta < 2) listenedSeconds += delta;
@@ -790,19 +813,25 @@
     // ===== Display =====
     function playbackPosition() {
         var track = state.queue[state.index];
+        var duration = hasDuration() ? audio.duration : 0;
+        var seconds = duration > 0 ? Math.max(0, Math.min(duration, audio.currentTime || 0)) : 0;
+        // Use the same visible leg for media events and animation frames. Keep the
+        // real audio position intact for lyrics, listening history and media controls.
+        var displayed = seeking && seekPreviewTime !== null ? seekPreviewTime : seconds;
+        var legProgress = duration > 0 ? Math.min(1, Math.max(0, displayed / duration)) : 0;
         return {
-            duration: hasDuration() ? audio.duration : 0,
+            duration: duration,
             playbackRate: speed,
             trackId: track && audio._id === track.id && audio.getAttribute('src') ? track.id : null,
-            seconds: hasDuration() ? Math.max(0, Math.min(audio.duration, audio.currentTime || 0)) : 0
+            seconds: seconds,
+            journeyProgress: route ? Math.min(1, (route.departure + legProgress) / route.legs) : null
         };
     }
 
     function updateProgress() {
-        var duration = hasDuration() ? audio.duration : 0;
-        var currentTime = seeking && seekPreviewTime !== null
-            ? seekPreviewTime
-            : duration > 0 ? Math.max(0, Math.min(duration, audio.currentTime || 0)) : 0;
+        var position = playbackPosition();
+        var duration = position.duration;
+        var currentTime = seeking && seekPreviewTime !== null ? seekPreviewTime : position.seconds;
         var percentage = duration > 0 ? (currentTime / duration) * 100 : 0;
         var seek = document.getElementById('itSeek');
         if (seek) {
@@ -822,18 +851,14 @@
         }
         setText('itTime', fmt(currentTime));
         setText('acRouteClock', fmt(currentTime) + ' / ' + fmt(duration));
-        // The line and its passenger advance together, using the same clock as the dock.
+        // Keep paused seeks, off-screen views and reduced motion accurate even
+        // when the Express animation loop is not running.
         if (route && route.host === $('itStops')) {
-            var traveled = (route.departure + percentage / 100) / route.legs;
-            // Interpolate ordinary time updates, but never animate across a seek.
-            var jump = Math.abs(currentTime - route.seconds) > 0.65;
-            route.fill.classList.toggle('ac-glide', flow === 'playing' && !seeking && !jump);
-            route.seconds = currentTime;
-            route.fill.style.width = (100 * Math.min(1, traveled)) + '%';
+            route.fill.style.width = (100 * position.journeyProgress) + '%';
         }
         setText('itDur', duration ? fmt(duration) : '—');
         if ($('itPlayerPanel')?.inert === false && !$('itPanelQueue')?.hidden) updateQueueTime();
-        window.dispatchEvent(new CustomEvent('player:progress', { detail: playbackPosition() }));
+        window.dispatchEvent(new CustomEvent('player:progress', { detail: position }));
         if (seeking && draggedRange) {
             window.dispatchEvent(new CustomEvent('player:scrub', { detail: percentage / 100 }));
         }
@@ -979,7 +1004,7 @@
         fill.appendChild(jeep);
         line.appendChild(fill);
         inner.appendChild(line);
-        route = { host: host, fill: fill, departure: state.index - firstQueueIndex, legs: columns - 1, seconds: 0 };
+        route = { host: host, fill: fill, departure: state.index - firstQueueIndex, legs: columns - 1 };
         var row = make('div', 'it-stops-row');
         for (var offset = 0; offset < n; offset++) {
             (function (queueIndex) {
@@ -1499,6 +1524,7 @@
             lastCurrentTime = a.currentTime;
             if (a.paused) setFlow('paused');
             else if (a.readyState >= 3) setFlow('playing');
+            else setFlow('waiting');
             updateProgress();
         });
         a.addEventListener('error', function () { if (a === audio) handleFailure(); });

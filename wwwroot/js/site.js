@@ -382,7 +382,8 @@ window.itAnnounceStatus = function (message) {
     var cur = document.currentScript;
     if (window.itPrefs || !cur || !cur.src) return;
     var s = document.createElement('script');
-    s.src = cur.src.replace(/site\.js.*$/, 'prefs.js');
+    // Resolve the sibling directly. A versioned site.<hash>.js must never load itself.
+    s.src = new URL('prefs.js', cur.src).href;
     s.defer = true;
     document.head.appendChild(s);
 })();

@@ -285,6 +285,11 @@ var app = builder.Build();
 if (!useOnDemandDatabaseRecovery)
 {
     await using var scope = app.Services.CreateAsyncScope();
+    var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+    // Apply any pending migrations and create database if it doesn't exist
+    await context.Database.MigrateAsync();
+
     await scope.ServiceProvider.GetRequiredService<DatabaseSeeder>().SeedAsync();
 }
 
