@@ -39,6 +39,7 @@
         <h2 class="h4" id="transfer-account-heading">Transfer archived account content</h2>
         <p class="text-secondary">Moves owned content, likes, plays, library saves, and authored dedications. Report records remain attributed to the original reporter. Artist content may create a Pending Artist profile.</p>
         <form asp-action="TransferAccount" method="post" class="row g-3">
+            <label class="small">Audit reason (optional)<input class="form-control form-control-sm" name="AuditReason" maxlength="300" /></label>
             <div class="col-md-5">
                 <label class="form-label" for="source-user">Archived source account</label>
                 <select id="source-user" name="SourceUserId" class="form-select" required>
@@ -120,6 +121,7 @@
                                 else
                                 {
                                     <form asp-action="UpdateUser" method="post" class="d-grid gap-2">
+                                        <label class="small">Audit reason (optional)<input class="form-control form-control-sm" name="AuditReason" maxlength="300" /></label>
                                         <input type="hidden" name="UserId" value="@account.Id" />
                                         <input type="hidden" name="Search" value="@Model.Search" />
                                         @if (account.IsAdmin)

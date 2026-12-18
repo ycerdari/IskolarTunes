@@ -124,6 +124,10 @@ public sealed class AdminManagementService
             }
         }
 
+        var wasSuspended = user.AdminSuspendedAt.HasValue;
+        var wasArchived = user.AdminArchivedAt.HasValue;
+        var oldStage = user.ArtistProfile?.StageName;
+        var oldStatus = user.ArtistProfile?.Status;
         var stateChanged = user.AdminSuspendedAt.HasValue != input.IsSuspended
             || user.AdminArchivedAt.HasValue != input.IsArchived;
         var roleChanged = input.IsListener != existingRoles.Contains(RoleNames.Listener)
@@ -193,6 +197,20 @@ public sealed class AdminManagementService
             if (!stampResult.Succeeded) return "The account session could not be revoked; no changes were saved.";
         }
 
+        void Record(string action) => _db.RecordAdmin(actingAdminId, action, "Account", user.Id, input.AuditReason);
+        if (wasSuspended != input.IsSuspended) Record(input.IsSuspended ? "Account suspended" : "Suspension lifted");
+        if (wasArchived != input.IsArchived) Record(input.IsArchived ? "Account archived" : "Account restored");
+        foreach (var role in new[] { RoleNames.Artist, RoleNames.Listener })
+        {
+            if (existingRoles.Contains(role) != desiredRoles.Contains(role))
+                Record(desiredRoles.Contains(role) ? $"{role} role granted" : $"{role} role removed");
+        }
+        if (user.ArtistProfile is { } profile)
+        {
+            if (oldStatus != profile.Status) Record($"Artist status set to {profile.Status}");
+            if (oldStage != null && oldStage != profile.StageName) Record("Stage name changed");
+        }
+        await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return null;
     }

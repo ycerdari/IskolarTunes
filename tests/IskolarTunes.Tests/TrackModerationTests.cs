@@ -92,6 +92,11 @@ public class TrackModerationTests
         Assert.False(await db.Tracks.PublicTracks().AnyAsync());
         Assert.IsType<NotFoundResult>(await admin.RestoreTrack(1, "Duplicate"));
         Assert.Equal(2, await inbox.UnreadCountAsync("artist", InboxScope.Studio));
+        var records = await db.AdminAuditEntries.OrderBy(e => e.Id).ToListAsync();
+        Assert.Equal(2, records.Count);
+        Assert.Equal("Rights under review", records[0].Reason);
+        Assert.Equal("Cleared", records[1].Reason);
+        Assert.All(records, e => Assert.Equal("7", e.RelatedId));
     }
 
     [Fact]
@@ -150,6 +155,31 @@ public class TrackModerationTests
             Assert.Contains(attributes, a => a is ValidateAntiForgeryTokenAttribute);
             Assert.DoesNotContain(attributes, a => a is AllowAnonymousAttribute);
         }
+    }
+
+    [Fact]
+    public async Task AuditSearchFiltersBeforePagingAndOrdersNewestFirst()
+    {
+        await using var db = new ApplicationDbContext(Options());
+        var admin = await SeedAsync(db);
+        for (int i = 0; i < 42; i++) db.RecordAdmin("mod", "Content archived", "tracks", i, "Matched");
+        db.RecordAdmin("other", "Artist approved", "Artist profile", 1);
+        await db.SaveChangesAsync();
+        var page = Assert.IsType<ViewResult>(await admin.Audit(" Matched ", 2));
+        var items = Assert.IsType<List<AdminAuditEntry>>(page.Model);
+        Assert.Equal(new[] { "1", "0" }, items.Select(e => e.TargetId));
+        Assert.IsType<BadRequestResult>(await admin.Audit(new string('a', 301)));
+    }
+
+    [Fact]
+    public async Task BlankActorCannotCreateDecisionOrHistory()
+    {
+        await using var db = new ApplicationDbContext(Options());
+        var admin = await SeedAsync(db);
+        admin.ControllerContext = Context("");
+        Assert.IsType<ForbidResult>(await admin.ResolveReport("track", 1, "dismiss"));
+        Assert.Empty(await db.AdminAuditEntries.ToListAsync());
+        Assert.Equal(ModerationReportStatus.Open, (await db.TakedownReports.SingleAsync()).Status);
     }
 
     [Fact]

@@ -127,6 +127,7 @@ public sealed class CollaborationsController(ApplicationDbContext db) : Controll
         else if (request.Status == CollaborationStatus.Pending && decision == "reject") request.Status = CollaborationStatus.Rejected;
         else if (request.Status == CollaborationStatus.Open && decision == "close") request.Status = CollaborationStatus.Closed;
         else return BadRequest();
+        db.RecordAdmin(UserId, $"Collaboration set to {request.Status}", "Collaboration", id);
         return await Save("Review saved.");
     }
 }

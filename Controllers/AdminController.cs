@@ -40,6 +40,28 @@ public sealed class AdminController : Controller
         return View(await dashboard.GetAsync(cancellationToken));
     }
 
+    [HttpGet("audit")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Audit(string? search, int pageNumber = 1, CancellationToken cancellationToken = default)
+    {
+        const int pageSize = 40;
+        search = search?.Trim();
+        if (search?.Length > 300) return BadRequest();
+        var query = _db.AdminAuditEntries.AsNoTracking();
+        if (!string.IsNullOrEmpty(search))
+            query = query.Where(e => e.Action.Contains(search) || e.ActorId.Contains(search)
+                || e.TargetType.Contains(search) || e.TargetId.Contains(search)
+                || (e.RelatedId != null && e.RelatedId.Contains(search))
+                || (e.Reason != null && e.Reason.Contains(search)));
+        pageNumber = Math.Clamp(pageNumber, 1, 1000000);
+        var rows = await query.OrderByDescending(e => e.OccurredUtc).ThenByDescending(e => e.Id)
+            .Skip((pageNumber - 1) * pageSize).Take(pageSize + 1).ToListAsync(cancellationToken);
+        ViewData["Search"] = search;
+        ViewData["PageNumber"] = pageNumber;
+        ViewData["More"] = rows.Count > pageSize;
+        return View(rows.Take(pageSize).ToList());
+    }
+
     [HttpGet("users")]
     public async Task<IActionResult> Users(string? search, CancellationToken cancellationToken)
     {
@@ -88,25 +110,33 @@ public sealed class AdminController : Controller
     [HttpPost("content/update"), ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateContent(AdminContentEditViewModel input, CancellationToken cancellationToken)
     {
+        var actor = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(actor)) return Forbid();
         var error = ModelState.IsValid
-            ? await _content.UpdateAsync(input, cancellationToken)
+            ? await _content.UpdateAsync(input, actor, cancellationToken)
             : "The content changes were invalid.";
         TempData[error == null ? "Success" : "Error"] = error ?? "Content changes saved.";
         return RedirectToAction(nameof(Content), new { type = input.Type });
     }
 
     [HttpPost("content/delete"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteContent(string? type, int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> DeleteContent(string? type, int id, string? auditReason, CancellationToken cancellationToken)
     {
-        var error = await _content.SetDeletedAsync(type, id, true, cancellationToken);
+        var actor = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(actor)) return Forbid();
+        if (auditReason?.Length > 300) return BadRequest();
+        var error = await _content.SetDeletedAsync(type, id, true, actor, auditReason, cancellationToken);
         TempData[error == null ? "Success" : "Error"] = error ?? "Content archived. It can be restored by an admin.";
         return RedirectToAction(nameof(Content), new { type });
     }
 
     [HttpPost("content/restore"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> RestoreContent(string? type, int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> RestoreContent(string? type, int id, string? auditReason, CancellationToken cancellationToken)
     {
-        var error = await _content.SetDeletedAsync(type, id, false, cancellationToken);
+        var actor = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(actor)) return Forbid();
+        if (auditReason?.Length > 300) return BadRequest();
+        var error = await _content.SetDeletedAsync(type, id, false, actor, auditReason, cancellationToken);
         TempData[error == null ? "Success" : "Error"] = error ?? "Content restored.";
         return RedirectToAction(nameof(Content), new { type, includeDeleted = true });
     }
@@ -134,9 +164,10 @@ public sealed class AdminController : Controller
     }
 
     [HttpPost("approve"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Approve(int id)
+    public async Task<IActionResult> Approve(int id, string? reason = null)
     {
-        var updated = await ReviewArtistAsync(id, ArtistStatus.Approved, null);
+        if (reason?.Length > 300) return BadRequest();
+        var updated = await ReviewArtistAsync(id, ArtistStatus.Approved, null, reason);
 
         TempData[updated == 1 ? "Success" : "Error"] = updated == 1
             ? "Artist approved. They can now publish tracks."
@@ -162,8 +193,10 @@ public sealed class AdminController : Controller
         return RedirectToAction(nameof(Artists));
     }
 
-    private async Task<int> ReviewArtistAsync(int id, ArtistStatus status, string? note)
+    private async Task<int> ReviewArtistAsync(int id, ArtistStatus status, string? note, string? auditReason = null)
     {
+        var actor = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(actor)) return 0;
         await using var transaction = await _db.Database.BeginTransactionAsync();
         var updated = await _db.ArtistProfiles
             .Where(profile => profile.Id == id && profile.Status == ArtistStatus.Pending)
@@ -174,6 +207,8 @@ public sealed class AdminController : Controller
         {
             var artistId = await _db.ArtistProfiles.Where(profile => profile.Id == id)
                 .Select(profile => profile.UserId).SingleAsync();
+            _db.RecordAdmin(actor, status == ArtistStatus.Approved ? "Artist approved" : "Artist rejected",
+                "Artist profile", id, auditReason ?? note, artistId);
             await _notifications.AddArtistReviewAsync(artistId, status == ArtistStatus.Approved);
             await _db.SaveChangesAsync();
         }
@@ -224,6 +259,9 @@ public sealed class AdminController : Controller
             return RedirectToAction(nameof(Reports));
         }
 
+        var actor = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(actor)) return Forbid();
+        if (note?.Length > 300) return BadRequest();
         var takeDown = resolution == "take-down";
         var status = takeDown ? ModerationReportStatus.ActionTaken : ModerationReportStatus.Dismissed;
         await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -245,8 +283,6 @@ public sealed class AdminController : Controller
                 return RedirectToAction(nameof(Reports));
             }
 
-            var admin = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrWhiteSpace(admin)) return Forbid();
             note = note?.Trim();
             if (takeDown && (string.IsNullOrEmpty(note) || note.Length > 120))
             {
@@ -265,7 +301,9 @@ public sealed class AdminController : Controller
                 report.DecisionNote = note;
                 NotifyOwner(report.Track, "Taken down", note!);
             }
-            report.ResolvedById = admin;
+            _db.RecordAdmin(actor, takeDown ? "Track taken down" : "Track report dismissed",
+                "Track report", id, note, report.TrackId?.ToString());
+            report.ResolvedById = actor;
             report.ResolvedAt = DateTime.UtcNow;
             report.Status = status;
         }
@@ -287,6 +325,8 @@ public sealed class AdminController : Controller
                 return RedirectToAction(nameof(Reports));
             }
             if (takeDown) report.Dedication!.IsHidden = true;
+            _db.RecordAdmin(actor, takeDown ? "Dedication hidden" : "Dedication report dismissed",
+                "Dedication report", id, note, report.DedicationId.ToString());
             report.Status = status;
         }
         else
@@ -328,6 +368,7 @@ public sealed class AdminController : Controller
         report.RestoredAt = DateTime.UtcNow;
         report.RestoredById = admin;
         report.RestorationNote = note;
+        _db.RecordAdmin(admin, "Track restored to drafts", "Track report", id, note, track.Id.ToString());
         NotifyOwner(track, "Restored to drafts", note);
         await _db.SaveChangesAsync();
         await transaction.CommitAsync();

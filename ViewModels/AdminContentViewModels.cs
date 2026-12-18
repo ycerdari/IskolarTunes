@@ -34,6 +34,8 @@ public sealed class AdminContentRowViewModel
 
 public sealed class AdminContentEditViewModel
 {
+    [StringLength(300)] public string? AuditReason { get; set; }
+
     [Required]
     public string Type { get; set; } = string.Empty;
 
@@ -75,6 +77,8 @@ public sealed class AdminContentEditViewModel
 
 public sealed class AdminAccountTransferViewModel
 {
+    [StringLength(300)] public string? AuditReason { get; set; }
+
     [Required]
     public string SourceUserId { get; set; } = string.Empty;
 

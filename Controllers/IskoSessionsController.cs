@@ -65,8 +65,18 @@ public sealed class IskoSessionsController(ApplicationDbContext db) : Controller
             eventType == null || !IskoSessionRules.EventTypes.Contains(eventType) ||
             !IskoSessionRules.ValidDates(Today, applyUntil, eventDay))
             return Notice("Enter a valid event title, category and future event date. Applications must close before the event.");
-        db.IskoSessions.Add(new IskoSession { Title = title, EventType = eventType, ApplyUntil = applyUntil, EventDay = eventDay });
-        return await Save("Campus opportunity published.");
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var session = new IskoSession { Title = title, EventType = eventType, ApplyUntil = applyUntil, EventDay = eventDay };
+        db.IskoSessions.Add(session);
+        try
+        {
+            await db.SaveChangesAsync();
+            db.RecordAdmin(UserId, "Session created", "Session", session.Id);
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return Notice("Campus opportunity published.");
+        }
+        catch (DbUpdateException) { return Notice("Unable to publish the opportunity. Please try again."); }
     }
 
     [Authorize(Policy = "ApprovedArtist"), HttpPost("apply")]
@@ -93,6 +103,7 @@ public sealed class IskoSessionsController(ApplicationDbContext db) : Controller
         if (!IskoSessionRules.CanReview(session, audition, Today)) return BadRequest();
         if (accept.Value && !await EligibleTracks().AnyAsync(t => t.Id == audition.TrackId && t.UploaderId == audition.ArtistId))
             return Notice("This audition track is no longer available. It cannot be accepted.");
+        db.RecordAdmin(UserId, accept.Value ? "Audition accepted" : "Audition declined", "Session", id, relatedId: artistId);
         audition.Status = accept.Value ? SessionAuditionStatus.Accepted : SessionAuditionStatus.Declined;
         db.Entry(session).Property(s => s.Closed).IsModified = true;
         return await Save(accept.Value ? "Audition accepted." : "Audition declined.");
@@ -116,6 +127,7 @@ public sealed class IskoSessionsController(ApplicationDbContext db) : Controller
         var session = await db.IskoSessions.SingleOrDefaultAsync(s => s.Id == id);
         if (session == null) return NotFound();
         if (session.Closed) return Notice("This opportunity is already closed.");
+        db.RecordAdmin(UserId, "Session closed", "Session", id);
         session.Closed = true;
         return await Save("Opportunity closed. Existing decisions remain visible to applicants.");
     }

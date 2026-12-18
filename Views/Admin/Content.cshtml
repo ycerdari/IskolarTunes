@@ -60,6 +60,7 @@
                         <tr>
                             <td>
                                 <form asp-action="UpdateContent" method="post" class="d-grid gap-2">
+                                    <label class="small">Audit reason (optional)<input class="form-control form-control-sm" name="AuditReason" maxlength="300" /></label>
                                     <input type="hidden" name="Type" value="@item.Type" />
                                     <input type="hidden" name="Id" value="@item.Id" />
                                     @if (item.Type is "tracks" or "releases" or "playlists" or "folders")
@@ -153,6 +154,7 @@
                                 @if (item.IsDeleted)
                                 {
                                     <form asp-action="RestoreContent" method="post">
+                                        <label class="small">Audit reason (optional)<input class="form-control form-control-sm" name="AuditReason" maxlength="300" /></label>
                                         <input type="hidden" name="type" value="@item.Type" />
                                         <input type="hidden" name="id" value="@item.Id" />
                                         <button type="submit" class="it-pill">Restore</button>
@@ -161,6 +163,7 @@
                                 else
                                 {
                                     <form asp-action="DeleteContent" method="post">
+                                        <label class="small">Audit reason (optional)<input class="form-control form-control-sm" name="AuditReason" maxlength="300" /></label>
                                         <input type="hidden" name="type" value="@item.Type" />
                                         <input type="hidden" name="id" value="@item.Id" />
                                         <button type="submit" class="it-pill it-pill-ghost">Archive</button>

@@ -49,6 +49,7 @@
                             <td>
                                 <div class="d-flex flex-column flex-lg-row gap-2">
                                     <form asp-controller="Admin" asp-action="Approve" method="post">
+                                        <label class="small">Audit reason (optional)<input class="form-control form-control-sm" name="reason" maxlength="300" /></label>
                                         <input type="hidden" name="id" value="@artist.ProfileId" />
                                         <button type="submit" class="it-pill">Approve</button>
                                     </form>

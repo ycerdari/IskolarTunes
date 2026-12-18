@@ -128,11 +128,12 @@ public sealed class AdminContentService
         return new AdminContentPageViewModel { Type = normalizedType, Search = normalizedSearch, IncludeDeleted = includeDeleted, Items = rows };
     }
 
-    public async Task<string?> UpdateAsync(AdminContentEditViewModel input, CancellationToken cancellationToken = default)
+    public async Task<string?> UpdateAsync(AdminContentEditViewModel input, string actor, CancellationToken cancellationToken = default)
     {
         var type = NormalizeType(input.Type);
         if (type != input.Type.Trim().ToLowerInvariant()) return "Choose a valid content type.";
 
+        var action = "Metadata updated";
         switch (type)
         {
             case "tracks":
@@ -149,10 +150,12 @@ public sealed class AdminContentService
                     if (!Enum.IsDefined(visibility)) return "Choose a valid track visibility.";
                     var firstPublication = visibility == TrackVisibility.Public
                         && track.Visibility != TrackVisibility.Public && track.FirstPublishedAt == null;
+                    if (visibility != track.Visibility) action = $"Track visibility set to {visibility}";
                     track.Visibility = visibility;
                     if (firstPublication)
                     {
                         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+                        _db.RecordAdmin(actor, "Track published", type, input.Id, input.AuditReason);
                         await _db.SaveChangesAsync(cancellationToken);
                         await _notifications.AddFirstPublicationAsync(track.Id, cancellationToken);
                         await _db.SaveChangesAsync(cancellationToken);
@@ -179,6 +182,8 @@ public sealed class AdminContentService
                 if (input.IsPublic is null) return "Choose whether the playlist is public.";
                 playlist.Name = input.Title.Trim();
                 playlist.Description = Normalize(input.Description);
+                if (playlist.IsPublic != input.IsPublic.Value)
+                    action = input.IsPublic.Value ? "Playlist made public" : "Playlist made private";
                 playlist.IsPublic = input.IsPublic.Value;
                 break;
             case "folders":
@@ -197,19 +202,25 @@ public sealed class AdminContentService
                 dedication.ToName = input.ToName.Trim();
                 dedication.Message = input.Message.Trim();
                 dedication.IsAnonymous = input.IsAnonymous.Value;
+                if (dedication.IsHidden != input.IsHidden.Value)
+                    action = input.IsHidden.Value ? "Dedication hidden" : "Dedication unhidden";
                 dedication.IsHidden = input.IsHidden.Value;
                 break;
             default:
                 return "Choose a valid content type.";
         }
 
+        if (_db.ChangeTracker.HasChanges())
+            _db.RecordAdmin(actor, action, type, input.Id, input.AuditReason);
         await _db.SaveChangesAsync(cancellationToken);
         return null;
     }
 
-    public async Task<string?> SetDeletedAsync(string? type, int id, bool deleted, CancellationToken cancellationToken = default)
+    public async Task<string?> SetDeletedAsync(string? type, int id, bool deleted, string actor, string? auditReason = null, CancellationToken cancellationToken = default)
     {
-        switch (NormalizeType(type))
+        var kind = NormalizeType(type);
+        if (kind != type?.Trim().ToLowerInvariant()) return "Choose a valid content type.";
+        switch (kind)
         {
             case "tracks":
                 var track = await _db.Tracks.IgnoreQueryFilters().SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
@@ -240,6 +251,8 @@ public sealed class AdminContentService
                 return "Choose a valid content type.";
         }
 
+        if (_db.ChangeTracker.HasChanges())
+            _db.RecordAdmin(actor, deleted ? "Content archived" : "Content restored", kind, id, auditReason);
         await _db.SaveChangesAsync(cancellationToken);
         return null;
     }

@@ -12,6 +12,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
     }
 
+    public DbSet<AdminAuditEntry> AdminAuditEntries => Set<AdminAuditEntry>();
     public DbSet<IskoSession> IskoSessions => Set<IskoSession>();
     public DbSet<SessionAudition> SessionAuditions => Set<SessionAudition>();
 

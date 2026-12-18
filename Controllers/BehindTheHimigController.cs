@@ -123,6 +123,9 @@ public sealed class BehindTheHimigController(ApplicationDbContext db) : Controll
         if (chapter == null) return NotFound();
         if (approve && (chapter.Status != SongStoryStatus.Pending ||
             !SongStoryRules.ValidTimestamp(chapter.StartSeconds, chapter.Track.DurationSeconds))) return BadRequest();
+        if (string.IsNullOrWhiteSpace(UserId)) return Forbid();
+        if (!approve && chapter.Status == SongStoryStatus.Rejected) return RedirectToAction(nameof(Review));
+        db.RecordAdmin(UserId, approve ? "Story approved" : "Story rejected", "Chapter", id);
         chapter.Status = approve ? SongStoryStatus.Approved : SongStoryStatus.Rejected;
         try { await db.SaveChangesAsync(); }
         catch (DbUpdateConcurrencyException) { TempData["StoryError"] = "The chapter changed. Please review again."; }

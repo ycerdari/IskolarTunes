@@ -58,6 +58,16 @@ public class DedicationSqlMigrationTests
         db.Users.Add(poster);
         db.Tracks.Add(track);
         await db.SaveChangesAsync();
+        await using (var tx = await db.Database.BeginTransactionAsync())
+        {
+            var content = new AdminContentService(db, new NotificationService(db));
+            Assert.Null(await content.SetDeletedAsync("tracks", track.Id, true, "test-admin", "Rollback check"));
+            Assert.True(await db.AdminAuditEntries.AnyAsync(e => e.Reason == "Rollback check"));
+            await tx.RollbackAsync();
+        }
+        db.ChangeTracker.Clear();
+        Assert.True(await db.Tracks.AnyAsync(t => t.Id == track.Id));
+        Assert.False(await db.AdminAuditEntries.AnyAsync(e => e.Reason == "Rollback check"));
         var service = new DedicationService(db, new NotificationService(db));
         for (var i = 0; i < 5; i++)
         {

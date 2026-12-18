@@ -1,0 +1,60 @@
+@model IReadOnlyList<IskolarTunes.Models.AdminAuditEntry>
+@{
+    ViewData["Title"] = "Audit history";
+    var number = (int)ViewData["PageNumber"]!;
+    var search = ViewData["Search"] as string;
+}
+<div class="it-admin-page py-4">
+    <div class="it-admin-page-header">
+        <h1 class="h2">Audit history</h1>
+        <partial name="_AdminNavigation" />
+    </div>
+    <p>Completed administrative actions since audit logging began. Times are in Manila.</p>
+    <form method="get" asp-action="Audit" class="d-flex gap-2 flex-wrap align-items-end mb-4">
+        <label class="flex-grow-1">Search by action, ID, item type or reason
+            <input type="search" name="search" value="@search" maxlength="300" class="form-control" />
+        </label>
+        <button class="it-pill" type="submit">Search</button>
+        <a class="it-pill it-pill-ghost" asp-action="Audit">Clear</a>
+    </form>
+    @if (Model.Count == 0)
+    {
+        <p role="status">No matching actions on this page.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Time</th><th>Admin ID</th><th>Action</th><th>Item</th><th>Reason</th></tr></thead>
+                <tbody>
+                @foreach (var entry in Model)
+                {
+                    <tr>
+                        <td class="text-nowrap">@TimeHelper.ToManila(entry.OccurredUtc).ToString("dd MMM yyyy HH:mm:ss")</td>
+                        <td class="text-break">@entry.ActorId</td>
+                        <td>@entry.Action</td>
+                        <td class="text-break">@entry.TargetType · @entry.TargetId
+                            @if (entry.RelatedId != null)
+                            {
+                                <div class="small">Related ID · @entry.RelatedId</div>
+                            }
+                        </td>
+                        <td class="text-break">@(entry.Reason ?? "—")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    <nav aria-label="Audit pages" class="d-flex gap-3">
+        @if (number > 1)
+        {
+            <a asp-action="Audit" asp-route-search="@search" asp-route-pageNumber="@(number - 1)">Previous</a>
+        }
+        <span>Page @number</span>
+        @if (ViewData["More"] is true)
+        {
+            <a asp-action="Audit" asp-route-search="@search" asp-route-pageNumber="@(number + 1)">Next</a>
+        }
+    </nav>
+</div>

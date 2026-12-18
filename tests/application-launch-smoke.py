@@ -48,6 +48,10 @@ home = request("/")
 assert "IskolarTunes" in home
 print("PASS guest home HTTP 200")
 
+guest_audit = request("/admin/audit")
+assert "Input.Password" in guest_audit and "Completed administrative actions" not in guest_audit
+print("PASS guest redirected away from audit history")
+
 login = request("/Identity/Account/Login")
 token = Form(login).token
 assert token, "Login antiforgery token missing"
@@ -95,3 +99,16 @@ assert message in request("/dedications/wall?filter=mine")
 action(f"/dedications/delete/{note_id}", {})
 assert message not in request("/dedications/wall?filter=mine")
 print("PASS archive, restore and delete through live HTTP endpoints")
+
+# Only the disposable, seeded loopback application is used here.
+marker = "Audit QA " + secrets.token_hex(5)
+for action_name in ["delete", "restore"]:
+    request("/admin/content/" + action_name, {
+        "type": "tracks", "id": form.tracks[0], "auditReason": marker,
+        "__RequestVerificationToken": form.token,
+    })
+history = request("/admin/audit?" + urllib.parse.urlencode({"search": marker}))
+assert "Content archived" in history and "Content restored" in history
+assert history.index("Content restored") < history.index("Content archived")
+assert "Content archived" not in request("/admin/audit?search=" + secrets.token_hex(16))
+print("PASS admin archive, restore, searchable history and newest-first ordering")

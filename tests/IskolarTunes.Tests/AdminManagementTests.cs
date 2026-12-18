@@ -37,16 +37,20 @@ public sealed class AdminManagementTests
         await db.SaveChangesAsync();
 
         var content = new AdminContentService(db, new NotificationService(db));
-        Assert.Null(await content.SetDeletedAsync("tracks", track.Id, true));
+        Assert.Null(await content.SetDeletedAsync("tracks", track.Id, true, "admin"));
         Assert.Empty(await db.Tracks.ToListAsync());
+        Assert.Null(await content.SetDeletedAsync("tracks", track.Id, true, "admin"));
+        Assert.Single(await db.AdminAuditEntries.ToListAsync());
 
         var archived = await content.GetContentAsync("tracks", includeDeleted: true);
         Assert.Single(archived.Items);
         Assert.True(archived.Items[0].IsDeleted);
         Assert.Equal("Song", archived.Items[0].Title);
 
-        Assert.Null(await content.SetDeletedAsync("tracks", track.Id, deleted: false));
+        Assert.Null(await content.SetDeletedAsync("tracks", track.Id, false, "admin"));
         Assert.Single(await db.Tracks.ToListAsync());
+        Assert.Equal(new[] { "Content archived", "Content restored" },
+            await db.AdminAuditEntries.OrderBy(e => e.Id).Select(e => e.Action).ToArrayAsync());
         Assert.Equal("song.mp3", (await db.Tracks.SingleAsync()).AudioFilePath);
     }
 
@@ -76,9 +80,10 @@ public sealed class AdminManagementTests
             Type = "tracks",
             Id = track.Id,
             Title = "  "
-        });
+        }, "admin");
 
         Assert.Equal("A track title is required.", error);
+        Assert.Empty(await db.AdminAuditEntries.ToListAsync());
         Assert.Equal("Original", (await db.Tracks.IgnoreQueryFilters().SingleAsync()).Title);
     }
 
@@ -198,12 +203,50 @@ public sealed class AdminManagementTests
         Assert.Equal(destination.Id, mergedSaved.UserId);
         Assert.Equal(savedRelease.SavedAt, mergedSaved.SavedAt);
 
+        var entry = await db.AdminAuditEntries.SingleAsync(e => e.Action == "Content transferred");
+        Assert.Equal(source.Id, entry.TargetId);
+        Assert.Equal(destination.Id, entry.RelatedId);
+        Assert.Equal("admin", entry.ActorId);
         var audit = await db.AdminAccountTransfers.SingleAsync();
         Assert.Equal(source.Id, audit.SourceUserId);
         Assert.Equal(destination.Id, audit.DestinationUserId);
         var transferredIds = JsonSerializer.Deserialize<Dictionary<string, List<string>>>(audit.DetailsJson);
         Assert.NotNull(transferredIds);
         Assert.Contains("18", transferredIds["plays"]);
+    }
+
+    [Fact]
+    public async Task AccountHistorySeparatesRoleAndStateChangesWithoutDuplicatingNoOps()
+    {
+        await using var provider = CreateServices().BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+        await roles.CreateAsync(new IdentityRole(RoleNames.Listener));
+        await roles.CreateAsync(new IdentityRole(RoleNames.Artist));
+        var target = new ApplicationUser { Id = "target", UserName = "student", Email = "student@example.test" };
+        Assert.True((await users.CreateAsync(target)).Succeeded);
+        Assert.True((await users.AddToRoleAsync(target, RoleNames.Listener)).Succeeded);
+        var service = new AdminManagementService(db, users);
+        var edit = new AdminUserUpdateViewModel { UserId = target.Id, IsArtist = true, StageName = "Stage",
+            IsSuspended = true, IsArchived = true, AuditReason = "  Reviewed  " };
+        Assert.Null(await service.UpdateUserAsync(edit, "moderator"));
+        Assert.Null(await service.UpdateUserAsync(edit, "moderator"));
+        var events = await db.AdminAuditEntries.ToListAsync();
+        Assert.Equal(5, events.Count);
+        Assert.All(events, e =>
+        {
+            Assert.Equal("moderator", e.ActorId);
+            Assert.Equal(target.Id, e.TargetId);
+            Assert.Equal("Reviewed", e.Reason);
+            Assert.Equal(DateTimeKind.Utc, e.OccurredUtc.Kind);
+        });
+        Assert.Contains(events, e => e.Action == "Artist role granted");
+        Assert.Contains(events, e => e.Action == "Listener role removed");
+        edit.IsArchived = edit.IsSuspended = false;
+        Assert.Null(await service.UpdateUserAsync(edit, "moderator"));
+        Assert.Equal(7, await db.AdminAuditEntries.CountAsync());
     }
 
     private static ServiceCollection CreateServices()

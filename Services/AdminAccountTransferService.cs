@@ -56,6 +56,7 @@ public sealed class AdminAccountTransferService
             {
                 var roleResult = await _users.AddToRoleAsync(destination, RoleNames.Artist);
                 if (!roleResult.Succeeded) return "The destination Artist role could not be added.";
+                _db.RecordAdmin(initiatedByUserId, "Artist role granted", "Account", destination.Id, input.AuditReason);
             }
             destination.ArtistProfile = new ArtistProfile
             {
@@ -148,6 +149,7 @@ public sealed class AdminAccountTransferService
         transferred["dedicationReportsRetainedWithOriginalReporter"] = dedicationReportIds.Select(id => id.ToString()).ToList();
 
         await _db.SaveChangesAsync(cancellationToken);
+        _db.RecordAdmin(initiatedByUserId, "Content transferred", "Account", source.Id, input.AuditReason, destination.Id);
         _db.AdminAccountTransfers.Add(new AdminAccountTransfer
         {
             SourceUserId = source.Id,

@@ -34,6 +34,8 @@ public sealed class AdminUserRowViewModel
 
 public sealed class AdminUserUpdateViewModel
 {
+    [StringLength(300)] public string? AuditReason { get; set; }
+
     [Required]
     public string UserId { get; set; } = string.Empty;
 
