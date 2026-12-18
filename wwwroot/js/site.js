@@ -15,6 +15,7 @@ window.itAnnounceStatus = function (message) {
 (function () {
     var navigating = false;
     var pendingRead = null;
+    var activeRead = null;
     var currentPage = new URL(window.location.href);
     var recovery = document.getElementById('sigRecovery');
 
@@ -145,7 +146,10 @@ window.itAnnounceStatus = function (message) {
     async function navigate(url, options, addHistory, redirectCount) {
         if (navigating) {
             // Never resubmit writes. The latest navigation or search wins after a slow request.
-            if (!options || !options.method || options.method === 'GET') pendingRead = [url, options, addHistory, redirectCount];
+            if (!options || !options.method || options.method === 'GET') {
+                pendingRead = [url, options, addHistory, redirectCount];
+                activeRead?.abort();
+            }
             return;
         }
         var previousFocus = document.activeElement;
@@ -156,6 +160,7 @@ window.itAnnounceStatus = function (message) {
         navigating = true;
         var target = new URL(url, window.location.href);
         var requestOptions = Object.assign({
+            method: 'GET',
             credentials: 'same-origin',
             redirect: 'manual',
             headers: { 'X-Partial': '1', 'Accept': 'text/html' }
@@ -170,7 +175,12 @@ window.itAnnounceStatus = function (message) {
         // A redirect chain shares its first loading indicator.
         var finishLoading = redirectCount ? null : window.itFeedback?.startLoading();
         try {
-            var response = await fetch(target.href, requestOptions);
+            if (requestOptions.method === 'GET' && window.itRead && !requestOptions.signal) {
+                activeRead = new AbortController();
+                requestOptions.signal = activeRead.signal;
+            }
+            var response = await (window.itRead || fetch)(target.href, requestOptions);
+            activeRead = null;
             if (pendingRead && requestOptions.method === 'GET') return;
             if (window.itCheckSessionExpired && window.itCheckSessionExpired(response)) {
                 window.location.href = target.href;
@@ -237,6 +247,7 @@ window.itAnnounceStatus = function (message) {
             window.initPage();
             enterPage(content, target, addHistory === false, keepSearch);
         } catch (error) {
+            if (pendingRead && error.name === 'AbortError') return;
             console.error(error);
             var message = 'Could not load this page. Please try again.';
             if (/\/(playlists\/details|collections\/playlist)\/\d+\/?$/i.test(target.pathname)
@@ -263,7 +274,7 @@ window.itAnnounceStatus = function (message) {
             }
         } finally {
             finishLoading?.();
-            if (!delegated) navigating = false;
+            if (!delegated) { navigating = false; activeRead = null; }
             if (!delegated && pendingRead) {
                 var later = pendingRead;
                 pendingRead = null;

@@ -23,7 +23,7 @@
         refreshingCount = true;
         const version = countVersion;
         try {
-            const res = await fetch(bell.dataset.countUrl, { credentials: 'same-origin', redirect: 'manual' });
+            const res = await (window.itRead || fetch)(bell.dataset.countUrl, { credentials: 'same-origin', redirect: 'manual' });
             if (window.itCheckSessionExpired(res) || !res.ok) return;
             const body = await res.json();
             if (version === countVersion && body.ok) setCount(body.data.unreadCount);
@@ -48,7 +48,7 @@
         loading.set(host, controller);
         host.setAttribute('aria-busy', 'true');
         try {
-            const res = await fetch(url, {
+            const res = await (window.itRead || fetch)(url, {
                 credentials: 'same-origin', redirect: 'manual', signal: controller.signal,
                 headers: { 'X-Notification-Panel': '1' }
             });

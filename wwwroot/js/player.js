@@ -276,7 +276,7 @@
     async function requestTracks(path, params) {
         var url = new URL(path, document.baseURI);
         params.forEach(pair => url.searchParams.append(pair[0], pair[1]));
-        var response = await fetch(url, { credentials: 'same-origin', redirect: 'manual' });
+        var response = await (window.itRead || fetch)(url, { credentials: 'same-origin', redirect: 'manual' });
         if (window.itCheckSessionExpired(response) || !response.ok) throw new Error('Tracks unavailable');
         return (await response.json()).data;
     }
@@ -496,6 +496,28 @@
             notice('Offline. Playback will retry when you reconnect.', true, true);
             return;
         }
+        if (window.itDatabaseUnavailable) {
+            var marker = sequence, target = audio, position = checkpoint();
+            window.itDatabaseUnavailable().then(function (unavailableNow) {
+                if (marker !== sequence || target !== audio || !failed) return;
+                if (!unavailableNow) { handleTrackFailure(); return; }
+                resumeAt = position;
+                if (attempts >= 6) {
+                    notice('Still reconnecting. Press Play to retry this track.', true, true);
+                    return;
+                }
+                attempts++;
+                notice('Reconnecting… Keeping your place in this track.', true, true);
+                retryTimer = setTimeout(function () {
+                    if (marker === sequence && failed && target === audio) retry();
+                }, 10000);
+            });
+            return;
+        }
+        handleTrackFailure();
+    }
+
+    function handleTrackFailure() {
         if ((!audio.error || audio.error.code === 2) && attempts < 2) {
             notice('Connection interrupted. Retrying…', false, true);
             retryTimer = setTimeout(retry, ++attempts * 1200);

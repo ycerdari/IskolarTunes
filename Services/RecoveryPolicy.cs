@@ -12,7 +12,7 @@ public static partial class RecoveryPolicy
     private static readonly HashSet<string> ReadKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "q", "sort", "view", "filter", "page", "type", "find", "choices", "queue",
-        "search", "genre", "college", "user", "id", "ids", "exclude", "tab"
+        "search", "genre", "college", "user", "id", "ids", "exclude", "tab", "offset"
     };
 
     public static bool CanRetry(HttpRequest request)

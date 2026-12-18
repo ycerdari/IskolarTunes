@@ -28,7 +28,11 @@ public sealed class AzureAvailabilityMiddleware(RequestDelegate next,
 
         var document = RecoveryPolicy.CanRetry(request) && !request.Headers.ContainsKey("X-Partial")
             && request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase);
-        if (!await recovery.EnsureReadyAsync(context.RequestAborted, document))
+        // Hold new byte-range requests during startup without touching authorized
+        // streams already playing. The normal media controller still checks access.
+        var media = HttpMethods.IsGet(request.Method) &&
+            (request.Path.StartsWithSegments("/media/audio") || request.Path.StartsWithSegments("/media/unheard"));
+        if (!await recovery.EnsureReadyAsync(context.RequestAborted, document || media))
         {
             await WriteUnavailableAsync(context, "database_not_ready");
             return;
@@ -38,6 +42,9 @@ public sealed class AzureAvailabilityMiddleware(RequestDelegate next,
         catch (Exception ex) when (AzureSqlTransientError.IsTransient(ex))
         {
             recovery.MarkUnavailable();
+            // A previously-ready connection went down. Begin a shared probe now
+            // so recovery can progress while the client waits for Retry-After.
+            await recovery.StartRecoveryAsync();
             // Never replay a controller action, payment, upload or Identity transaction.
             // A streaming response already sent cannot safely be replaced by an error page.
             if (context.Response.HasStarted || context.RequestAborted.IsCancellationRequested) throw;

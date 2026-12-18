@@ -1002,3 +1002,35 @@ test('selection hides destructive whole-queue actions until deselected', () => {
     assert.equal(manage.hidden,false);
     assert.deepEqual(app.order(),[1,2,3,4,5]);
 });
+
+test('a database outage keeps the current track and resumes at the saved position', async () => {
+    const app = createPlayer({ queue: tracks });
+    app.sandbox.itDatabaseUnavailable = async () => true;
+    let retry;
+    app.sandbox.setTimeout = (fn, ms) => { if (ms === 10000) retry = fn; return 1; };
+    app.player.play();
+    app.audio.currentTime = 42;
+    app.audio.error = {code: 4};
+    app.audio.dispatch('error');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(app.player.getCurrentTrack().id, 1);
+    app.audio.error = null;
+    retry();
+    app.audio.dispatch('loadedmetadata');
+    assert.equal(app.audio.currentTime, 42);
+    assert.equal(app.player.getCurrentTrack().id, 1);
+});
+
+test('manual pause cancels an unresolved database recovery check', async () => {
+    const app = createPlayer({ queue: tracks });
+    let confirm;
+    app.sandbox.itDatabaseUnavailable = () => new Promise(resolve => { confirm = resolve; });
+    app.player.play();
+    app.audio.error = {code: 4};
+    app.audio.dispatch('error');
+    app.player.pause();
+    confirm(false);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(app.player.getCurrentTrack().id, 1);
+    assert.equal(app.audio.playCalls, 1);
+});

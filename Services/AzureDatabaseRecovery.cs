@@ -161,6 +161,7 @@ public sealed class AzureDatabaseRecovery
     public Task<bool> EnsureReadyAsync(CancellationToken ct, bool extendedWait = false) =>
         _gate.EnsureReadyAsync(ct, extendedWait ? TimeSpan.FromSeconds(70) : null);
     public void MarkUnavailable() => _gate.MarkUnavailable();
+    public Task<bool> StartRecoveryAsync() => _gate.EnsureReadyAsync(CancellationToken.None, TimeSpan.Zero);
 
     private async Task RecoverAsync(CancellationToken ct)
     {

@@ -19,7 +19,7 @@
             options.headers['Content-Type'] = 'application/json';
             options.body = JSON.stringify(payload);
         }
-        const response = await fetch(url, options);
+        const response = await (window.itRead || fetch)(url, options);
         if (window.itCheckSessionExpired(response)) throw new Error('Please sign in again.');
         const body = await response.json().catch(() => null);
         if (!response.ok || !body?.ok) throw new Error(body?.message || 'Could not save or load these songs.');

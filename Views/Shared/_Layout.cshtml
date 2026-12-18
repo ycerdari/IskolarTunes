@@ -57,6 +57,7 @@
     <link rel="stylesheet" href="~/css/after-class-vault.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/after-class-universe.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/after-class-signature.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/database-recovery.css" asp-append-version="true" />
 </head>
 <body>
     <a class="it-skip-link" href="#mainContent">Skip to main content</a>
@@ -107,6 +108,9 @@
     </header>
     <partial name="_FeatureNavigation" />
 
+    <div id="itDatabaseRecovery" role="status" aria-live="polite" hidden>
+        <strong>Reconnecting…</strong> We’ll retry automatically.
+    </div>
     <main role="main" class="it-main" id="mainContent" tabindex="-1">
         <div id="acLoading" role="status" hidden>
             <span class="visually-hidden">Loading page…</span>
@@ -283,6 +287,7 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/after-class-feedback.js" asp-append-version="true"></script>
+    <script src="~/js/database-recovery.js" asp-append-version="true"></script>
     <script src="~/js/session.js" asp-append-version="true"></script>
     <script src="~/js/likes.js" asp-append-version="true"></script>
     <script src="~/js/player.js" asp-append-version="true"></script>
