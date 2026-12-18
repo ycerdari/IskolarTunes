@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>@ViewData["Title"] · IskolarTunes Admin</title>
+    <link rel="icon" href="~/favicon.ico" sizes="any" />
+    <script src="~/js/page-styles.js" asp-append-version="true"></script>
+    <script src="~/js/theme-init.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="admin-shell">
+    <a class="visually-hidden-focusable skip" href="#content">Skip to content</a>
+    <header class="mast">
+        <div class="wrap">
+            <a class="wordmark" asp-controller="Admin" asp-action="Index"><i aria-hidden="true"></i>IskolarTunes <span>Admin</span></a>
+            <div class="tools">
+                <a asp-area="" asp-controller="Home" asp-action="Index">Back to Discover</a>
+                <button id="themeToggle" type="button" aria-label="Switch theme">
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" /><path fill="currentColor" d="M12 3a9 9 0 0 1 0 18Z" /></svg>
+                </button>
+                <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
+                    <button type="submit">Sign out</button>
+                </form>
+            </div>
+        </div>
+        <partial name="~/Views/Admin/_AdminNavigation.cshtml" />
+    </header>
+    <main class="wrap" id="content" tabindex="-1">
+        @if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+        @if (TempData["Error"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+        @RenderBody()
+    </main>
+    <partial name="_ActionFeedback" />
+    <script src="~/js/after-class-feedback.js" asp-append-version="true"></script>
+    <script src="~/js/admin.js" asp-append-version="true"></script>
+</body>
+</html>

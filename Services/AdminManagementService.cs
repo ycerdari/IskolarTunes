@@ -22,73 +22,80 @@ public sealed class AdminManagementService
         _users = users;
     }
 
-    public async Task<AdminUsersViewModel> GetUsersAsync(string? search, CancellationToken cancellationToken = default)
+    public async Task<AdminUsersViewModel> GetUsersAsync(string? search, CancellationToken cancellationToken = default,
+        int pageNumber = 1, string? status = null, string? role = null, string? sourceSearch = null,
+        string? destinationSearch = null, int sourcePage = 1, int destinationPage = 1)
     {
-        var normalizedSearch = search?.Trim();
-        var query = _db.Users.AsNoTracking().IgnoreQueryFilters();
-        if (!string.IsNullOrWhiteSpace(normalizedSearch))
+        const int limit = 20;
+        const int choices = 15;
+        pageNumber = Math.Clamp(pageNumber, 1, 1000000);
+        sourcePage = Math.Clamp(sourcePage, 1, 1000000);
+        destinationPage = Math.Clamp(destinationPage, 1, 1000000);
+
+        IQueryable<ApplicationUser> Matching(string? term)
         {
-            query = query.Where(user => user.FullName.Contains(normalizedSearch)
-                || (user.Email != null && user.Email.Contains(normalizedSearch)));
+            var users = _db.Users.AsNoTracking().IgnoreQueryFilters();
+            term = term?.Trim();
+            return string.IsNullOrEmpty(term) ? users : users.Where(u =>
+                u.Id == term || u.FullName.Contains(term) || (u.Email != null && u.Email.Contains(term))
+                || (u.ArtistProfile != null && u.ArtistProfile.StageName.Contains(term)));
         }
 
-        var users = await query
-            .Include(user => user.ArtistProfile)
-            .OrderBy(user => user.FullName)
-            .ThenBy(user => user.Email)
-            .Take(60)
-            .ToListAsync(cancellationToken);
-
-        var rows = new List<AdminUserRowViewModel>(users.Count);
-        foreach (var user in users)
+        var query = Matching(search);
+        query = status switch
         {
-            var roles = await _users.GetRolesAsync(user);
-            rows.Add(new AdminUserRowViewModel
+            "active" => query.Where(u => u.AdminArchivedAt == null && u.AdminSuspendedAt == null),
+            "archived" => query.Where(u => u.AdminArchivedAt != null),
+            "suspended" => query.Where(u => u.AdminArchivedAt == null && u.AdminSuspendedAt != null),
+            _ => query
+        };
+        var memberships = from m in _db.UserRoles
+                          join r in _db.Roles on m.RoleId equals r.Id
+                          select new { m.UserId, r.Name };
+        if (role is RoleNames.Admin or RoleNames.Listener or RoleNames.Artist)
+            query = query.Where(u => memberships.Any(m => m.UserId == u.Id && m.Name == role));
+
+        var rows = await query.OrderBy(u => u.FullName).ThenBy(u => u.Email).ThenBy(u => u.Id)
+            .Skip((pageNumber - 1) * limit).Take(limit + 1)
+            .Select(u => new AdminUserRowViewModel
             {
-                Id = user.Id,
-                FullName = user.FullName,
-                Email = user.Email,
-                Roles = string.Join(", ", roles.Order(StringComparer.OrdinalIgnoreCase)),
-                IsAdmin = roles.Contains(RoleNames.Admin),
-                IsListener = roles.Contains(RoleNames.Listener),
-                IsArtist = roles.Contains(RoleNames.Artist),
-                StageName = user.ArtistProfile?.StageName,
-                IsSuspended = user.AdminSuspendedAt != null,
-                IsArchived = user.AdminArchivedAt != null,
-                CreatedAt = user.CreatedAt
-            });
+                Id = u.Id, FullName = u.FullName, Email = u.Email, CreatedAt = u.CreatedAt,
+                StageName = u.ArtistProfile == null ? null : u.ArtistProfile.StageName,
+                IsSuspended = u.AdminSuspendedAt != null, IsArchived = u.AdminArchivedAt != null
+            }).ToListAsync(cancellationToken);
+        var more = rows.Count > limit;
+        if (more) rows.RemoveAt(limit);
+        var ids = rows.Select(u => u.Id).ToArray();
+        var pageRoles = await memberships.Where(m => ids.Contains(m.UserId)).ToListAsync(cancellationToken);
+        var rolesByUser = pageRoles.ToLookup(m => m.UserId, m => m.Name);
+        foreach (var row in rows)
+        {
+            var roles = rolesByUser[row.Id];
+            row.Roles = string.Join(", ", roles.Order(StringComparer.OrdinalIgnoreCase));
+            row.IsAdmin = roles.Contains(RoleNames.Admin);
+            row.IsListener = roles.Contains(RoleNames.Listener);
+            row.IsArtist = roles.Contains(RoleNames.Artist);
         }
 
-        var archivedAccounts = await _db.Users.IgnoreQueryFilters().AsNoTracking()
-            .Where(user => user.AdminArchivedAt != null)
-            .OrderBy(user => user.FullName)
-            .ThenBy(user => user.Email)
-            .Take(500)
-            .Select(user => new AdminUserChoiceViewModel
-            {
-                Id = user.Id,
-                Label = user.FullName + " (" + (user.Email ?? user.Id) + ")",
-                IsArchived = true
-            })
-            .ToListAsync(cancellationToken);
-        var activeAccounts = await _db.Users.IgnoreQueryFilters().AsNoTracking()
-            .Where(user => user.AdminArchivedAt == null && user.AdminSuspendedAt == null)
-            .OrderBy(user => user.FullName)
-            .ThenBy(user => user.Email)
-            .Take(500)
-            .Select(user => new AdminUserChoiceViewModel
-            {
-                Id = user.Id,
-                Label = user.FullName + " (" + (user.Email ?? user.Id) + ")",
-                IsActive = true
-            })
-            .ToListAsync(cancellationToken);
+        Task<List<AdminUserChoiceViewModel>> Options(IQueryable<ApplicationUser> users, int page, bool archived) =>
+            users.OrderBy(u => u.FullName).ThenBy(u => u.Email).ThenBy(u => u.Id)
+                .Skip((page - 1) * choices).Take(choices + 1)
+                .Select(u => new AdminUserChoiceViewModel
+                {
+                    Id = u.Id, Label = u.FullName + " (" + (u.Email ?? u.Id) + ")",
+                    IsArchived = archived, IsActive = !archived
+                }).ToListAsync(cancellationToken);
 
+        var sources = await Options(Matching(sourceSearch).Where(u => u.AdminArchivedAt != null), sourcePage, true);
+        var destinations = await Options(Matching(destinationSearch)
+            .Where(u => u.AdminArchivedAt == null && u.AdminSuspendedAt == null), destinationPage, false);
         return new AdminUsersViewModel
         {
-            Search = normalizedSearch,
-            Users = rows,
-            TransferAccounts = archivedAccounts.Concat(activeAccounts).ToList()
+            Search = search?.Trim(), Status = status, Role = role, Users = rows,
+            PageNumber = pageNumber, HasMore = more, SourceSearch = sourceSearch, DestinationSearch = destinationSearch,
+            SourcePage = sourcePage, DestinationPage = destinationPage,
+            MoreSources = sources.Count > choices, MoreDestinations = destinations.Count > choices,
+            TransferAccounts = sources.Take(choices).Concat(destinations.Take(choices)).ToList()
         };
     }
 

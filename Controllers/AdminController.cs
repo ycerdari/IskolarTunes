@@ -11,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace IskolarTunes.Controllers;
 
 [Authorize(Roles = RoleNames.Admin)]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("admin")]
 public sealed class AdminController : Controller
 {
@@ -41,13 +42,18 @@ public sealed class AdminController : Controller
     }
 
     [HttpGet("audit")]
-    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Audit(string? search, int pageNumber = 1, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> Audit(string? search, int pageNumber = 1, CancellationToken cancellationToken = default, int days = 0)
     {
         const int pageSize = 40;
         search = search?.Trim();
         if (search?.Length > 300) return BadRequest();
         var query = _db.AdminAuditEntries.AsNoTracking();
+        if (days is 1 or 7 or 30)
+        {
+            var start = TimeHelper.ToManila(DateTime.UtcNow).Date.AddDays(1 - days) - TimeHelper.ManilaOffset;
+            query = query.Where(e => e.OccurredUtc >= start);
+            ViewData["Days"] = days;
+        }
         if (!string.IsNullOrEmpty(search))
             query = query.Where(e => e.Action.Contains(search) || e.ActorId.Contains(search)
                 || e.TargetType.Contains(search) || e.TargetId.Contains(search)
@@ -63,9 +69,13 @@ public sealed class AdminController : Controller
     }
 
     [HttpGet("users")]
-    public async Task<IActionResult> Users(string? search, CancellationToken cancellationToken)
+    public async Task<IActionResult> Users(string? search, CancellationToken cancellationToken, int pageNumber = 1,
+        string? status = null, string? role = null, string? sourceSearch = null, string? destinationSearch = null,
+        int sourcePage = 1, int destinationPage = 1)
     {
-        return View(await _management.GetUsersAsync(search, cancellationToken));
+        if (search?.Length > 256 || sourceSearch?.Length > 256 || destinationSearch?.Length > 256) return BadRequest();
+        return View(await _management.GetUsersAsync(search, cancellationToken, pageNumber, status, role,
+            sourceSearch, destinationSearch, sourcePage, destinationPage));
     }
 
     [HttpPost("users/update"), ValidateAntiForgeryToken]
@@ -74,7 +84,7 @@ public sealed class AdminController : Controller
         if (!ModelState.IsValid)
         {
             TempData["Error"] = "The account changes were invalid.";
-            return RedirectToAction(nameof(Users), new { search = input.Search });
+            return BackToList(nameof(Users), new { search = input.Search });
         }
 
         var actingAdminId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -82,7 +92,7 @@ public sealed class AdminController : Controller
 
         var error = await _management.UpdateUserAsync(input, actingAdminId, cancellationToken);
         TempData[error == null ? "Success" : "Error"] = error ?? "Account changes saved.";
-        return RedirectToAction(nameof(Users), new { search = input.Search });
+        return BackToList(nameof(Users), new { search = input.Search });
     }
 
     [HttpPost("users/transfer"), ValidateAntiForgeryToken]
@@ -91,20 +101,22 @@ public sealed class AdminController : Controller
         if (!ModelState.IsValid)
         {
             TempData["Error"] = "Choose a source and destination account.";
-            return RedirectToAction(nameof(Users));
+            return BackToList(nameof(Users));
         }
 
         var initiatedBy = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(initiatedBy)) return Challenge();
         var error = await _transfers.TransferAsync(input, initiatedBy, cancellationToken);
         TempData[error == null ? "Success" : "Error"] = error ?? "Account content and history transferred.";
-        return RedirectToAction(nameof(Users));
+        return BackToList(nameof(Users));
     }
 
     [HttpGet("content")]
-    public async Task<IActionResult> Content(string? type, bool includeDeleted, string? search, CancellationToken cancellationToken)
+    public async Task<IActionResult> Content(string? type, bool includeDeleted, string? search, CancellationToken cancellationToken,
+        int pageNumber = 1)
     {
-        return View(await _content.GetContentAsync(type, includeDeleted, search, cancellationToken));
+        if (search?.Length > 256) return BadRequest();
+        return View(await _content.GetContentAsync(type, includeDeleted, search, cancellationToken, pageNumber));
     }
 
     [HttpPost("content/update"), ValidateAntiForgeryToken]
@@ -116,7 +128,7 @@ public sealed class AdminController : Controller
             ? await _content.UpdateAsync(input, actor, cancellationToken)
             : "The content changes were invalid.";
         TempData[error == null ? "Success" : "Error"] = error ?? "Content changes saved.";
-        return RedirectToAction(nameof(Content), new { type = input.Type });
+        return BackToList(nameof(Content), new { type = input.Type });
     }
 
     [HttpPost("content/delete"), ValidateAntiForgeryToken]
@@ -127,7 +139,7 @@ public sealed class AdminController : Controller
         if (auditReason?.Length > 300) return BadRequest();
         var error = await _content.SetDeletedAsync(type, id, true, actor, auditReason, cancellationToken);
         TempData[error == null ? "Success" : "Error"] = error ?? "Content archived. It can be restored by an admin.";
-        return RedirectToAction(nameof(Content), new { type });
+        return BackToList(nameof(Content), new { type });
     }
 
     [HttpPost("content/restore"), ValidateAntiForgeryToken]
@@ -138,20 +150,35 @@ public sealed class AdminController : Controller
         if (auditReason?.Length > 300) return BadRequest();
         var error = await _content.SetDeletedAsync(type, id, false, actor, auditReason, cancellationToken);
         TempData[error == null ? "Success" : "Error"] = error ?? "Content restored.";
-        return RedirectToAction(nameof(Content), new { type, includeDeleted = true });
+        return BackToList(nameof(Content), new { type, includeDeleted = true });
     }
 
     [HttpGet("artists")]
-    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Artists()
+    public async Task<IActionResult> Artists(string? search = null, string? status = null, int pageNumber = 1, CancellationToken cancellationToken = default)
     {
-        var artists = await _db.ArtistProfiles.AsNoTracking().IgnoreQueryFilters()
+        const int limit = 20;
+        pageNumber = Math.Clamp(pageNumber, 1, 1000000);
+        search = search?.Trim();
+        if (search?.Length > 256) return BadRequest();
+        var query = _db.ArtistProfiles.AsNoTracking().IgnoreQueryFilters()
             .Where(profile => profile.Status == ArtistStatus.Pending
                 && profile.User.AdminSuspendedAt == null
-                && profile.User.AdminArchivedAt == null)
+                && profile.User.AdminArchivedAt == null);
+        if (!string.IsNullOrEmpty(search))
+            query = query.Where(p => p.StageName.Contains(search) || (p.User.Email != null && p.User.Email.Contains(search))
+                || (p.User.College != null && p.User.College.Contains(search)));
+        query = status switch
+        {
+            "submitted" => query.Where(p => p.User.EmailConfirmed && p.SubmissionId != null),
+            "unconfirmed" => query.Where(p => !p.User.EmailConfirmed),
+            "incomplete" => query.Where(p => p.User.EmailConfirmed && p.SubmissionId == null),
+            _ => query
+        };
+        var artists = await query
             .OrderByDescending(profile => profile.User.EmailConfirmed && profile.SubmissionId != null)
             .ThenBy(profile => profile.SubmittedAt ?? profile.CreatedAt)
             .ThenBy(profile => profile.Id)
+            .Skip((pageNumber - 1) * limit).Take(limit + 1)
             .Select(profile => new PendingArtistViewModel
             {
                 ProfileId = profile.Id,
@@ -165,9 +192,12 @@ public sealed class AdminController : Controller
                 SampleUrl = profile.SampleUrl,
                 Contribution = profile.Contribution
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
-        return View(new AdminArtistsViewModel { Artists = artists });
+        return View(new AdminArtistsViewModel
+        {
+            Artists = artists.Take(limit).ToList(), PageNumber = pageNumber, HasMore = artists.Count > limit
+        });
     }
 
     [HttpPost("approve"), ValidateAntiForgeryToken]
@@ -180,7 +210,7 @@ public sealed class AdminController : Controller
         TempData[updated == 1 ? "Success" : "Error"] = updated == 1
             ? "Artist approved. They can now publish tracks."
             : "This application changed or is not eligible. Check the current review queue.";
-        return RedirectToAction(nameof(Artists));
+        return BackToList(nameof(Artists));
     }
 
     [HttpPost("reject"), ValidateAntiForgeryToken]
@@ -191,7 +221,7 @@ public sealed class AdminController : Controller
         if (string.IsNullOrWhiteSpace(note) || note.Length > 300)
         {
             TempData["Error"] = "Enter a rejection reason up to 300 characters.";
-            return RedirectToAction(nameof(Artists));
+            return BackToList(nameof(Artists));
         }
 
         var updated = await ReviewArtistAsync(id, submissionId, ArtistStatus.Rejected, note);
@@ -199,7 +229,7 @@ public sealed class AdminController : Controller
         TempData[updated == 1 ? "Success" : "Error"] = updated == 1
             ? "Artist application rejected."
             : "This application changed or is not eligible. Check the current review queue.";
-        return RedirectToAction(nameof(Artists));
+        return BackToList(nameof(Artists));
     }
 
     private async Task<int> ReviewArtistAsync(int id, Guid? submissionId, ArtistStatus status, string? note, string? auditReason = null)
@@ -240,42 +270,64 @@ public sealed class AdminController : Controller
     }
 
     [HttpGet("reports")]
-    public async Task<IActionResult> Reports(int trackPage = 1, int? trackId = null, int notePage = 1)
+    public async Task<IActionResult> Reports(int trackPage = 1, int? trackId = null, int notePage = 1,
+        string? search = null, string? status = null, string? queue = null, CancellationToken cancellationToken = default)
     {
+        search = search?.Trim();
+        if (search?.Length > 256) return BadRequest();
         var page = Math.Clamp(trackPage, 1, 1000000);
+        notePage = Math.Clamp(notePage, 1, 1000000);
+        if (trackId.HasValue || status == "held") queue = "tracks";
+        ViewData["Queue"] = queue;
         ViewData["TrackPage"] = page;
+        ViewData["NotePage"] = notePage;
         ViewData["FilterTrack"] = trackId;
-        var reports = _db.TakedownReports.AsNoTracking().IgnoreQueryFilters();
+        var allTracks = _db.TakedownReports.AsNoTracking().IgnoreQueryFilters();
+        var reports = allTracks;
+        var notes = _db.DedicationReports.AsNoTracking().IgnoreQueryFilters();
         if (trackId.HasValue) reports = reports.Where(r => r.TrackId == trackId);
-        var takedownReports = await reports
-            .Include(report => report.Track)
-                .ThenInclude(track => track!.Uploader)
-                    .ThenInclude(user => user!.ArtistProfile)
-            .Include(report => report.Reporter)
-            .OrderByDescending(report => report.Status == ModerationReportStatus.Open)
-            .ThenByDescending(report => report.CreatedAt)
-            .ThenByDescending(report => report.Id)
-            .Skip((page - 1) * 50).Take(51)
-            .ToListAsync();
+        if (queue == "inquiries") reports = reports.Where(r => r.TrackId == null
+            && (r.Reason.StartsWith("[Copyright inquiry]") || r.Reason.StartsWith("[Privacy inquiry]")));
+        if (status == "held") reports = reports.Where(r => r.Track != null && r.Track.ActiveTakedownReportId == r.Id);
+        if (status is "open" or "resolved")
+        {
+            var open = status == "open";
+            reports = reports.Where(r => (r.Status == ModerationReportStatus.Open) == open);
+            notes = notes.Where(r => (r.Status == ModerationReportStatus.Open) == open);
+        }
+        if (!string.IsNullOrEmpty(search))
+        {
+            var number = int.TryParse(search, out var id) ? id : -1;
+            reports = reports.Where(r => r.Id == number || r.Reason.Contains(search)
+                || (r.Track != null && r.Track.Title.Contains(search))
+                || (r.Reporter != null && r.Reporter.FullName.Contains(search)));
+            notes = notes.Where(r => r.Id == number || r.Reason.Contains(search)
+                || (r.Dedication != null && r.Dedication.Message.Contains(search))
+                || (r.Reporter != null && r.Reporter.FullName.Contains(search)));
+        }
 
+        List<TakedownReport> takedownReports = queue == "notes" ? [] : await reports
+            .Include(r => r.Track).ThenInclude(t => t!.Uploader).ThenInclude(u => u!.ArtistProfile)
+            .Include(r => r.Reporter)
+            .OrderByDescending(r => r.Status == ModerationReportStatus.Open)
+            .ThenByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+            .Skip((page - 1) * 50).Take(51).ToListAsync(cancellationToken);
         ViewData["MoreTracks"] = takedownReports.Count > 50;
         if (takedownReports.Count > 50) takedownReports.RemoveAt(50);
 
+        // A duplicate link must include past decisions even when only open cases are shown.
         var ids = takedownReports.Where(r => r.TrackId.HasValue).Select(r => r.TrackId!.Value).Distinct().ToArray();
-        ViewData["ReportCounts"] = await reports.Where(r => r.TrackId.HasValue && ids.Contains(r.TrackId.Value))
+        ViewData["ReportCounts"] = ids.Length == 0 ? new Dictionary<int, int>() : await allTracks
+            .Where(r => r.TrackId.HasValue && ids.Contains(r.TrackId.Value))
             .GroupBy(r => r.TrackId!.Value).Select(g => new { Id = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(g => g.Id, g => g.Count);
+            .ToDictionaryAsync(g => g.Id, g => g.Count, cancellationToken);
 
-        notePage = Math.Clamp(notePage, 1, 1000000);
-        ViewData["NotePage"] = notePage;
-        var dedicationReports = await _db.DedicationReports.AsNoTracking().IgnoreQueryFilters()
-            .Include(report => report.Dedication)
-                .ThenInclude(dedication => dedication!.Track)
-            .Include(report => report.Reporter)
-            .OrderByDescending(report => report.Status == ModerationReportStatus.Open)
-            .ThenByDescending(report => report.CreatedAt).ThenByDescending(report => report.Id)
-            .Skip((notePage - 1) * 50).Take(51)
-            .ToListAsync();
+        List<DedicationReport> dedicationReports = queue is "tracks" or "inquiries" ? [] : await notes
+            .Include(r => r.Dedication).ThenInclude(d => d!.Track)
+            .Include(r => r.Reporter)
+            .OrderByDescending(r => r.Status == ModerationReportStatus.Open)
+            .ThenByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+            .Skip((notePage - 1) * 50).Take(51).ToListAsync(cancellationToken);
         ViewData["MoreNotes"] = dedicationReports.Count > 50;
         if (dedicationReports.Count > 50) dedicationReports.RemoveAt(50);
 
@@ -292,7 +344,7 @@ public sealed class AdminController : Controller
         if (resolution is not ("take-down" or "dismiss"))
         {
             TempData["Error"] = "Choose a valid report action.";
-            return RedirectToAction(nameof(Reports));
+            return BackToList(nameof(Reports));
         }
 
         var actor = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -311,24 +363,24 @@ public sealed class AdminController : Controller
             if (report.Status != ModerationReportStatus.Open)
             {
                 TempData["Error"] = "This report has already been resolved.";
-                return RedirectToAction(nameof(Reports));
+                return BackToList(nameof(Reports));
             }
             if (takeDown && report.Track == null)
             {
                 TempData["Error"] = "The reported track no longer exists; dismiss this report instead.";
-                return RedirectToAction(nameof(Reports));
+                return BackToList(nameof(Reports));
             }
 
             note = note?.Trim();
             if (takeDown && (string.IsNullOrEmpty(note) || note.Length > 120))
             {
                 TempData["Error"] = "Give the artist a reason in 1–120 characters.";
-                return RedirectToAction(nameof(Reports));
+                return BackToList(nameof(Reports));
             }
             if (takeDown && report.Track!.ActiveTakedownReportId != null)
             {
                 TempData["Error"] = "Already taken down. Review this report as a possible duplicate.";
-                return RedirectToAction(nameof(Reports));
+                return BackToList(nameof(Reports));
             }
             if (takeDown)
             {
@@ -353,12 +405,12 @@ public sealed class AdminController : Controller
             if (report.Status != ModerationReportStatus.Open)
             {
                 TempData["Error"] = "This report has already been resolved.";
-                return RedirectToAction(nameof(Reports));
+                return BackToList(nameof(Reports));
             }
             if (takeDown && report.Dedication == null)
             {
                 TempData["Error"] = "The dedication no longer exists; dismiss this report instead.";
-                return RedirectToAction(nameof(Reports));
+                return BackToList(nameof(Reports));
             }
             if (takeDown) report.Dedication!.IsHidden = true;
             _db.RecordAdmin(actor, takeDown ? "Dedication hidden" : "Dedication report dismissed",
@@ -368,7 +420,7 @@ public sealed class AdminController : Controller
         else
         {
             TempData["Error"] = "Choose a valid report type.";
-            return RedirectToAction(nameof(Reports));
+            return BackToList(nameof(Reports));
         }
 
         await _db.SaveChangesAsync();
@@ -378,7 +430,7 @@ public sealed class AdminController : Controller
             : reportType == "dedication"
                 ? "The dedication was hidden and the report marked as actioned."
                 : "The track was taken down and the report marked as actioned.";
-        return RedirectToAction(nameof(Reports));
+        return BackToList(nameof(Reports));
     }
 
     [HttpPost("restoretrack"), ValidateAntiForgeryToken]
@@ -390,7 +442,7 @@ public sealed class AdminController : Controller
         if (string.IsNullOrEmpty(note) || note.Length > 120)
         {
             TempData["Error"] = "Give a restoration reason in 1–120 characters.";
-            return RedirectToAction(nameof(Reports));
+            return BackToList(nameof(Reports));
         }
 
         await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -409,7 +461,7 @@ public sealed class AdminController : Controller
         await _db.SaveChangesAsync();
         await transaction.CommitAsync();
         TempData["Success"] = "Takedown lifted. The track remains a draft.";
-        return RedirectToAction(nameof(Reports));
+        return BackToList(nameof(Reports));
     }
 
     private void NotifyOwner(Track track, string action, string note)
@@ -419,5 +471,19 @@ public sealed class AdminController : Controller
             UserId = track.UploaderId, Type = NotificationType.TrackModeration,
             ActorName = "IskolarTunes moderation", Text = $"{action} • {track.Title} — {note}"
         });
+    }
+
+    private RedirectToActionResult BackToList(string action, object? defaults = null)
+    {
+        var values = new RouteValueDictionary(defaults);
+        if (ControllerContext.HttpContext?.Request.HasFormContentType == true)
+        {
+            foreach (var key in AdminPager.Filters)
+            {
+                var value = Request.Form["filter." + key].ToString();
+                if (value.Length is > 0 and <= 256) values[key] = value;
+            }
+        }
+        return RedirectToAction(action, values);
     }
 }

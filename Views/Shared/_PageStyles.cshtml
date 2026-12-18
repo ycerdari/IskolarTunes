@@ -7,7 +7,6 @@
     if (Model == "base")
     {
         if (ViewContext.RouteData.Values["area"]?.ToString() == "Identity") styles.Add("account-manage");
-        if (controller == "admin") styles.Add("admin");
         if (discover || controller == "campus") styles.Add("campus");
         if (discover || controller == "unheard") styles.Add("unheard");
         if (discover || controller == "campuspulse") styles.Add("campus-pulse");
@@ -15,7 +14,7 @@
         if (controller == "tracks" && ViewContext.RouteData.Values["action"]?.ToString() is "Edit" or "Create")
             styles.Add("upload");
     }
-    if (Model == "prestige" && controller != "admin") styles.Add("after-class-prestige");
+    if (Model == "prestige") styles.Add("after-class-prestige");
     if (Model == "extras")
     {
         if (wall) styles.Add("dedications-scrapbook");

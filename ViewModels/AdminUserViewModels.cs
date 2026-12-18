@@ -5,6 +5,16 @@ namespace IskolarTunes.ViewModels;
 public sealed class AdminUsersViewModel
 {
     public string? Search { get; set; }
+    public string? Status { get; init; }
+    public string? Role { get; init; }
+    public string? SourceSearch { get; init; }
+    public string? DestinationSearch { get; init; }
+    public int PageNumber { get; init; }
+    public int SourcePage { get; init; }
+    public int DestinationPage { get; init; }
+    public bool HasMore { get; init; }
+    public bool MoreSources { get; init; }
+    public bool MoreDestinations { get; init; }
     public IReadOnlyList<AdminUserRowViewModel> Users { get; set; } = [];
     public IReadOnlyList<AdminUserChoiceViewModel> TransferAccounts { get; set; } = [];
 }

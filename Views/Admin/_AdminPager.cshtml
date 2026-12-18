@@ -1,0 +1,14 @@
+@using Microsoft.AspNetCore.Http
+@model IskolarTunes.ViewModels.AdminPager
+@{
+    string PageLink(int number)
+    {
+        var query = Context.Request.Query.Where(q => !string.Equals(q.Key, Model.Key, StringComparison.OrdinalIgnoreCase));
+        return $"{Context.Request.PathBase}{Context.Request.Path}{QueryString.Create(query).Add(Model.Key, number.ToString())}{Model.Fragment}";
+    }
+}
+<nav class="pager" aria-label="@Model.Label pages">
+    @if (Model.Number > 1) { <a href="@PageLink(Model.Number - 1)" rel="prev">← Previous</a> }
+    <span>Page @Model.Number</span>
+    @if (Model.HasMore) { <a href="@PageLink(Model.Number + 1)" rel="next">Next →</a> }
+</nav>

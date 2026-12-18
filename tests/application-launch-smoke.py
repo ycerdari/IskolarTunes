@@ -96,6 +96,11 @@ privacy = request("/Home/Privacy")
 inquiry = "Inquiry " + secrets.token_hex(6)
 assert "sent to the review team" in request("/copyright", {
     "email": "review@example.invalid", "work": inquiry, "__RequestVerificationToken": Form(privacy).token})
+assert "Republic Act No. 10173" in privacy and 'value="privacy"' in privacy
+privacy_marker = "Privacy " + secrets.token_hex(6)
+assert "sent to the review team" in request("/copyright", {
+    "topic": "privacy", "email": "privacy@example.invalid", "work": privacy_marker,
+    "__RequestVerificationToken": Form(privacy).token})
 assert "Input.Password" in request("/admin/reports/1/preview")
 print("PASS guests can contact staff but cannot preview reports")
 
@@ -187,6 +192,25 @@ home = request(account + "LoginWithRecoveryCode", {
 assert 'id="sigDock"' in home, "Recovery did not reach Discover"
 print("PASS authenticator and recovery sign-in with authenticated Discover")
 
+admin_pages = {}
+for section, title in [("", "Review desk"), ("/users", "Manage accounts"), ("/content", "Manage content"),
+                       ("/reports", "Content reports"), ("/artists", "Artist applications"), ("/audit", "Audit history")]:
+    with client.open(BASE + "/admin" + section, timeout=30) as response:
+        assert "no-store" in response.headers.get("Cache-Control", ""), section
+        console = response.read().decode()
+    assert title in console and 'class="admin-shell"' in console and 'id="sigDock"' not in console, section
+    assert 'id="acConfirm"' in console and "/css/admin.css" in console and "/js/admin.js" in console
+    assert 'aria-current="page"' in console and "listener.bundle.css" not in console
+    admin_pages[section.strip("/") or "overview"] = console
+assert privacy_marker in request("/admin/reports?status=open&queue=inquiries")
+assert privacy_marker not in request("/admin/reports?status=resolved")
+assert inquiry not in request("/admin/reports?queue=notes")
+assert 'launch-qa@example.invalid' in request("/admin/users?status=active&role=Admin&search=launch-qa")
+assert 'name="SourceUserId"' in request("/admin/users?sourceSearch=empty&destinationSearch=launch-qa")
+assert 'Page 2' in request("/admin/content?type=tracks&pageNumber=2&search=Morning")
+assert 'Morning Signal' in request("/admin/content?type=tracks&search=Morning")
+print("PASS dedicated admin layout, no-store, public inquiries, account, report and catalogue filters")
+
 page = request("/dedications")
 assert 'id="dedicationsWall"' in page and 'id="sigDock"' in page
 wall = request("/dedications/wall")
@@ -260,6 +284,9 @@ assert "submitted for review" in request("/settings/report-content", submission)
 assert "already reported" in request("/settings/report-content", submission)
 reports = request("/admin/reports")
 assert inquiry in reports and reports.count(report_marker) == 1 and "/preview" in reports
+assert 'data-preview' in reports and '<audio' not in reports
+assert report_marker not in request("/admin/reports?queue=inquiries")
+admin_pages["reports"] = reports
 print("PASS direct reports, duplicate prevention and administrator review")
 
 # A public label alone must not address an account.
@@ -306,10 +333,12 @@ print("PASS archive, restore and delete through live HTTP endpoints")
 # Only the disposable, seeded loopback application is used here.
 marker = "Audit QA " + secrets.token_hex(5)
 for action_name in ["delete", "restore"]:
-    request("/admin/content/" + action_name, {
+    returned = request("/admin/content/" + action_name, {
         "type": "tracks", "id": form.tracks[0], "auditReason": marker,
-        "__RequestVerificationToken": form.token,
+        "filter.pageNumber": "2", "filter.search": "ReturnFilter", "filter.includeDeleted": "true",
+        "filter.controller": "Home", "__RequestVerificationToken": form.token,
     })
+    assert "Manage content" in returned and 'value="ReturnFilter"' in returned and "Page 2" in returned
 history = request("/admin/audit?" + urllib.parse.urlencode({"search": marker}))
 assert "Content archived" in history and "Content restored" in history
 assert history.index("Content restored") < history.index("Content archived")
@@ -318,6 +347,12 @@ print("PASS admin archive, restore, searchable history and newest-first ordering
 
 # Keep two independent cookie jars. This fixture stays on the workflow's disposable SQL Server.
 queue = request("/admin/artists")
+admin_pages["artists"] = queue
+admin_pages["audit"] = request("/admin/audit?days=7")
+assert marker in admin_pages["audit"]
+if os.environ.get("ISKOLARTUNES_LAUNCH_FIXTURE") == "isolated-docker":
+    from admin_browser import check_admin_layouts
+    check_admin_layouts(admin_pages)
 assert "Awaiting email confirmation" in queue and "music.example.org" in queue
 assert "&lt;demo&gt;" in queue and 'name="sampleReviewed"' not in queue
 initial = Form(queue)
@@ -343,6 +378,12 @@ if os.environ.get("ISKOLARTUNES_LAUNCH_FIXTURE") == "isolated-docker":
     client = urllib.request.build_opener(
         urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
     sign_in(applicant_address, applicant_password)
+    try:
+        with client.open(BASE + "/admin/reports", timeout=30) as denied:
+            assert "accessdenied" in denied.url.lower() and 'class="admin-shell"' not in denied.read().decode()
+    except urllib.error.HTTPError as denied:
+        assert denied.code == 403
+    print("PASS authenticated artist denied access to admin reports")
     status = request("/Account/ArtistPending")
     assert reason in status and reason in request("/studio/notifications")
     prior = Form(status)

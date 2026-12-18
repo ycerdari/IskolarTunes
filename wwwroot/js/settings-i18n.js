@@ -66,8 +66,8 @@
         // Language and security
         'Email': 'Email',
         'Change': 'Palitan',
-        'Language': 'Wika',
-        'Language of the Settings page': 'Wika ng pahina ng Mga Setting',
+        'Settings language': 'Wika ng Mga Setting',
+        'Only the Settings page changes language': 'Ang wika lamang ng pahina ng Mga Setting ang magbabago',
         'Login alerts': 'Mga alerto sa pag-login',
         'Email me when this account signs in from a new browser': 'I-email ako kapag may nag-login sa account na ito mula sa bagong browser',
         'Change password': 'Palitan ang password',

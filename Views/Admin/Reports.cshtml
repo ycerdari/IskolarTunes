@@ -5,33 +5,46 @@
     var filter = (int?)ViewData["FilterTrack"];
     var notePage = (int)ViewData["NotePage"]!;
     var trackPage = (int?)ViewData["TrackPage"] ?? 1;
+    var queue = ViewData["Queue"] as string;
+    var status = Context.Request.Query["status"].ToString();
     ViewData["Title"] = "Content reports";
 }
 
-<div class="it-admin-page py-4">
-    <div class="it-admin-page-header">
-        <div>
-            <p class="text-uppercase text-secondary small mb-1">Admin console</p>
-            <h1 class="h2 mb-0">Content reports</h1>
-        </div>
-        <partial name="_AdminNavigation" />
-    </div>
-
-    @if (TempData["Success"] is string success)
+<div class="it-admin-page">
+    <header class="page-heading">
+        <p class="eyebrow">IskolarTunes · Administration</p>
+        <h1>Content reports</h1>
+        <p>Open reports appear first. Times are in Manila. Check related reports before taking action.</p>
+    </header>
+    <form method="get" asp-action="Reports" class="filters">
+        @if (filter.HasValue) { <input type="hidden" name="trackId" value="@filter" /> }
+        <label>Find a report<input type="search" name="search" maxlength="256" value="@Context.Request.Query["search"]" placeholder="ID, reason, title, message or reporter" /></label>
+        @if (!filter.HasValue)
+        {
+            <label>Queue<select name="queue">
+                <option value="">All reports</option>
+                <option value="tracks" selected="@(queue == "tracks")">Tracks and inquiries</option>
+                <option value="inquiries" selected="@(queue == "inquiries")">Public inquiries</option>
+                <option value="notes" selected="@(queue == "notes")">Dedications</option>
+            </select></label>
+        }
+        <label>Status<select name="status">
+            <option value="">All decisions</option>
+            <option value="open" selected="@(status == "open")">Open</option>
+            <option value="resolved" selected="@(status == "resolved")">Resolved</option>
+            <option value="held" selected="@(status == "held")">Active track takedowns</option>
+        </select></label>
+        <button type="submit" class="it-pill">Search</button>
+        <a asp-action="Reports">Clear</a>
+    </form>
+    @if (queue != "notes")
     {
-        <div class="alert alert-success" role="status">@success</div>
-    }
-    @if (TempData["Error"] is string error)
-    {
-        <div class="alert alert-danger" role="alert">@error</div>
-    }
-
     <section class="mb-5" aria-labelledby="track-reports-heading">
-        <h2 class="h4 mb-3" id="track-reports-heading">Track takedown reports</h2>
+        <h2 class="h4 mb-3" id="track-reports-heading">@(queue == "inquiries" ? "Public inquiries" : "Track reports and inquiries")</h2>
         @if (filter.HasValue) { <a asp-action="Reports">Show all tracks</a> }
         @if (Model.TakedownReports.Count == 0)
         {
-            <p class="text-secondary">No track reports have been submitted.</p>
+            <p class="text-secondary">No matching track reports or inquiries on this page.</p>
         }
         else
         {
@@ -44,32 +57,34 @@
                         @foreach (var report in Model.TakedownReports)
                         {
                             <tr>
-                                <td>
+                                <td data-label="Track">
                                     @if (report.Track is { } track)
                                     {
                                         <strong>@track.Title</strong>
-                                        @if (track.ActiveTakedownReportId != null) { <span>Taken down</span> }
+                                        @if (track.ActiveTakedownReportId != null) { <span class="badge-state">Taken down</span> }
                                         @if (counts.GetValueOrDefault(track.Id) > 1)
                                         {
                                             <a class="d-block" asp-action="Reports" asp-route-trackId="@track.Id">Review all @counts[track.Id] reports</a>
                                         }
                                         @if (track.AdminDeletedAt == null && track.OwnerDeletedAt == null)
                                         {
-                                            <audio class="d-block" controls preload="none" aria-label="Review @track.Title" src="@Url.Action("ReportPreview", "Media", new { reportId = report.Id })"></audio>
+                                            <div class="preview">
+                                                <a data-preview href="@Url.Action("ReportPreview", "Media", new { reportId = report.Id })" aria-label="Preview @track.Title">Preview audio</a>
+                                            </div>
                                         }
                                         <div class="small text-secondary">@track.Uploader?.ArtistProfile?.StageName</div>
                                     }
                                     else
                                     {
-                                        <span class="text-secondary">@(report.Reason.StartsWith("[Copyright inquiry]") ? "Unverified copyright inquiry" : "Track deleted")</span>
+                                        <span class="text-secondary">@(report.Reason.StartsWith("[Copyright inquiry]") ? "Unverified copyright inquiry" : report.Reason.StartsWith("[Privacy inquiry]") ? "Unverified privacy inquiry" : "Track deleted")</span>
                                     }
                                 </td>
-                                <td class="text-break">@report.Reason
+                                <td data-label="Reason" class="text-break">@report.Reason
                                     <div class="small">#@report.Id · @(report.Reporter?.FullName ?? report.ReporterUserId ?? "No linked account")</div>
                                 </td>
-                                <td><time datetime="@report.CreatedAt.ToString("O")">@TimeHelper.ToManila(report.CreatedAt).ToString("g")</time></td>
-                                <td>
-                                    @report.Status
+                                <td data-label="Reported"><time datetime="@report.CreatedAt.ToString("O")">@TimeHelper.ToManila(report.CreatedAt).ToString("g")</time></td>
+                                <td data-label="Status">
+                                    <span class="badge-state">@report.Status</span>
                                     @if (report.ResolvedAt is DateTime resolved)
                                     {
                                         <div>Reviewed by @report.ResolvedById · @TimeHelper.ToManila(resolved).ToString("g")</div>
@@ -80,10 +95,11 @@
                                         <div>Restored by @report.RestoredById · @TimeHelper.ToManila(report.RestoredAt.Value).ToString("g") · @report.RestorationNote</div>
                                     }
                                 </td>
-                                <td>
+                                <td data-label="Actions">
                                     @if (report.Track?.ActiveTakedownReportId == report.Id)
                                     {
-                                        <form asp-action="RestoreTrack" method="post">
+                                        <form asp-action="RestoreTrack" data-review="Restore to drafts?" data-impact="The artist can publish this track again. The track stays private until then." method="post">
+                                            <partial name="_AdminFilters" />
                                             <input type="hidden" name="id" value="@report.Id" />
                                             <label>Reason shown to artist
                                                 <input name="note" maxlength="120" required />
@@ -97,6 +113,7 @@
                                             @if (report.Track is { ActiveTakedownReportId: null })
                                             {
                                                 <form asp-controller="Admin" asp-action="ResolveReport" method="post" data-review="Take down this content?" data-impact="This will hide the content and resolve report #@report.Id.">
+                                                    <partial name="_AdminFilters" />
                                                     <input type="hidden" name="reportType" value="track" />
                                                     <input type="hidden" name="id" value="@report.Id" />
                                                     <input type="hidden" name="resolution" value="take-down" />
@@ -106,7 +123,8 @@
                                                     <button type="submit" class="it-pill">Take down</button>
                                                 </form>
                                             }
-                                            <form asp-controller="Admin" asp-action="ResolveReport" method="post">
+                                            <form asp-controller="Admin" asp-action="ResolveReport" method="post" data-review="Close report #@report.Id?" data-impact="This records a dismissal without taking down content.">
+                                                <partial name="_AdminFilters" />
                                                 <input type="hidden" name="reportType" value="track" />
                                                 <input type="hidden" name="id" value="@report.Id" />
                                                 <input type="hidden" name="resolution" value="dismiss" />
@@ -122,21 +140,16 @@
                 </table>
             </div>
         }
-        @if (trackPage > 1)
-        {
-            <a asp-action="Reports" asp-route-trackId="@filter" asp-route-notePage="@notePage" asp-route-trackPage="@(trackPage - 1)">Previous track reports</a>
-        }
-        @if (ViewData["MoreTracks"] is true)
-        {
-            <a asp-action="Reports" asp-route-trackId="@filter" asp-route-notePage="@notePage" asp-route-trackPage="@(trackPage + 1)">More track reports</a>
-        }
+    <partial name="_AdminPager" model='new IskolarTunes.ViewModels.AdminPager("Track reports", "trackPage", trackPage, ViewData["MoreTracks"] is true, "#track-reports-heading")' />
     </section>
-
+    }
+    @if (queue is not ("tracks" or "inquiries"))
+    {
     <section aria-labelledby="dedication-reports-heading">
         <h2 class="h4 mb-3" id="dedication-reports-heading">Dedication reports</h2>
         @if (Model.DedicationReports.Count == 0)
         {
-            <p class="text-secondary">No dedication reports have been submitted.</p>
+            <p class="text-secondary">No matching dedication reports on this page.</p>
         }
         else
         {
@@ -149,7 +162,7 @@
                         @foreach (var report in Model.DedicationReports)
                         {
                             <tr>
-                                <td>
+                                <td data-label="Dedication">
                                     @if (report.Dedication is { } dedication)
                                     {
                                         <div class="text-break">@dedication.Message</div>
@@ -169,18 +182,19 @@
                                         <span class="text-secondary">Dedication deleted</span>
                                     }
                                 </td>
-                                <td class="text-break">@report.Reason
+                                <td data-label="Reason" class="text-break">@report.Reason
                                     <div class="small">#@report.Id · @(report.Reporter?.FullName ?? report.ReporterUserId ?? "No linked account")</div>
                                 </td>
-                                <td><time datetime="@report.CreatedAt.ToString("O")">@TimeHelper.ToManila(report.CreatedAt).ToString("g")</time></td>
-                                <td>@report.Status</td>
-                                <td>
+                                <td data-label="Reported"><time datetime="@report.CreatedAt.ToString("O")">@TimeHelper.ToManila(report.CreatedAt).ToString("g")</time></td>
+                                <td data-label="Status"><span class="badge-state">@report.Status</span></td>
+                                <td data-label="Actions">
                                     @if (report.Status == ModerationReportStatus.Open)
                                     {
                                         <div class="d-flex flex-wrap gap-2">
                                             @if (report.Dedication != null)
                                             {
                                                 <form asp-controller="Admin" asp-action="ResolveReport" method="post" data-review="Take down this content?" data-impact="This will hide the content and resolve report #@report.Id.">
+                                                    <partial name="_AdminFilters" />
                                                     <input type="hidden" name="reportType" value="dedication" />
                                                     <input type="hidden" name="id" value="@report.Id" />
                                                     <input type="hidden" name="resolution" value="take-down" />
@@ -188,7 +202,8 @@
                                                     <button type="submit" class="it-pill">Take down</button>
                                                 </form>
                                             }
-                                            <form asp-controller="Admin" asp-action="ResolveReport" method="post">
+                                            <form asp-controller="Admin" asp-action="ResolveReport" method="post" data-review="Close report #@report.Id?" data-impact="This records a dismissal without taking down content.">
+                                                <partial name="_AdminFilters" />
                                                 <input type="hidden" name="reportType" value="dedication" />
                                                 <input type="hidden" name="id" value="@report.Id" />
                                                 <input type="hidden" name="resolution" value="dismiss" />
@@ -204,13 +219,7 @@
                 </table>
             </div>
         }
-        @if (notePage > 1)
-        {
-            <a asp-action="Reports" asp-route-trackId="@filter" asp-route-trackPage="@trackPage" asp-route-notePage="@(notePage - 1)">Previous dedication reports</a>
-        }
-        @if (ViewData["MoreNotes"] is true)
-        {
-            <a asp-action="Reports" asp-route-trackId="@filter" asp-route-trackPage="@trackPage" asp-route-notePage="@(notePage + 1)">More dedication reports</a>
-        }
+    <partial name="_AdminPager" model='new IskolarTunes.ViewModels.AdminPager("Dedication reports", "notePage", notePage, ViewData["MoreNotes"] is true, "#dedication-reports-heading")' />
     </section>
+    }
 </div>

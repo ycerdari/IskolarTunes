@@ -7,6 +7,8 @@ public sealed class AdminContentPageViewModel
 {
     public string Type { get; set; } = "tracks";
     public string? Search { get; set; }
+    public int PageNumber { get; init; }
+    public bool HasMore { get; init; }
     public bool IncludeDeleted { get; set; }
     public IReadOnlyList<AdminContentRowViewModel> Items { get; set; } = [];
 }
@@ -18,6 +20,7 @@ public sealed class AdminContentRowViewModel
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
     public string Owner { get; set; } = string.Empty;
+    public bool TakenDown { get; init; }
     public bool IsDeleted { get; set; }
     public TrackVisibility? Visibility { get; set; }
     public ReleaseType? ReleaseType { get; set; }

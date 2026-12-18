@@ -86,3 +86,7 @@ Apply the EF migration `20261218070000_AddTrackRecovery` before running this ver
 - Permanent removal commits the database changes and a cleanup record together. It hides and detaches linked dedications. Cleanup only removes unshared, generated upload names and their audio variants. Legacy or manually named assets require separate review. Retry failed file operations in Trash. A retry processes up to 25 pending jobs.
 - Administrator transfers move ownership of trashed tracks too. Verify both accounts, supply a reason and type `TRANSFER`. The same archive period cannot be transferred twice.
 - The migration refuses to roll back while artist trash or cleanup records remain. Restore affected tracks as drafts and complete cleanup before downgrading. Never empty Trash to force a rollback.
+
+## Administrator guide
+
+See the [admin console and demonstration guide](docs/ADMIN-CONSOLE.md) for review queues, safe demo scenarios, dashboard definitions and the CI checks.

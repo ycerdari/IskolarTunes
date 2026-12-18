@@ -4,16 +4,22 @@
     var number = (int)ViewData["PageNumber"]!;
     var search = ViewData["Search"] as string;
 }
-<div class="it-admin-page py-4">
-    <div class="it-admin-page-header">
-        <h1 class="h2">Audit history</h1>
-        <partial name="_AdminNavigation" />
-    </div>
-    <p>Completed administrative actions since audit logging began. Times are in Manila.</p>
-    <form method="get" asp-action="Audit" class="d-flex gap-2 flex-wrap align-items-end mb-4">
+<div class="it-admin-page">
+    <header class="page-heading">
+        <p class="eyebrow">IskolarTunes · Administration</p>
+        <h1>Audit history</h1>
+        <p>Completed administrative actions since audit logging began. Times are in Manila.</p>
+    </header>
+    <form method="get" asp-action="Audit" class="filters">
         <label class="flex-grow-1">Search by action, ID, item type or reason
             <input type="search" name="search" value="@search" maxlength="300" class="form-control" />
         </label>
+        <label>Period<select name="days">
+            <option value="">All time</option>
+            <option value="1" selected="@(ViewData["Days"] is 1)">Today</option>
+            <option value="7" selected="@(ViewData["Days"] is 7)">Last 7 days</option>
+            <option value="30" selected="@(ViewData["Days"] is 30)">Last 30 days</option>
+        </select></label>
         <button class="it-pill" type="submit">Search</button>
         <a class="it-pill it-pill-ghost" asp-action="Audit">Clear</a>
     </form>
@@ -25,36 +31,26 @@
     {
         <div class="table-responsive">
             <table class="table align-middle">
-                <thead><tr><th>Time</th><th>Admin ID</th><th>Action</th><th>Item</th><th>Reason</th></tr></thead>
+                <thead><tr><th scope="col">Time</th><th scope="col">Admin ID</th><th scope="col">Action</th><th scope="col">Item</th><th scope="col">Reason</th></tr></thead>
                 <tbody>
                 @foreach (var entry in Model)
                 {
                     <tr>
-                        <td class="text-nowrap">@TimeHelper.ToManila(entry.OccurredUtc).ToString("dd MMM yyyy HH:mm:ss")</td>
-                        <td class="text-break">@entry.ActorId</td>
-                        <td>@entry.Action</td>
-                        <td class="text-break">@entry.TargetType · @entry.TargetId
+                        <td data-label="Time">@TimeHelper.ToManila(entry.OccurredUtc).ToString("dd MMM yyyy HH:mm:ss")</td>
+                        <td data-label="Admin ID" class="text-break">@entry.ActorId</td>
+                        <td data-label="Action">@entry.Action</td>
+                        <td data-label="Item" class="text-break">@entry.TargetType · @entry.TargetId
                             @if (entry.RelatedId != null)
                             {
                                 <div class="small">Related ID · @entry.RelatedId</div>
                             }
                         </td>
-                        <td class="text-break">@(entry.Reason ?? "—")</td>
+                        <td data-label="Reason" class="text-break">@(entry.Reason ?? "—")</td>
                     </tr>
                 }
                 </tbody>
             </table>
         </div>
     }
-    <nav aria-label="Audit pages" class="d-flex gap-3">
-        @if (number > 1)
-        {
-            <a asp-action="Audit" asp-route-search="@search" asp-route-pageNumber="@(number - 1)">Previous</a>
-        }
-        <span>Page @number</span>
-        @if (ViewData["More"] is true)
-        {
-            <a asp-action="Audit" asp-route-search="@search" asp-route-pageNumber="@(number + 1)">Next</a>
-        }
-    </nav>
+    <partial name="_AdminPager" model='new IskolarTunes.ViewModels.AdminPager("Audit", "pageNumber", number, ViewData["More"] is true, "")' />
 </div>

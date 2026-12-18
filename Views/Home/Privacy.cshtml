@@ -1,20 +1,41 @@
-﻿@{
-    ViewData["Title"] = "Privacy Policy";
+@{
+    ViewData["Title"] = "Privacy policy";
 }
-<h1>@ViewData["Title"]</h1>
-
-<p>IskolarTunes is a course project for PUP Manila (COMP 019). We keep your account details (including name, email, phone number, and college, in accordance to the data privacy act.), your likes, playlists and play history, and any music or images you upload.</p>
-<p>Your email, phone number and security data are never shown to other users. Profile fields stay private unless you mark them Public in Settings. You can export your data or delete your account at any time under Settings &gt; Advanced.</p>
-<p>We do not sell your data. Uploaded files are stored privately and only served to signed-in users, according to each track's visibility.</p>
-<section id="copyright" class="my-4">
-    <h2>Copyright inquiries</h2>
-    <p>Signed in? Choose Report track on the song page. Rights holders can also contact the review team here without an account. We store your email and message with the report for staff follow-up. Do not send identity documents.</p>
-    @if (TempData["CopyrightReceived"] is string receipt) { <p role="status">@receipt</p> }
-    <form asp-controller="Home" asp-action="Copyright" method="post" class="col-lg-7">
-        <label for="email">Reply email</label>
-        <input class="form-control mb-2" type="email" id="email" name="email" required maxlength="100" />
-        <label for="work">Song link or title, artist and rights concern</label>
-        <textarea class="form-control mb-3" id="work" name="work" required maxlength="170"></textarea>
-        <button class="it-pill" type="submit">Send inquiry</button>
-    </form>
-</section>
+<article class="col-xl-9 mx-auto py-4" aria-labelledby="privacy-heading">
+    <p class="small">IskolarTunes · COMP 019 · Updated <time datetime="2026-12-18">18 December 2026</time></p>
+    <h1 id="privacy-heading">Privacy policy</h1>
+    @if (TempData["CopyrightReceived"] is string receipt)
+    {
+        <p role="status" class="alert alert-success">@receipt</p>
+    }
+    <p>IskolarTunes is a student project at PUP Manila. This notice explains how the project handles personal information and how to reach the review team. You can read the <a href="https://privacy.gov.ph/data-privacy-act/" rel="noreferrer">Data Privacy Act of 2012 (Republic Act No. 10173)</a> on the National Privacy Commission website.</p>
+    <a href="#copyright">Contact the team about privacy or copyright</a>
+    <h2 class="h4 mt-4">What we collect and why</h2>
+    <ul>
+        <li><strong>Account details.</strong> We use your name, email and sign-in information to manage access, confirm your address and recover your account. You can add optional information such as a phone number or profile photo. If you use an external sign-in provider, we use the account identifier and profile details it shares.</li>
+        <li><strong>Music and activity.</strong> We store uploads, likes, plays, playlists, follows, settings and dedications to run your library, recommendations, artist statistics and campus features. Pins and search history stay in your browser.</li>
+        <li><strong>Reviews.</strong> Administrators use artist applications, sample links, reports and decision records to check submissions and moderate content. We do not sell your data.</li>
+    </ul>
+    <h2 class="h4 mt-4">Who can see your information</h2>
+    <p>Other signed-in users can see your name and college by default. Review the fields on your profile and the sharing options in Settings under Privacy. Guests can browse public music, artwork and artist information and hear available previews. Public dedications can be read by other users. Anyone with a link to an unlisted note may be able to read it.</p>
+    <h2 class="h4 mt-4">Keeping, correcting and removing data</h2>
+    <p>Use your profile to make corrections. In Settings under Advanced, you can export account data or request account deletion. You can also clear listening history and remove browser data separately. Private sessions keep new listens out of your personal history.</p>
+    <p>We keep account and library records while your account is in use. Tracks moved to Studio Trash stay there for at least 30 days. After that, the owner can request permanent removal. Open reports can delay removal. There is no automatic purge of Trash, archived records, inquiries or audit history. Review records may remain after account deletion.</p>
+    <section id="copyright" class="it-card p-3 p-md-4 mt-4" aria-labelledby="contact-heading">
+        <h2 id="contact-heading" class="h4">Privacy and copyright inquiries</h2>
+        <p>You can contact the IskolarTunes review team without signing in. For a privacy request, tell us what you want to access, correct or remove. For a copyright concern, include the song title or link, artist and your connection to the work. Signed-in users can also choose Report track on a song page.</p>
+        <p>We store your reply email and message in the administrator report queue for follow-up. A request alone does not change an account or remove a song. Leave out passwords, verification codes and identity documents.</p>
+        <form asp-controller="Home" asp-action="Copyright" method="post">
+            <label for="topic">Topic</label>
+            <select class="form-select mb-3" name="topic" id="topic" required>
+                <option value="copyright">Copyright inquiry</option>
+                <option value="privacy">Privacy request</option>
+            </select>
+            <label for="email">Reply email</label>
+            <input class="form-control mb-3" type="email" autocomplete="email" id="email" name="email" required maxlength="100" />
+            <label for="work">Message (up to 170 characters)</label>
+            <textarea class="form-control mb-3" id="work" name="work" required maxlength="170" rows="3"></textarea>
+            <button class="it-pill" type="submit">Send inquiry</button>
+        </form>
+    </section>
+</article>

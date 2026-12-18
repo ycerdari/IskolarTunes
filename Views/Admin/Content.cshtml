@@ -5,137 +5,134 @@
     var types = new[] { ("tracks", "Tracks"), ("releases", "Releases"), ("playlists", "Playlists"), ("folders", "Folders"), ("dedications", "Dedications") };
 }
 
-<div class="it-admin-page py-4">
-    <div class="it-admin-page-header">
-        <div>
-            <p class="text-uppercase text-secondary small mb-1">Admin console</p>
-            <h1 class="h2 mb-0">Manage content</h1>
-        </div>
-        <partial name="_AdminNavigation" />
-    </div>
-
-    @if (TempData["Success"] is string success)
-    {
-        <div class="alert alert-success" role="status">@success</div>
-    }
-    @if (TempData["Error"] is string error)
-    {
-        <div class="alert alert-danger" role="alert">@error</div>
-    }
-
+<div class="it-admin-page">
+    <header class="page-heading">
+        <p class="eyebrow">IskolarTunes · Administration</p>
+        <h1>Manage content</h1>
+        <p>Search one category at a time. Archiving hides an item until an administrator restores it.</p>
+    </header>
     <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Content type">
         @foreach (var (type, label) in types)
         {
-            <a class="it-pill @(Model.Type == type ? "" : "it-pill-ghost")" asp-action="Content" asp-route-type="@type" asp-route-includeDeleted="@Model.IncludeDeleted">@label</a>
+            <a class="it-pill @(Model.Type == type ? "" : "it-pill-ghost")" aria-current="@(Model.Type == type ? "page" : null)" asp-action="Content" asp-route-type="@type" asp-route-includeDeleted="@Model.IncludeDeleted">@label</a>
         }
     </nav>
 
-    <form method="get" asp-action="Content" class="row g-2 align-items-end mb-3">
+    <form method="get" asp-action="Content" class="filters">
         <input type="hidden" name="type" value="@Model.Type" />
-        <div class="col-sm-8 col-lg-6">
-            <label class="form-label" for="content-search">Search this category</label>
-            <input id="content-search" name="search" value="@Model.Search" class="form-control" />
-        </div>
-        <div class="col-auto"><button type="submit" class="it-pill it-pill-ghost">Search</button></div>
-        <label class="form-check col-12">
-            <input class="form-check-input" type="checkbox" name="includeDeleted" value="true" checked="@Model.IncludeDeleted" />
-            <span class="form-check-label">Include archived content</span>
-        </label>
-        <button type="submit" class="it-pill it-pill-ghost mt-2">Apply filter</button>
+        <label>Search @Model.Type<input type="search" name="search" maxlength="256" value="@Model.Search" /></label>
+        <label><input type="checkbox" name="includeDeleted" value="true" checked="@Model.IncludeDeleted" /> Include archived</label>
+        <button type="submit" class="it-pill">Search</button>
+        <a asp-action="Content" asp-route-type="@Model.Type">Clear</a>
     </form>
-
-    <p class="text-secondary">Showing up to 60 entries. Archived content stays available for restoration. Original timestamps and uploaded files are not editable here.</p>
     @if (Model.Items.Count == 0)
     {
-        <p class="alert alert-light border">No content is available in this category.</p>
+        <p class="alert alert-light border">No items match these filters on this page.</p>
     }
     else
     {
         <div class="table-responsive">
             <table class="table align-middle">
-                <thead><tr><th scope="col">Content</th><th scope="col">Owner</th><th scope="col">Status</th><th scope="col">Edit and archive</th></tr></thead>
+                <thead><tr><th scope="col">Content</th><th scope="col">Owner</th><th scope="col">Status</th><th scope="col">Archive controls</th></tr></thead>
                 <tbody>
                     @foreach (var item in Model.Items)
                     {
                         <tr>
-                            <td>
-                                <form asp-action="UpdateContent" method="post" class="d-grid gap-2">
-                                    <label class="small">Audit reason (optional)<input class="form-control form-control-sm" name="AuditReason" maxlength="300" /></label>
-                                    <input type="hidden" name="Type" value="@item.Type" />
-                                    <input type="hidden" name="Id" value="@item.Id" />
-                                    @if (item.Type is "tracks" or "releases" or "playlists" or "folders")
-                                    {
-                                        <label class="visually-hidden" for="title-@item.Type-@item.Id">Title or name</label>
-                                        <input id="title-@item.Type-@item.Id" class="form-control" name="Title" value="@item.Title" maxlength="150" required />
-                                    }
-                                    @if (item.Type is "tracks" or "playlists")
-                                    {
-                                        <label class="visually-hidden" for="description-@item.Type-@item.Id">Description</label>
-                                        <textarea id="description-@item.Type-@item.Id" class="form-control" name="Description" maxlength="500" rows="2">@item.Description</textarea>
-                                    }
-                                    @if (item.Type == "tracks")
-                                    {
-                                        <label class="visually-hidden" for="genre-@item.Id">Genre</label>
-                                        <input id="genre-@item.Id" class="form-control" name="Genre" value="@item.Genre" maxlength="100" placeholder="Genre" />
-                                        <label class="visually-hidden" for="featured-@item.Id">Featured artists</label>
-                                        <input id="featured-@item.Id" class="form-control" name="FeaturedArtists" value="@item.FeaturedArtists" maxlength="80" placeholder="Featured artists" />
-                                        <label class="visually-hidden" for="visibility-@item.Id">Visibility</label>
-                                        <select id="visibility-@item.Id" name="Visibility" class="form-select">
-                                            @foreach (var visibility in Enum.GetValues<TrackVisibility>())
+                            <td data-label="Content">
+                                <strong>@item.Title</strong>
+                                <small class="d-block">#@item.Id</small>
+                                @if (item.TakenDown)
+                                {
+                                    <a asp-action="Reports" asp-route-trackId="@item.Id">Review takedown</a>
+                                }
+                                else
+                                {
+                                    <details>
+                                        <summary>Edit details <span class="visually-hidden">for @item.Title</span></summary>
+                                        <form asp-action="UpdateContent" data-review="Save changes?" data-impact="Update the details and visibility settings for @item.Title." method="post" class="d-grid gap-2">
+                                            <partial name="_AdminFilters" />
+                                            <label class="small">Audit reason (optional)<input class="form-control form-control-sm" name="AuditReason" maxlength="300" /></label>
+                                            <input type="hidden" name="Type" value="@item.Type" />
+                                            <input type="hidden" name="Id" value="@item.Id" />
+                                            @if (item.Type is "tracks" or "releases" or "playlists" or "folders")
                                             {
-                                                <option value="@visibility" selected="@(item.Visibility == visibility)">@visibility</option>
+                                                <label for="title-@item.Type-@item.Id">Title or name</label>
+                                                <input id="title-@item.Type-@item.Id" class="form-control" name="Title" value="@item.Title" maxlength="@(item.Type switch { "folders" => 40, "releases" => 80, "playlists" => 100, _ => 150 })" required />
                                             }
-                                        </select>
-                                    }
-                                    @if (item.Type == "releases")
-                                    {
-                                        <label class="visually-hidden" for="release-type-@item.Id">Release type</label>
-                                        <select id="release-type-@item.Id" name="ReleaseType" class="form-select">
-                                            @foreach (var releaseType in Enum.GetValues<ReleaseType>())
+                                            @if (item.Type is "tracks" or "playlists")
                                             {
-                                                <option value="@releaseType" selected="@(item.ReleaseType == releaseType)">@releaseType</option>
+                                                <label for="description-@item.Type-@item.Id">Description</label>
+                                                <textarea id="description-@item.Type-@item.Id" class="form-control" name="Description" maxlength="500" rows="2">@item.Description</textarea>
                                             }
-                                        </select>
-                                        <label class="visually-hidden" for="year-@item.Id">Release year</label>
-                                        <input id="year-@item.Id" class="form-control" type="number" name="Year" value="@item.Year" min="1900" max="2200" required />
-                                        <label class="visually-hidden" for="custom-type-@item.Id">Custom release type</label>
-                                        <input id="custom-type-@item.Id" class="form-control" name="CustomTypeName" value="@item.CustomTypeName" maxlength="40" placeholder="Custom type name" />
-                                    }
-                                    @if (item.Type == "playlists")
-                                    {
-                                        <label class="visually-hidden" for="public-@item.Id">Playlist visibility</label>
-                                        <select id="public-@item.Id" name="IsPublic" class="form-select">
-                                            <option value="true" selected="@(item.IsPublic == true)">Public</option>
-                                            <option value="false" selected="@(item.IsPublic == false)">Private</option>
-                                        </select>
-                                    }
-                                    @if (item.Type == "dedications")
-                                    {
-                                        <label class="visually-hidden" for="from-@item.Id">Sender display name</label>
-                                        <input id="from-@item.Id" class="form-control" name="FromName" value="@item.FromName" maxlength="40" required />
-                                        <label class="visually-hidden" for="to-@item.Id">Recipient</label>
-                                        <input id="to-@item.Id" class="form-control" name="ToName" value="@item.ToName" maxlength="40" required />
-                                        <label class="visually-hidden" for="message-@item.Id">Message</label>
-                                        <textarea id="message-@item.Id" class="form-control" name="Message" maxlength="140" rows="3" required>@item.Title</textarea>
-                                        <label class="form-label mb-0" for="anonymous-@item.Id">Anonymous</label>
-                                        <select id="anonymous-@item.Id" name="IsAnonymous" class="form-select">
-                                            <option value="true" selected="@(item.IsAnonymous == true)">Yes</option>
-                                            <option value="false" selected="@(item.IsAnonymous == false)">No</option>
-                                        </select>
-                                        <label class="form-label mb-0" for="hidden-@item.Id">Moderation hidden</label>
-                                        <select id="hidden-@item.Id" name="IsHidden" class="form-select">
-                                            <option value="true" selected="@(item.IsHidden == true)">Hidden</option>
-                                            <option value="false" selected="@(item.IsHidden == false)">Visible</option>
-                                        </select>
-                                    }
-                                    <button type="submit" class="it-pill it-pill-ghost">Save metadata</button>
-                                </form>
+                                            @if (item.Type == "tracks")
+                                            {
+                                                <label for="genre-@item.Id">Genre</label>
+                                                <input id="genre-@item.Id" class="form-control" name="Genre" value="@item.Genre" maxlength="100" placeholder="Genre" />
+                                                <label for="featured-@item.Id">Featured artists</label>
+                                                <input id="featured-@item.Id" class="form-control" name="FeaturedArtists" value="@item.FeaturedArtists" maxlength="80" placeholder="Featured artists" />
+                                                <label for="visibility-@item.Id">Visibility</label>
+                                                <select id="visibility-@item.Id" name="Visibility" class="form-select">
+                                                    @foreach (var visibility in Enum.GetValues<TrackVisibility>())
+                                                    {
+                                                        <option value="@visibility" selected="@(item.Visibility == visibility)">@visibility</option>
+                                                    }
+                                                </select>
+                                            }
+                                            @if (item.Type == "releases")
+                                            {
+                                                <label for="release-type-@item.Id">Release type</label>
+                                                <select id="release-type-@item.Id" name="ReleaseType" class="form-select">
+                                                    @foreach (var releaseType in Enum.GetValues<ReleaseType>())
+                                                    {
+                                                        <option value="@releaseType" selected="@(item.ReleaseType == releaseType)">@releaseType</option>
+                                                    }
+                                                </select>
+                                                <label for="year-@item.Id">Release year</label>
+                                                <input id="year-@item.Id" class="form-control" type="number" name="Year" value="@item.Year" min="1900" max="2200" required />
+                                                <label for="custom-type-@item.Id">Custom release type</label>
+                                                <input id="custom-type-@item.Id" class="form-control" name="CustomTypeName" value="@item.CustomTypeName" maxlength="40" placeholder="Custom type name" />
+                                            }
+                                            @if (item.Type == "playlists")
+                                            {
+                                                <label for="public-@item.Id">Playlist visibility</label>
+                                                <select id="public-@item.Id" name="IsPublic" class="form-select">
+                                                    <option value="true" selected="@(item.IsPublic == true)">Public</option>
+                                                    <option value="false" selected="@(item.IsPublic == false)">Private</option>
+                                                </select>
+                                            }
+                                            @if (item.Type == "dedications")
+                                            {
+                                                <label for="from-@item.Id">Sender display name</label>
+                                                <input id="from-@item.Id" class="form-control" name="FromName" value="@item.FromName" maxlength="40" required />
+                                                <label for="to-@item.Id">Recipient</label>
+                                                <input id="to-@item.Id" class="form-control" name="ToName" value="@item.ToName" maxlength="40" required />
+                                                <label for="message-@item.Id">Message</label>
+                                                <textarea id="message-@item.Id" class="form-control" name="Message" maxlength="140" rows="3" required>@item.Title</textarea>
+                                                <label class="form-label mb-0" for="anonymous-@item.Id">Anonymous</label>
+                                                <select id="anonymous-@item.Id" name="IsAnonymous" class="form-select">
+                                                    <option value="true" selected="@(item.IsAnonymous == true)">Yes</option>
+                                                    <option value="false" selected="@(item.IsAnonymous == false)">No</option>
+                                                </select>
+                                                <label class="form-label mb-0" for="hidden-@item.Id">Moderation hidden</label>
+                                                <select id="hidden-@item.Id" name="IsHidden" class="form-select">
+                                                    <option value="true" selected="@(item.IsHidden == true)">Hidden</option>
+                                                    <option value="false" selected="@(item.IsHidden == false)">Visible</option>
+                                                </select>
+                                            }
+                                            <button type="submit" class="it-pill it-pill-ghost">Save metadata</button>
+                                        </form>
+                                    </details>
+                                }
                             </td>
-                            <td class="text-break">@item.Owner</td>
-                            <td>
+                            <td data-label="Owner" class="text-break">@item.Owner</td>
+                            <td data-label="Status">
                                 @if (item.IsDeleted)
                                 {
                                     <span>Archived</span>
+                                }
+                                else if (item.TakenDown)
+                                {
+                                    <span>Taken down</span>
                                 }
                                 else if (item.Visibility is { } visibility)
                                 {
@@ -143,17 +140,18 @@
                                 }
                                 else if (item.IsHidden == true)
                                 {
-                                    <span>Moderation hidden</span>
+                                    <span>Hidden</span>
                                 }
                                 else
                                 {
                                     <span>Active</span>
                                 }
                             </td>
-                            <td>
+                            <td data-label="Archive controls">
                                 @if (item.IsDeleted)
                                 {
-                                    <form asp-action="RestoreContent" method="post">
+                                    <form asp-action="RestoreContent" data-review="Restore this item?" data-impact="Remove the archive flag from @item.Title. Any moderation hold stays in place." method="post">
+                                        <partial name="_AdminFilters" />
                                         <label class="small">Audit reason (optional)<input class="form-control form-control-sm" name="AuditReason" maxlength="300" /></label>
                                         <input type="hidden" name="type" value="@item.Type" />
                                         <input type="hidden" name="id" value="@item.Id" />
@@ -163,6 +161,7 @@
                                 else
                                 {
                                     <form asp-action="DeleteContent" data-review="Archive this item?" data-impact="“@item.Title” will be hidden until restored by an administrator." method="post">
+                                        <partial name="_AdminFilters" />
                                         <label class="small">Audit reason (optional)<input class="form-control form-control-sm" name="AuditReason" maxlength="300" /></label>
                                         <input type="hidden" name="type" value="@item.Type" />
                                         <input type="hidden" name="id" value="@item.Id" />
@@ -176,4 +175,5 @@
             </table>
         </div>
     }
+    <partial name="_AdminPager" model='new IskolarTunes.ViewModels.AdminPager("Content", "pageNumber", Model.PageNumber, Model.HasMore, "")' />
 </div>

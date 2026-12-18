@@ -17,6 +17,7 @@ on:
       - ui/discovery-refinement
       - ui/library-refinement
       - ui/artist-studio-refinement
+      - ui/admin-final-refinement
       - feature/dedications-scrapbook-board
       - feature/dedications-y2k-classroom
   workflow_dispatch:

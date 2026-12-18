@@ -7,7 +7,7 @@ namespace IskolarTunes.Services;
 
 public sealed class AdminContentService
 {
-    private const int PageLimit = 60;
+    private const int PageLimit = 20;
     private readonly ApplicationDbContext _db;
 
     private readonly NotificationService _notifications;
@@ -17,8 +17,9 @@ public sealed class AdminContentService
         _notifications = notifications;
     }
 
-    public async Task<AdminContentPageViewModel> GetContentAsync(string? type, bool includeDeleted, string? search = null, CancellationToken cancellationToken = default)
+    public async Task<AdminContentPageViewModel> GetContentAsync(string? type, bool includeDeleted, string? search = null, CancellationToken cancellationToken = default, int pageNumber = 1)
     {
+        pageNumber = Math.Clamp(pageNumber, 1, 1000000);
         var normalizedType = NormalizeType(type);
         var normalizedSearch = search?.Trim();
         var rows = new List<AdminContentRowViewModel>();
@@ -32,7 +33,8 @@ public sealed class AdminContentService
                         && (string.IsNullOrEmpty(normalizedSearch) || track.Title.Contains(normalizedSearch)
                             || (track.Description != null && track.Description.Contains(normalizedSearch))
                             || (track.Genre != null && track.Genre.Contains(normalizedSearch))))
-                    .OrderByDescending(track => track.UploadedAt).Take(PageLimit)
+                    .OrderByDescending(track => track.UploadedAt).ThenByDescending(track => track.Id)
+                    .Skip((pageNumber - 1) * PageLimit).Take(PageLimit + 1)
                     .Select(track => new AdminContentRowViewModel
                     {
                         Type = normalizedType,
@@ -43,6 +45,7 @@ public sealed class AdminContentService
                         Genre = track.Genre,
                         FeaturedArtists = track.FeaturedArtists,
                         Visibility = track.Visibility,
+                        TakenDown = track.ActiveTakedownReportId != null,
                         IsDeleted = track.AdminDeletedAt != null
                     }).ToListAsync(cancellationToken);
                 break;
@@ -50,7 +53,8 @@ public sealed class AdminContentService
                 rows = await _db.Releases.IgnoreQueryFilters().AsNoTracking()
                     .Where(release => (includeDeleted || release.AdminDeletedAt == null)
                         && (string.IsNullOrEmpty(normalizedSearch) || release.Title.Contains(normalizedSearch)))
-                    .OrderByDescending(release => release.CreatedAt).Take(PageLimit)
+                    .OrderByDescending(release => release.CreatedAt).ThenByDescending(release => release.Id)
+                    .Skip((pageNumber - 1) * PageLimit).Take(PageLimit + 1)
                     .Select(release => new AdminContentRowViewModel
                     {
                         Type = normalizedType,
@@ -68,7 +72,8 @@ public sealed class AdminContentService
                     .Where(playlist => (includeDeleted || playlist.AdminDeletedAt == null)
                         && (string.IsNullOrEmpty(normalizedSearch) || playlist.Name.Contains(normalizedSearch)
                             || (playlist.Description != null && playlist.Description.Contains(normalizedSearch))))
-                    .OrderByDescending(playlist => playlist.CreatedAt).Take(PageLimit)
+                    .OrderByDescending(playlist => playlist.CreatedAt).ThenByDescending(playlist => playlist.Id)
+                    .Skip((pageNumber - 1) * PageLimit).Take(PageLimit + 1)
                     .Select(playlist => new AdminContentRowViewModel
                     {
                         Type = normalizedType,
@@ -84,7 +89,8 @@ public sealed class AdminContentService
                 rows = await _db.Folders.IgnoreQueryFilters().AsNoTracking()
                     .Where(folder => (includeDeleted || folder.AdminDeletedAt == null)
                         && (string.IsNullOrEmpty(normalizedSearch) || folder.Name.Contains(normalizedSearch)))
-                    .OrderByDescending(folder => folder.CreatedAt).Take(PageLimit)
+                    .OrderByDescending(folder => folder.CreatedAt).ThenByDescending(folder => folder.Id)
+                    .Skip((pageNumber - 1) * PageLimit).Take(PageLimit + 1)
                     .Select(folder => new AdminContentRowViewModel
                     {
                         Type = normalizedType,
@@ -96,10 +102,11 @@ public sealed class AdminContentService
                 break;
             case "dedications":
                 rows = await _db.Dedications.IgnoreQueryFilters().AsNoTracking()
-                    .Where(dedication => (includeDeleted || dedication.AdminDeletedAt == null)
+                    .Where(dedication => dedication.OwnerDeletedAt == null && (includeDeleted || dedication.AdminDeletedAt == null)
                         && (string.IsNullOrEmpty(normalizedSearch) || dedication.Message.Contains(normalizedSearch)
                             || dedication.FromName.Contains(normalizedSearch) || dedication.ToName.Contains(normalizedSearch)))
-                    .OrderByDescending(dedication => dedication.CreatedAt).Take(PageLimit)
+                    .OrderByDescending(dedication => dedication.CreatedAt).ThenByDescending(dedication => dedication.Id)
+                    .Skip((pageNumber - 1) * PageLimit).Take(PageLimit + 1)
                     .Select(dedication => new AdminContentRowViewModel
                     {
                         Type = normalizedType,
@@ -115,6 +122,8 @@ public sealed class AdminContentService
                 break;
         }
 
+        var more = rows.Count > PageLimit;
+        if (more) rows.RemoveAt(PageLimit);
         foreach (var row in rows)
             if (!string.IsNullOrEmpty(row.Owner)) owners.Add(row.Owner);
 
@@ -125,7 +134,8 @@ public sealed class AdminContentService
         foreach (var row in rows)
             if (accountNames.TryGetValue(row.Owner, out var ownerName)) row.Owner = ownerName;
 
-        return new AdminContentPageViewModel { Type = normalizedType, Search = normalizedSearch, IncludeDeleted = includeDeleted, Items = rows };
+        return new AdminContentPageViewModel { Type = normalizedType, Search = normalizedSearch, IncludeDeleted = includeDeleted,
+            Items = rows, HasMore = more, PageNumber = pageNumber };
     }
 
     public async Task<string?> UpdateAsync(AdminContentEditViewModel input, string actor, CancellationToken cancellationToken = default)
@@ -169,7 +179,7 @@ public sealed class AdminContentService
                 var release = await _db.Releases.IgnoreQueryFilters().SingleOrDefaultAsync(item => item.Id == input.Id, cancellationToken);
                 if (release == null) return "That release could not be found.";
                 if (string.IsNullOrWhiteSpace(input.Title) || input.Title.Trim().Length > 80) return "A release title of 80 characters or fewer is required.";
-                if (input.Year is < 1900 or > 2200) return "Enter a valid release year.";
+                if (input.Year is null or < 1900 or > 2200) return "Enter a valid release year.";
                 if (input.ReleaseType is not { } releaseType || !Enum.IsDefined(releaseType)) return "Choose a valid release type.";
                 release.Title = input.Title.Trim();
                 release.ReleaseType = releaseType;
@@ -194,7 +204,7 @@ public sealed class AdminContentService
                 folder.Name = input.Title.Trim();
                 break;
             case "dedications":
-                var dedication = await _db.Dedications.IgnoreQueryFilters().SingleOrDefaultAsync(item => item.Id == input.Id, cancellationToken);
+                var dedication = await _db.Dedications.IgnoreQueryFilters().SingleOrDefaultAsync(item => item.OwnerDeletedAt == null && item.Id == input.Id, cancellationToken);
                 if (dedication == null) return "That dedication could not be found.";
                 if (string.IsNullOrWhiteSpace(input.FromName) || string.IsNullOrWhiteSpace(input.ToName) || string.IsNullOrWhiteSpace(input.Message))
                     return "A sender, recipient, and message are required.";
@@ -245,7 +255,7 @@ public sealed class AdminContentService
                 folder.AdminDeletedAt = deleted ? folder.AdminDeletedAt ?? DateTime.UtcNow : null;
                 break;
             case "dedications":
-                var dedication = await _db.Dedications.IgnoreQueryFilters().SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+                var dedication = await _db.Dedications.IgnoreQueryFilters().SingleOrDefaultAsync(item => item.OwnerDeletedAt == null && item.Id == id, cancellationToken);
                 if (dedication == null) return "That dedication could not be found.";
                 dedication.AdminDeletedAt = deleted ? dedication.AdminDeletedAt ?? DateTime.UtcNow : null;
                 break;

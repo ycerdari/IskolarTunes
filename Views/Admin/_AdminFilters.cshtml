@@ -1,0 +1,7 @@
+@foreach (var key in IskolarTunes.ViewModels.AdminPager.Filters)
+{
+    if (!string.IsNullOrEmpty(Context.Request.Query[key]))
+    {
+        <input type="hidden" name="filter.@key" value="@Context.Request.Query[key]" />
+    }
+}

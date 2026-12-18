@@ -112,15 +112,16 @@ namespace IskolarTunes.Controllers
 
         [HttpPost("copyright"), ValidateAntiForgeryToken]
         [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("copyright")]
-        public async Task<IActionResult> Copyright(string? work, string? email)
+        public async Task<IActionResult> Copyright(string? work, string? email, string? topic = null)
         {
             work = work?.Trim();
             email = email?.Trim();
-            if (string.IsNullOrEmpty(work) || work.Length > 170 || string.IsNullOrEmpty(email)
+            if (topic is not (null or "copyright" or "privacy") || string.IsNullOrEmpty(work) || work.Length > 170 || string.IsNullOrEmpty(email)
                 || email.Length > 100 || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email))
-                return BadRequest("Enter a track reference and a valid reply email.");
+                return BadRequest("Choose a topic and enter your message and a valid reply email.");
             // An unverified notice never changes a track or establishes ownership.
-            _context.TakedownReports.Add(new TakedownReport { Reason = $"[Copyright inquiry] {email} — {work}" });
+            var category = topic == "privacy" ? "Privacy" : "Copyright";
+            _context.TakedownReports.Add(new TakedownReport { Reason = $"[{category} inquiry] {email} — {work}" });
             await _context.SaveChangesAsync();
             TempData["CopyrightReceived"] = "Your inquiry has been sent to the review team.";
             return RedirectToAction(nameof(Privacy));

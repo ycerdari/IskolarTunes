@@ -3,27 +3,26 @@
     ViewData["Title"] = "Artist applications";
 }
 
-<div class="it-admin-page py-4">
-    <div class="it-admin-page-header">
-        <div>
-            <p class="text-uppercase text-secondary small mb-1">Admin console</p>
-            <h1 class="h2 mb-0">Artist applications</h1>
-        </div>
-        <partial name="_AdminNavigation" />
-    </div>
-
-    @if (TempData["Success"] is string success)
-    {
-        <div class="alert alert-success" role="status">@success</div>
-    }
-    @if (TempData["Error"] is string error)
-    {
-        <div class="alert alert-danger" role="alert">@error</div>
-    }
-
+<div class="it-admin-page">
+    <header class="page-heading">
+        <p class="eyebrow">IskolarTunes · Administration</p>
+        <h1>Artist applications</h1>
+        <p>Applications with confirmed email and a submitted sample come first, oldest submission first.</p>
+    </header>
+    <form method="get" asp-action="Artists" class="filters">
+        <label>Find an applicant<input name="search" type="search" maxlength="256" value="@Context.Request.Query["search"]" placeholder="Stage name, email or college" /></label>
+        <label>Application status<select name="status">
+            <option value="">All pending</option>
+            <option value="submitted" selected="@(Context.Request.Query["status"] == "submitted")">Submitted and confirmed</option>
+            <option value="unconfirmed" selected="@(Context.Request.Query["status"] == "unconfirmed")">Awaiting email confirmation</option>
+            <option value="incomplete" selected="@(Context.Request.Query["status"] == "incomplete")">Awaiting submission</option>
+        </select></label>
+        <button type="submit" class="it-pill">Search</button>
+        <a asp-action="Artists">Clear</a>
+    </form>
     @if (Model.Artists.Count == 0)
     {
-        <div class="alert alert-light border">There are no pending artist applications.</div>
+        <div class="alert alert-light border">No pending applications match these filters on this page.</div>
     }
     else
     {
@@ -50,7 +49,8 @@
                 <div class="row g-3">
                     @if (artist.EmailConfirmed && artist.HasEvidence)
                     {
-                        <form asp-controller="Admin" asp-action="Approve" method="post" class="col-12 col-lg-6">
+                        <form asp-controller="Admin" asp-action="Approve" data-review="Approve @artist.StageName?" data-impact="This artist will be able to publish music." method="post" class="col-12 col-lg-6">
+                            <partial name="_AdminFilters" />
                             <input type="hidden" name="id" value="@artist.ProfileId" />
                             <input type="hidden" name="submissionId" value="@artist.SubmissionId" />
                             <label class="d-block mb-2">Private audit note (optional)
@@ -60,7 +60,8 @@
                             <button type="submit" class="it-pill">Approve artist</button>
                         </form>
                     }
-                    <form asp-controller="Admin" asp-action="Reject" method="post" class="col-12 col-lg-6">
+                    <form asp-controller="Admin" asp-action="Reject" data-review="Decline @artist.StageName?" data-impact="The applicant will receive your reason." method="post" class="col-12 col-lg-6">
+                        <partial name="_AdminFilters" />
                         <input type="hidden" name="id" value="@artist.ProfileId" />
                         <input type="hidden" name="submissionId" value="@artist.SubmissionId" />
                         <label class="d-block mb-2">Reason sent to the artist
@@ -72,4 +73,5 @@
             </article>
         }
     }
+    <partial name="_AdminPager" model='new IskolarTunes.ViewModels.AdminPager("Application", "pageNumber", Model.PageNumber, Model.HasMore, "")' />
 </div>

@@ -23,6 +23,8 @@ public sealed class PendingArtistViewModel
 
 public sealed class AdminArtistsViewModel
 {
+    public int PageNumber { get; init; }
+    public bool HasMore { get; init; }
     public IReadOnlyList<PendingArtistViewModel> Artists { get; init; } = [];
 }
 

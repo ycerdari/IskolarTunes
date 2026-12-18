@@ -3,44 +3,47 @@
     ViewData["Title"] = "Manage accounts";
 }
 
-<div class="it-admin-page py-4">
-    <div class="it-admin-page-header">
-        <div>
-            <p class="text-uppercase text-secondary small mb-1">Admin console</p>
-            <h1 class="h2 mb-0">Manage accounts</h1>
-        </div>
-        <partial name="_AdminNavigation" />
-    </div>
-
-    @if (TempData["Success"] is string success)
-    {
-        <div class="alert alert-success" role="status">@success</div>
-    }
-    @if (TempData["Error"] is string error)
-    {
-        <div class="alert alert-danger" role="alert">@error</div>
-    }
-
-    <form method="get" asp-action="Users" class="row g-2 mb-4">
-        <div class="col-sm-8 col-lg-6">
-            <label class="visually-hidden" for="account-search">Search accounts</label>
-            <input id="account-search" name="search" value="@Model.Search" class="form-control" placeholder="Search by name or email" />
-        </div>
-        <div class="col-auto"><button type="submit" class="it-pill">Search</button></div>
-        @if (!string.IsNullOrWhiteSpace(Model.Search))
-        {
-            <div class="col-auto"><a class="it-pill it-pill-ghost" asp-action="Users">Clear</a></div>
-        }
+<div class="it-admin-page">
+    <header class="page-heading">
+        <p class="eyebrow">IskolarTunes · Administration</p>
+        <h1>Manage accounts</h1>
+        <p>Find accounts by name, stage name, email or ID. Admin roles and your own account are protected.</p>
+    </header>
+    <form method="get" asp-action="Users" class="filters">
+        <label>Find an account<input type="search" name="search" value="@Model.Search" maxlength="256" placeholder="Name, email or ID" /></label>
+        <label>Status<select name="status">
+            <option value="">Any status</option>
+            <option value="active" selected="@(Model.Status == "active")">Active</option>
+            <option value="suspended" selected="@(Model.Status == "suspended")">Suspended</option>
+            <option value="archived" selected="@(Model.Status == "archived")">Archived</option>
+        </select></label>
+        <label>Role<select name="role">
+            <option value="">All roles</option>
+            @foreach (var role in new[] { RoleNames.Listener, RoleNames.Artist, RoleNames.Admin })
+            {
+                <option value="@role" selected="@(Model.Role == role)">@role</option>
+            }
+        </select></label>
+        <button type="submit" class="it-pill">Search</button>
+        <a asp-action="Users">Clear</a>
     </form>
-
-    <p class="text-secondary">Up to 60 accounts are shown. Admin roles cannot be changed here; the last active admin cannot be suspended or archived.</p>
-
-    <section class="border rounded p-3 mb-4" aria-labelledby="transfer-account-heading">
-        <h2 class="h4" id="transfer-account-heading">Transfer archived account content</h2>
+    <details class="panel mb-4" id="transfer" open="@(Context.Request.Query.Keys.Any(k => k.StartsWith("source") || k.StartsWith("destination")))">
+        <summary>Transfer archived account content</summary>
         <p class="text-secondary">Moves owned content, likes, plays, library saves, and authored dedications. Report records remain attributed to the original reporter. Artist content may create a Pending Artist profile.</p>
+        <form method="get" asp-action="Users" asp-fragment="transfer" class="filters">
+            <input type="hidden" name="search" value="@Model.Search" />
+            <input type="hidden" name="role" value="@Model.Role" />
+            <input type="hidden" name="status" value="@Model.Status" />
+            <input type="hidden" name="pageNumber" value="@Model.PageNumber" />
+            <label>Search archived accounts<input name="sourceSearch" type="search" maxlength="256" value="@Model.SourceSearch" /></label>
+            <label>Search active accounts<input name="destinationSearch" type="search" maxlength="256" value="@Model.DestinationSearch" /></label>
+            <button type="submit" class="it-pill">Find accounts</button>
+        </form>
+        <p>Find both accounts before entering a reason. Searching or paging clears the transfer form.</p>
         <form asp-action="TransferAccount" data-transfer="yes" data-review="Transfer this account’s content?" data-impact="This moves content, including Trash, and merges history. There is no automatic undo." method="post" class="row g-3">
+            <partial name="_AdminFilters" />
             <label class="small">Transfer reason<input required class="form-control form-control-sm" name="AuditReason" maxlength="300" /></label>
-            <div class="col-md-5">
+            <div class="col-md-6">
                 <label class="form-label" for="source-user">Archived source account</label>
                 <select id="source-user" name="SourceUserId" class="form-select" required>
                     <option value="">Choose an archived account</option>
@@ -49,8 +52,13 @@
                         <option value="@account.Id">@account.Label</option>
                     }
                 </select>
+                @if (!Model.TransferAccounts.Any(a => a.IsArchived))
+                {
+                    <p role="status">No matching source accounts on this page.</p>
+                }
+                <partial name="_AdminPager" model='new IskolarTunes.ViewModels.AdminPager("Archived accounts", "sourcePage", Model.SourcePage, Model.MoreSources, "#transfer")' />
             </div>
-            <div class="col-md-5">
+            <div class="col-md-6">
                 <label class="form-label" for="destination-user">Active destination account</label>
                 <select id="destination-user" name="DestinationUserId" class="form-select" required>
                     <option value="">Choose an active account</option>
@@ -59,6 +67,11 @@
                         <option value="@account.Id">@account.Label</option>
                     }
                 </select>
+                @if (!Model.TransferAccounts.Any(a => a.IsActive))
+                {
+                    <p role="status">No matching destination accounts on this page.</p>
+                }
+                <partial name="_AdminPager" model='new IskolarTunes.ViewModels.AdminPager("Active accounts", "destinationPage", Model.DestinationPage, Model.MoreDestinations, "#transfer")' />
             </div>
             <div class="col-md-8">
                 <label class="form-label" for="transfer-stage">Stage name if destination needs an Artist profile</label>
@@ -69,11 +82,11 @@
             </label>
             <div class="col-12"><button type="submit" class="it-pill">Transfer content and history</button></div>
         </form>
-    </section>
+    </details>
 
     @if (Model.Users.Count == 0)
     {
-        <p class="alert alert-light border">No matching accounts were found.</p>
+        <p class="alert alert-light border">No accounts match these filters on this page.</p>
     }
     else
     {
@@ -91,18 +104,18 @@
                     @foreach (var account in Model.Users)
                     {
                         <tr>
-                            <td>
+                            <td data-label="Account">
                                 <strong>@account.FullName</strong>
                                 <div class="small text-secondary">@account.Email</div>
                                 <div class="small text-secondary">Joined <time datetime="@account.CreatedAt.ToString("O")">@TimeHelper.ToManila(account.CreatedAt).ToString("g")</time></div>
                             </td>
-                            <td>@account.Roles
+                            <td data-label="Current roles">@account.Roles
                                 @if (!string.IsNullOrWhiteSpace(account.StageName))
                                 {
-                                    <div class="small text-secondary">Artist: @account.StageName</div>
+                                    <div class="small text-secondary">Artist · @account.StageName</div>
                                 }
                             </td>
-                            <td>
+                            <td data-label="Status">
                                 @if (account.IsArchived)
                                 {
                                     <span>Archived</span>
@@ -116,46 +129,50 @@
                                     <span>Active</span>
                                 }
                             </td>
-                            <td>
+                            <td data-label="Account controls">
                                 @if (account.Id == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
                                 {
                                     <span class="text-secondary">Your own account is protected.</span>
                                 }
                                 else
                                 {
-                                    <form asp-action="UpdateUser" data-review="Save account changes?" data-impact="Review roles and sign-in access for @account.FullName. Suspension or archival hides public content." method="post" class="d-grid gap-2">
-                                        <label class="small">Audit reason (required and emailed to the user for a new suspension)<input class="form-control form-control-sm" name="AuditReason" maxlength="300" /></label>
-                                        <input type="hidden" name="UserId" value="@account.Id" />
-                                        <input type="hidden" name="Search" value="@Model.Search" />
-                                        @if (account.IsAdmin)
-                                        {
-                                            <input type="hidden" name="IsListener" value="@account.IsListener.ToString().ToLowerInvariant()" />
-                                            <input type="hidden" name="IsArtist" value="@account.IsArtist.ToString().ToLowerInvariant()" />
-                                        }
-                                        <label class="form-check">
-                                            <input class="form-check-input" type="checkbox" name="IsListener" value="true" checked="@account.IsListener" disabled="@account.IsAdmin" />
-                                            <span class="form-check-label">Listener role</span>
-                                        </label>
-                                        <input type="hidden" name="IsListener" value="false" />
-                                        <label class="form-check">
-                                            <input class="form-check-input" type="checkbox" name="IsArtist" value="true" checked="@account.IsArtist" disabled="@account.IsAdmin" />
-                                            <span class="form-check-label">Artist role</span>
-                                        </label>
-                                        <input type="hidden" name="IsArtist" value="false" />
-                                        <label class="form-label mb-0" for="stage-@account.Id">Stage name for Artist role</label>
-                                        <input id="stage-@account.Id" name="StageName" class="form-control" maxlength="60" value="@account.StageName" disabled="@account.IsAdmin" />
-                                        <label class="form-check">
-                                            <input class="form-check-input" type="checkbox" name="IsSuspended" value="true" checked="@account.IsSuspended" />
-                                            <span class="form-check-label">Suspend sign-in and hide public content</span>
-                                        </label>
-                                        <input type="hidden" name="IsSuspended" value="false" />
-                                        <label class="form-check">
-                                            <input class="form-check-input" type="checkbox" name="IsArchived" value="true" checked="@account.IsArchived" />
-                                            <span class="form-check-label">Archive account (restorable)</span>
-                                        </label>
-                                        <input type="hidden" name="IsArchived" value="false" />
-                                        <button type="submit" class="it-pill it-pill-ghost">Save account controls</button>
-                                    </form>
+                                    <details>
+                                        <summary>Manage <span class="visually-hidden">@account.FullName</span></summary>
+                                        <form asp-action="UpdateUser" data-review="Save account changes?" data-impact="Review roles and sign-in access for @account.FullName. Suspension or archival hides public content." method="post" class="d-grid gap-2">
+                                            <partial name="_AdminFilters" />
+                                            <label class="small">Audit reason (required and emailed to the user for a new suspension)<input class="form-control form-control-sm" name="AuditReason" maxlength="300" /></label>
+                                            <input type="hidden" name="UserId" value="@account.Id" />
+                                            <input type="hidden" name="Search" value="@Model.Search" />
+                                            @if (account.IsAdmin)
+                                            {
+                                                <input type="hidden" name="IsListener" value="@account.IsListener.ToString().ToLowerInvariant()" />
+                                                <input type="hidden" name="IsArtist" value="@account.IsArtist.ToString().ToLowerInvariant()" />
+                                            }
+                                            <label class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="IsListener" value="true" checked="@account.IsListener" disabled="@account.IsAdmin" />
+                                                <span class="form-check-label">Listener role</span>
+                                            </label>
+                                            <input type="hidden" name="IsListener" value="false" />
+                                            <label class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="IsArtist" value="true" checked="@account.IsArtist" disabled="@account.IsAdmin" />
+                                                <span class="form-check-label">Artist role</span>
+                                            </label>
+                                            <input type="hidden" name="IsArtist" value="false" />
+                                            <label class="form-label mb-0" for="stage-@account.Id">Stage name for Artist role</label>
+                                            <input id="stage-@account.Id" name="StageName" class="form-control" maxlength="60" value="@account.StageName" disabled="@account.IsAdmin" />
+                                            <label class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="IsSuspended" value="true" checked="@account.IsSuspended" />
+                                                <span class="form-check-label">Suspend sign-in and hide public content</span>
+                                            </label>
+                                            <input type="hidden" name="IsSuspended" value="false" />
+                                            <label class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="IsArchived" value="true" checked="@account.IsArchived" />
+                                                <span class="form-check-label">Archive account (restorable)</span>
+                                            </label>
+                                            <input type="hidden" name="IsArchived" value="false" />
+                                            <button type="submit" class="it-pill it-pill-ghost">Save account controls</button>
+                                        </form>
+                                    </details>
                                 }
                             </td>
                         </tr>
@@ -164,4 +181,5 @@
             </table>
         </div>
     }
+    <partial name="_AdminPager" model='new IskolarTunes.ViewModels.AdminPager("Account", "pageNumber", Model.PageNumber, Model.HasMore, "")' />
 </div>

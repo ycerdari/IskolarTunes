@@ -35,7 +35,7 @@ public static class SettingsCatalog
     public static readonly IReadOnlyList<SettingDef> All = new List<SettingDef>
     {
         // 0 Account
-                C("lang", 0, "Language", "Language of the Settings page", new[] { "English", "Filipino" }, 0),
+                C("lang", 0, "Settings language", "Only the Settings page changes language", new[] { "English", "Filipino" }, 0),
         // 1 Security
         T("alertlogin", 1, "Login alerts", "Email me when this account signs in from a new browser", true),
 
