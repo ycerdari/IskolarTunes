@@ -40,6 +40,8 @@ public class TracksController : Controller
             Id = t.Id,
             Title = t.Title,
             ArtistName = t.Uploader!.ArtistProfile!.StageName,
+            ArtistId = t.UploaderId,
+            HasCover = t.CoverImagePath != null && t.CoverImagePath != "",
             WeeklyPlays = t.Plays.Count(p => p.PlayedAt >= since),
             LikeCount = t.Likes.Count(),
             LikedByMe = t.Likes.Any(l => l.UserId == userId)
@@ -260,6 +262,28 @@ public class TracksController : Controller
             .Where(t => t.Id == id).ForDisplay(viewerId, details: true).SingleOrDefaultAsync();
 
         if (track == null) return NotFound();
+        var ct = HttpContext.RequestAborted;
+        var extras = await _context.Tracks.AsNoTracking().ViewableTracks(allowExplicit, viewerId)
+            .Where(t => t.Id == track.Id)
+            .Select(t => new
+            {
+                Plays = t.UploaderId == viewerId || !_context.UserSettings.Any(s =>
+                    s.UserId == t.UploaderId && s.Key == "pubplays" && s.Value == "0") ? (int?)t.PlayCount : null,
+                Text = _context.Lyrics.Where(l => l.TrackId == t.Id && l.AudioVersion == t.AudioFilePath)
+                    .Select(l => l.Text).FirstOrDefault()
+            }).SingleOrDefaultAsync(ct);
+        if (extras == null) return NotFound();
+        track.Plays = extras.Plays;
+        if (extras.Text != null)
+        {
+            try { track.Lyrics = LyricSheet.Parse(extras.Text, track.DurationSeconds); }
+            catch (FormatException) { /* Ignore malformed legacy sheets. */ }
+        }
+        track.Related = await _context.Tracks.PublicTracks(allowExplicit)
+            .Where(t => t.Id != track.Id && (t.UploaderId == track.UploaderId ||
+                (track.Genre != null && track.Genre != "" && t.Genre == track.Genre)))
+            .OrderByDescending(t => t.UploaderId == track.UploaderId).ThenByDescending(t => t.PlayCount)
+            .ThenBy(t => t.Id).Take(4).ForDisplay(viewerId).ToListAsync(ct);
         ViewData["UserId"] = viewerId;
         return View(track);
     }

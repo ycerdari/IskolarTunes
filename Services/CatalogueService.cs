@@ -39,9 +39,18 @@ public sealed class CatalogueService(ApplicationDbContext db, UserSettingsServic
                 tracks.Count(track => track.UploaderId == profile.UserId)))
             .ToListAsync();
 
+        var since = DateTime.UtcNow.AddDays(-7);
+        var totals = await tracks.GroupBy(t => 1).Select(g => new
+        {
+            Total = g.Count(),
+            New = g.Count(t => (t.FirstPublishedAt ?? t.UploadedAt) >= since),
+            Played = g.Count(t => t.PlayCount > 0)
+        }).SingleOrDefaultAsync();
         return new CatalogueViewModel
         {
-            PublicSongCount = await tracks.CountAsync(),
+            PublicSongCount = totals?.Total ?? 0,
+            NewThisWeek = totals?.New ?? 0,
+            PlayedSongs = totals?.Played ?? 0,
             DedicatedSongCount = await tracks.CountAsync(track => track.Dedications.Any(note => !note.IsHidden)
                 && !db.UserSettings.Any(setting => setting.UserId == track.UploaderId
                     && setting.Key == "allowded" && setting.Value == "0")),

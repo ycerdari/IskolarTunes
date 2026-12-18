@@ -282,3 +282,15 @@ body .ac-tracks .it-tracks-search .it-tracks-button {
 @media (prefers-reduced-motion: reduce) {
     .ac-browse .it-catalogue-grid li .it-catalogue-tile:hover, .ac-tracks .it-tracks-play:hover { transform: none; transition: none; }
 }
+
+.ac-browse .it-catalogue-tile .genre-panel {
+    display:block; width:100%; height:5rem; border-radius:.65rem; margin-bottom:.5rem;
+    background: url('../images/after-class/genres.webp') 0 0 / 200% 400%;
+}
+.ac-browse form[role="search"] { display:flex; flex-wrap:wrap; gap:.65rem; margin-bottom:1rem; }
+.ac-browse form[role="search"] input[type="search"] {
+    flex:1 1 16rem; min-width:0; color:var(--it-tx); background:var(--it-sf);
+    border:1px solid var(--it-ln); border-radius:2rem; padding:.7rem 1rem;
+}
+.ac-tracks .it-tracks-col-artist a { color:inherit; text-underline-offset:.2em; }
+.ac-tracks .it-tracks-table td { overflow-wrap:anywhere; }

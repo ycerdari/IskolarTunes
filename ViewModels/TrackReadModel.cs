@@ -9,6 +9,11 @@ public sealed class TrackReadModel
     public required string UploaderId { get; init; }
     public required string ArtistName { get; init; }
     public string? Genre { get; init; }
+    public bool IsExplicit { get; init; }
+    public string? FeaturedArtists { get; init; }
+    public int? Plays { get; internal set; }
+    public IReadOnlyList<IskolarTunes.Services.LyricLine> Lyrics { get; internal set; } = [];
+    public IReadOnlyList<TrackReadModel> Related { get; internal set; } = [];
     public string? Description { get; init; }
     public required string College { get; init; }
     public DateTime UploadedAt { get; init; }

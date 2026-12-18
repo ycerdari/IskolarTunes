@@ -5,6 +5,8 @@ public sealed record CatalogueArtist(string UserId, string Name, string? College
 
 public sealed class CatalogueViewModel
 {
+    public int NewThisWeek { get; init; }
+    public int PlayedSongs { get; init; }
     public int PublicSongCount { get; init; }
     public int DedicatedSongCount { get; init; }
     public int LikedSongCount { get; init; }

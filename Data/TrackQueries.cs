@@ -32,6 +32,7 @@ public static class TrackQueries
             ArtistName = t.Uploader!.ArtistProfile!.StageName, Genre = t.Genre, College = t.College,
             DurationSeconds = t.DurationSeconds, UploadedAt = t.UploadedAt, Visibility = t.Visibility,
             HasCover = t.CoverImagePath != null && t.CoverImagePath != "",
+            IsExplicit = t.IsExplicit, FeaturedArtists = details ? t.FeaturedArtists : null,
             Description = details ? t.Description : null,
             Release = details && t.Release != null ? new TrackRelease(t.Release.Id, t.Release.OwnerId,
                 t.Release.Title, t.Release.ReleaseType, t.Release.CustomTypeName) : null,

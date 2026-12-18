@@ -34,12 +34,22 @@
             var t = Model[i];
             <div class="tt-row">
                 <div class="tt-rank">@((i + 1).ToString("D2"))</div>
-                <div class="tt-info">
+                <div class="tt-info chart-credit">
+                    @if (t.HasCover)
+                    {
+                        <img src="@Url.Action("Cover", "Media", new { id = t.Id })" width="52" height="52" alt="" loading="lazy" />
+                    }
+                    else
+                    {
+                        <span class="it-art it-g@(t.Id % 5)" aria-hidden="true"></span>
+                    }
+                    <div>
                     <strong><a asp-action="Details" asp-route-id="@t.Id" data-nav="true">@t.Title</a></strong>
-                    <span class="tt-muted">@t.ArtistName · @(fair ? "Artist turn" : $"{t.WeeklyPlays} plays")</span>
+                    <span class="tt-muted"><a data-nav asp-controller="Artists" asp-action="Details" asp-route-id="@t.ArtistId">@t.ArtistName</a> · @(fair ? "Artist turn" : $"{t.WeeklyPlays} plays")</span>
+                    </div>
                 </div>
                 <button class="it-pill" type="button" data-play="@t.Id" data-title="@t.Title" data-artist="@t.ArtistName"
-                        data-liked="@(t.LikedByMe ? 1 : 0)" aria-label="Play @t.Title">Play</button>
+                        data-has-cover="@t.HasCover.ToString().ToLowerInvariant()" data-liked="@(t.LikedByMe ? 1 : 0)" aria-label="Play @t.Title">Play</button>
                 <partial name="_LikeButton" model="@(new IskolarTunes.ViewModels.LikeButtonViewModel { TrackId = t.Id, Liked = t.LikedByMe, Count = t.LikeCount })" />
             </div>
         }

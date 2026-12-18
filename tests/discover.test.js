@@ -31,9 +31,11 @@ function discover() {
     const tile = element({ play: '1' });
     home.querySelectorAll = selector => ({
         '#itInitialQueue li': [element({ id: '1', artistId: 'initial' })],
-        '.it-shelf[data-play]': [tile],
+        '.it-shelf [data-play]': [tile],
         '.it-shelf .it-art img': []
     })[selector];
+    node('[data-spot-details]').dataset.spotDetails = '/Tracks/Details';
+    node('[data-spot-label]').textContent = 'Latest release';
     node('[data-play]').dataset.play = '1';
     node('[data-artist-base]').dataset.artistBase = '/artists/__artist__';
     node('.ac-pressing').style = {
@@ -154,4 +156,17 @@ test('Partial navigation detaches Discover and remounts it on the active song on
     assert.equal(d.jacket.image.src, '/cover/2');
     d.play(song(3));
     assert.equal(d.animations.length, 2);
+});
+
+test('the spotlight follows playback and restores the release label when paused on the original song', () => {
+    const d = discover();
+    const label = d.node('[data-spot-label]');
+    assert.equal(label.textContent, 'Latest release');
+    d.play(song(2));
+    assert.equal(label.textContent, 'Now playing');
+    assert.equal(new URL(d.node('[data-spot-details]').href).searchParams.get('id'), '2');
+    d.play(song(2), false);
+    assert.equal(label.textContent, 'In your queue');
+    d.play(song(1), false);
+    assert.equal(label.textContent, 'Latest release');
 });

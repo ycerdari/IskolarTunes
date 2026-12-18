@@ -19,6 +19,8 @@ public sealed class CatalogueTests
         var listener = new ApplicationUser { Id = "listener" };
         var release = new Release { Owner = artist, Title = "First EP", ReleaseType = ReleaseType.EP };
         var song = Song(artist, release, "Concert", TrackVisibility.Public);
+        song.FirstPublishedAt = DateTime.UtcNow.AddDays(-10);
+        song.PlayCount = 4;
         var draft = Song(artist, release, "Rehearsal", TrackVisibility.Draft);
         var unlisted = Song(artist, release, "Unlisted", TrackVisibility.Unlisted);
         var archived = Song(artist, new Release { Owner = artist, Title = "Archived", AdminDeletedAt = DateTime.UtcNow },
@@ -34,6 +36,8 @@ public sealed class CatalogueTests
 
         var catalogue = await new CatalogueService(db, new UserSettingsService(db)).GetAsync(listener.Id);
         Assert.Equal(1, catalogue.PublicSongCount);
+        Assert.Equal(0, catalogue.NewThisWeek);
+        Assert.Equal(1, catalogue.PlayedSongs);
         Assert.Equal(1, catalogue.LikedSongCount);
         Assert.Equal(1, catalogue.DedicatedSongCount);
         Assert.Equal(44, catalogue.Genres.Count);

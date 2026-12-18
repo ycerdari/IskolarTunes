@@ -413,3 +413,16 @@ html[data-it-hic] .ac-cinema .ac-spotlight .it-hero-copy {
     .ac-cinema .ac-pressing { width: min(85%, 526px); }
     .ac-cinema .ac-cuts { --ac-cut-art: 128px; }
 }
+
+.ac-cinema .it-shelf a { display:block; color:inherit; text-decoration:none; }
+.ac-cinema .it-shelf a:is(:hover,:focus-visible) { text-decoration:underline; text-underline-offset:.2em; }
+.ac-cinema article.it-shelf { cursor:default; }
+.ac-cinema button.ac-cue { border:0; padding:0; }
+.ac-cinema .recent-listens .it-shelf { height:100%; align-items:stretch; }
+.ac-cinema .recent-listens .ac-credit { padding:12px 0; }
+.ac-cinema .recent-listens .ac-cue { margin-top:auto; }
+.ac-cinema .recent-listens .it-song-tile .it-song-more { position:absolute; left:52px; bottom:0; top:auto; right:auto; }
+.ac-cinema .campus-links { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:1rem; }
+.ac-cinema .campus-links a { padding:1rem 1.25rem; background:var(--it-sf); border-left:3px solid var(--ac-brass); color:var(--it-mu); text-decoration:none; }
+.ac-cinema .campus-links strong { display:block; color:var(--it-tx); font:italic 600 1.4rem/1.4 var(--ac-serif); }
+.ac-cinema .campus-links a:is(:hover,:focus-visible) strong { text-decoration:underline; }

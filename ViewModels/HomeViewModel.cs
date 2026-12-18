@@ -23,6 +23,7 @@ public class HomeGenreViewModel
 
 public class HomeViewModel
 {
+    public List<HomeTrackViewModel> Recent { get; set; } = [];
     public List<HomeTrackViewModel> Latest { get; set; } = new();     // newest overall
     public List<HomeTrackViewModel> Shelf { get; set; } = new();      // newest matching the filters
     public List<HomeTrackViewModel> Trending { get; set; } = new();
@@ -43,6 +44,6 @@ public class HomeViewModel
 
     // Everything the player can play, without duplicates
     public List<HomeTrackViewModel> Queue =>
-        Latest.Concat(Trending).Concat(Shelf).Append(Spotlight).OfType<HomeTrackViewModel>()
+        Latest.Concat(Trending).Concat(Shelf).Concat(Recent).Append(Spotlight).OfType<HomeTrackViewModel>()
             .DistinctBy(t => t.Id).ToList();
 }

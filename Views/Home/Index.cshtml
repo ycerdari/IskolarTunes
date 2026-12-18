@@ -9,12 +9,6 @@
     var spotSub = spot?.College;
     var spotMeta = spot == null ? "" : spot.ArtistName + (string.IsNullOrEmpty(spotSub) ? "" : " · " + spotSub);
     if (spot is { DurationSeconds: > 0 }) spotMeta += $" · {spot.DurationSeconds / 60}:{spot.DurationSeconds % 60:00}";
-    int GenreArt(string name, int i) => name.Trim().ToLowerInvariant() switch
-    {
-        "acoustic" => 0, "alternative" or "rock" => 1, "ambient" => 2, "chillout" => 3,
-        "electronic" => 4, "folk" => 5, "indie" => 6, "instrumental" or "classical" => 7,
-        _ => i % 8
-    };
     string Plural(int n, string one, string many) => n == 1 ? one : many;
 }
 
@@ -24,7 +18,7 @@
         <div class="it-hero-copy">
             @if (spot != null)
             {
-                <div class="it-kicker">Artista ng Bayan</div>
+                <div class="it-kicker" data-spot-label>@(spot.WeeklyPlays > 0 ? "Artista ng Bayan" : "Latest release")</div>
                 <h1 id="heroTitle" class="@(spot.Title.Length > 22 ? "ac-long" : "")">@spot.Title</h1>
                 <p class="it-hero-sub ac-byline">
                     <a class="it-link-inline" data-nav="true" data-artist-base="@Url.Action("Details", "Artists", new { id = "__artist__" })"
@@ -40,7 +34,7 @@
                         </svg>
                         <span data-spot-action>Play now</span>
                     </button>
-                    <a class="it-pill it-pill-ghost" data-nav="true" asp-controller="Library" asp-action="Index">My library</a>
+                    <a class="it-pill it-pill-ghost" data-nav="true" data-spot-details="@Url.Action("Details", "Tracks")" asp-controller="Tracks" asp-action="Details" asp-route-id="@spot.Id">Track details</a>
                     @if (queue.Count > 0)
                     {
                         <a class="au-ride-link" href="#iskoExpress">Ride Isko Express <span aria-hidden="true">↓</span></a>
@@ -79,7 +73,7 @@
                 <div class="ac-jacket">
                     @if (spot.HasCover)
                     {
-                        <img src="@Url.Content("~/media/cover/" + spot.Id)" alt="" width="512" height="512" fetchpriority="high" />
+                        <img src="@Url.Action("Cover", "Media", new { id = spot.Id })" alt="" width="512" height="512" fetchpriority="high" />
                     }
                 </div>
             </div>
@@ -118,35 +112,73 @@
 
     }
 
-    @if (signedIn)
-    {
-        <div class="ac-discover">
-            <section class="it-campus-entry" aria-labelledby="campusEntryTitle">
-                <div><div class="it-kicker it-kicker-dark">HIMIG NG ISKOLAR · CAMPUS ROUTE</div>
-                    <h2 id="campusEntryTitle">Every place has a soundtrack.</h2>
-                    <p>Explore campus landmarks through the songs and stories of student artists.</p></div>
-                <a class="it-pill" data-nav="true" asp-controller="Campus" asp-action="Index">Explore campus music</a>
-            </section>
-
-            <section class="it-unheard-entry" aria-labelledby="unheardEntryTitle">
-                <div><div class="it-kicker it-kicker-dark">UNHEARD · FAIR DISCOVERY</div>
-                    <h2 id="unheardEntryTitle">Listen before you know.</h2>
-                    <p>Discover student artists without the influence of names, artwork or play counts.</p></div>
-                <a class="it-pill" data-nav="true" asp-controller="Unheard" asp-action="Index">Start blind listening</a>
-            </section>
-
-            <section class="it-pulse-entry" aria-labelledby="pulseEntryTitle">
-                <div><div class="it-kicker it-kicker-dark">CAMPUS PULSE · COMMUNITY SOUNDTRACK</div>
-                    <h2 id="pulseEntryTitle">One campus, many rhythms.</h2>
-                    <p>Choose today's listening vibe and discover a mix shaped by the community.</p></div>
-                <a class="it-pill" data-nav="true" asp-controller="CampusPulse" asp-action="Index">Explore Campus Pulse</a>
-            </section>
-
-        </div>
-    }
-
     @if (queue.Count > 0 && spot != null)
     {
+        @if (Model.Recent.Count > 0)
+        {
+            <section aria-labelledby="recentTitle" class="recent-listens">
+                <h2 class="it-h2" id="recentTitle">Listen again</h2>
+                <div class="it-shelf-grid">
+                    @foreach (var t in Model.Recent)
+                    {
+                        <partial name="_DiscoverTrack" model="@((t, string.Empty))" />
+                    }
+                </div>
+            </section>
+        }
+
+        <section id="shelf" aria-labelledby="shelfTitle">
+            <div class="it-section-head">
+                <h2 class="it-h2" id="shelfTitle">@Model.ShelfTitle</h2>
+                <span class="it-shelf-count">@Model.Shelf.Count @Plural(Model.Shelf.Count, "song", "songs")</span>
+                @if (Model.Filtered)
+                {
+                    <div class="sig-filters" role="group" aria-label="Active filters">
+                        @if (!string.IsNullOrEmpty(Model.College))
+                        {
+                            <a data-nav asp-controller="Home" asp-action="Index" asp-route-genre="@Model.Genre" asp-fragment="shelf"
+                               aria-label="Remove college filter @Model.College">@Model.College <span aria-hidden="true">×</span></a>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.Genre))
+                        {
+                            <a data-nav asp-controller="Home" asp-action="Index" asp-route-college="@Model.College" asp-fragment="shelf"
+                               aria-label="Remove genre filter @Model.Genre">@Model.Genre <span aria-hidden="true">×</span></a>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.College) && !string.IsNullOrEmpty(Model.Genre))
+                        {
+                            <a data-nav asp-controller="Home" asp-action="Index" asp-fragment="shelf">Clear both</a>
+                        }
+                    </div>
+                    <a class="it-link" data-nav="true" asp-controller="Collections" asp-action="Index" asp-route-kind="filter"
+                       asp-route-college="@Model.College" asp-route-genre="@Model.Genre">Open collection</a>
+                }
+                else
+                {
+                    <a class="it-link" data-nav="true" asp-controller="Collections" asp-action="Index" asp-route-kind="newest">See all new releases</a>
+                }
+            </div>
+
+            @if (Model.Shelf.Count == 0)
+            {
+                <p class="it-muted">No songs match yet. Try another college or genre.</p>
+            }
+            else
+            {
+                <div class="it-shelf-grid">
+                    @foreach (var t in Model.Shelf)
+                    {
+                        <partial name="_DiscoverTrack" model="@((t, string.Empty))" />
+                    }
+                </div>
+            }
+        </section>
+
+        <nav class="campus-links" aria-label="Campus discovery">
+            <a data-nav asp-controller="Campus" asp-action="Index"><strong>Himig ng Iskolar</strong>Explore songs by campus landmark</a>
+            <a data-nav asp-controller="Unheard" asp-action="Index"><strong>Unheard</strong>Listen before the artist reveal</a>
+            <a data-nav asp-controller="CampusPulse" asp-action="Index"><strong>Campus Pulse</strong>Vote for today’s campus mix</a>
+        </nav>
+
         <section id="iskoExpress" tabindex="-1" data-scene="sunset" class="it-card it-journey" aria-label="Isko Express">
             <div class="ac-route-empty" id="acRouteEmpty" hidden>
                 <h2>Your queue is empty</h2>
@@ -210,19 +242,6 @@
             </div>
         </section>
 
-        <section id="browse" aria-labelledby="collegeTitle">
-            <h2 class="it-h2" id="collegeTitle">Browse by college</h2>
-            <div class="it-chips">
-                <a class="it-chip@(Model.College == null ? " on" : "")" aria-current="@(Model.College == null ? "true" : null)" data-nav="true" asp-controller="Home" asp-action="Index"
-                   asp-route-genre="@Model.Genre" asp-fragment="shelf">All</a>
-                @foreach (var c in Colleges.Filters)
-                {
-                    <a class="it-chip@(Model.College == c ? " on" : "")" aria-current="@(Model.College == c ? "true" : null)" data-nav="true" asp-controller="Home" asp-action="Index"
-                       asp-route-college="@c" asp-route-genre="@Model.Genre" asp-fragment="shelf">@c</a>
-                }
-            </div>
-        </section>
-
         @if (Model.Genres.Count > 0)
         {
             <section aria-labelledby="genresTitle">
@@ -231,7 +250,7 @@
                     @for (var i = 0; i < Model.Genres.Count; i++)
                     {
                         var g = Model.Genres[i];
-                        <a class="it-genre@(Model.Genre == g.Name ? " on" : "")" data-art-index="@GenreArt(g.Name, i)"
+                        <a class="it-genre@(Model.Genre == g.Name ? " on" : "")" data-art-index="@GenreArtwork.Index(g.Name)"
                            aria-current="@(Model.Genre == g.Name ? "true" : null)" data-nav="true" asp-controller="Home" asp-action="Index"
                            asp-route-college="@Model.College" asp-route-genre="@(Model.Genre == g.Name ? null : g.Name)"
                            asp-fragment="shelf">
@@ -243,50 +262,17 @@
             </section>
         }
 
-        <section id="shelf" aria-labelledby="shelfTitle">
-            <div class="it-section-head">
-                <h2 class="it-h2" id="shelfTitle">@Model.ShelfTitle</h2>
-                <span class="it-shelf-count">@Model.Shelf.Count @Plural(Model.Shelf.Count, "song", "songs")</span>
-                @if (Model.Filtered)
+        <section id="browse" aria-labelledby="collegeTitle">
+            <h2 class="it-h2" id="collegeTitle">Browse by college</h2>
+            <div class="it-chips">
+                <a class="it-chip@(Model.College == null ? " on" : "")" aria-current="@(Model.College == null ? "true" : null)" data-nav="true" asp-controller="Home" asp-action="Index"
+                   asp-route-genre="@Model.Genre" asp-fragment="shelf">All</a>
+                @foreach (var c in Colleges.Filters)
                 {
-                    <div class="sig-filters" role="group" aria-label="Active filters">
-                        @if (!string.IsNullOrEmpty(Model.College))
-                        {
-                            <a data-nav asp-controller="Home" asp-action="Index" asp-route-genre="@Model.Genre" asp-fragment="shelf"
-                               aria-label="Remove college filter @Model.College">@Model.College <span aria-hidden="true">×</span></a>
-                        }
-                        @if (!string.IsNullOrEmpty(Model.Genre))
-                        {
-                            <a data-nav asp-controller="Home" asp-action="Index" asp-route-college="@Model.College" asp-fragment="shelf"
-                               aria-label="Remove genre filter @Model.Genre">@Model.Genre <span aria-hidden="true">×</span></a>
-                        }
-                        @if (!string.IsNullOrEmpty(Model.College) && !string.IsNullOrEmpty(Model.Genre))
-                        {
-                            <a data-nav asp-controller="Home" asp-action="Index" asp-fragment="shelf">Clear both</a>
-                        }
-                    </div>
-                    <a class="it-link" data-nav="true" asp-controller="Collections" asp-action="Index" asp-route-kind="filter"
-                       asp-route-college="@Model.College" asp-route-genre="@Model.Genre">Open collection</a>
-                }
-                else
-                {
-                    <a class="it-link" data-nav="true" asp-controller="Collections" asp-action="Index" asp-route-kind="newest">See all new releases</a>
+                    <a class="it-chip@(Model.College == c ? " on" : "")" aria-current="@(Model.College == c ? "true" : null)" data-nav="true" asp-controller="Home" asp-action="Index"
+                       asp-route-college="@c" asp-route-genre="@Model.Genre" asp-fragment="shelf">@c</a>
                 }
             </div>
-
-            @if (Model.Shelf.Count == 0)
-            {
-                <p class="it-muted">No songs match yet. Try another college or genre.</p>
-            }
-            else
-            {
-                <div class="it-shelf-grid">
-                    @foreach (var t in Model.Shelf)
-                    {
-                        <partial name="_DiscoverTrack" model="@((t, string.Empty))" />
-                    }
-                </div>
-            }
         </section>
 
         <div id="itPlayer" class="visually-hidden"
@@ -307,6 +293,10 @@
         </div>
     }
 
+    @if (queue.Count == 0)
+    {
+        <a data-nav asp-controller="Catalogues" asp-action="Index">Explore the campus catalogue</a>
+    }
     @if (signedIn)
     {
         <section class="ac-dedications" aria-labelledby="discoverDedicationsTitle">

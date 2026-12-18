@@ -325,3 +325,20 @@
 #iskoExpress .ac-route-empty h2 { font: italic 600 clamp(1.7rem,3vw,2.8rem)/1.15 var(--ac-serif); color: var(--it-tx); }
 #iskoExpress .ac-route-empty > div { display: flex; flex-wrap: wrap; justify-content: center; gap: .65rem; margin-top: 1rem; }
 #iskoExpress, #shelf, #campusTracksTitle { scroll-margin-top: calc(var(--it-sticky-header-h,72px) + 1rem); }
+
+.ac-charts .tt-info.chart-credit { display:flex; flex-direction:row; align-items:center; min-width:0; gap:.85rem; overflow-wrap:anywhere; }
+.chart-credit > :is(img,.it-art) { flex:0 0 52px; width:52px; height:52px; border-radius:.6rem; object-fit:cover; }
+.chart-credit .tt-muted { display:block; }
+.chart-credit .tt-muted a { color:inherit; }
+.track-transport { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem; }
+.release-tag { display:inline-block; font:600 .75rem/1.4 var(--it-font-body); padding:.15rem .45rem; border:1px solid currentColor; border-radius:.4rem; }
+.track-lyrics { max-height:20rem; overflow:auto; line-height:1.7; }
+.track-lyrics summary { font-weight:700; }
+.related-songs { margin-top:2rem; }
+.related-songs > div { display:flex; gap:.5rem 1.5rem; flex-wrap:wrap; padding:1rem 0; border-bottom:1px solid var(--it-ln); }
+.related-songs a { color:var(--it-tx); text-underline-offset:.2em; }
+.related-songs a:first-child { font-weight:700; }
+.related-songs,.track-lyrics,.it-track-facts { overflow-wrap:anywhere; }
+@media(max-width:32rem) {
+    .ac-charts .tt-info.chart-credit { align-items:flex-start; flex-direction:column; gap:.35rem; }
+}

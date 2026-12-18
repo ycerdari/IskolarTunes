@@ -53,6 +53,28 @@ public class JourneySpotlightTests
         Assert.DoesNotContain(home.Queue, song => song.Id == draft.Id);
     }
 
+    [Fact]
+    public async Task ListenAgainUsesOnlyTheListenersDistinctEligibleSongsAndRespectsPrivateMode()
+    {
+        await using var db = CreateDatabase();
+        db.Users.AddRange(new ApplicationUser { Id = "listener" }, new ApplicationUser { Id = "other" });
+        var earlier = AddSong(db, "Earlier");
+        var latest = AddSong(db, "Latest");
+        var hidden = AddSong(db, "Hidden");
+        hidden.ActiveTakedownReportId = 12;
+        var other = AddSong(db, "Other");
+        foreach (var song in new[] { earlier, latest, latest, hidden, other })
+            db.TrackPlays.Add(new TrackPlay { Track = song, UserId = song == other ? "other" : "listener",
+                PlayedAt = song == earlier ? DateTime.UtcNow.AddDays(-1) : DateTime.UtcNow });
+        await db.SaveChangesAsync();
+        var home = await Discover(db);
+        Assert.Equal(new[] { latest.Id, earlier.Id }, home.Recent.Select(t => t.Id));
+        Assert.Single(home.Queue, t => t.Id == latest.Id);
+        db.UserSettings.Add(new UserSetting { UserId = "listener", Key = "priv", Value = "1" });
+        await db.SaveChangesAsync();
+        Assert.Empty((await Discover(db)).Recent);
+    }
+
     private static ApplicationDbContext CreateDatabase() =>
         new(new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);

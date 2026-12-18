@@ -75,9 +75,11 @@ else
                                 <span class="it-tracks-art-placeholder ac-cover it-g@(item.Id % 5)" aria-hidden="true"></span>
                             }
                         </td>
-                        <td class="it-tracks-title"><a data-nav="true" asp-action="Details" asp-route-id="@item.Id">@item.Title</a></td>
+                        <td class="it-tracks-title"><a data-nav="true" asp-action="Details" asp-route-id="@item.Id">@item.Title</a>
+                            @if (item.IsExplicit) { <small class="release-tag">Explicit</small> }
+                        </td>
                         <td class="it-tracks-col-artist">
-                            @(item.ArtistName)
+                            <a data-nav asp-controller="Artists" asp-action="Details" asp-route-id="@item.UploaderId">@item.ArtistName</a>
                             @if (!string.IsNullOrWhiteSpace(item.College))
                             {
                                 <small class="ac-college">@item.College</small>
@@ -105,8 +107,7 @@ else
                                 <a class="it-tracks-button it-tracks-button-quiet" data-nav="true" asp-action="Details" asp-route-id="@item.Id" aria-label="Details for @item.Title">Details</a>
                                 @if (item.UploaderId == currentUserId)
                                 {
-                                    <a class="it-tracks-button it-tracks-button-quiet" asp-action="Edit" asp-route-id="@item.Id" aria-label="Edit @item.Title">Edit</a>
-                                    <a class="it-tracks-button it-tracks-button-danger" asp-action="Delete" asp-route-id="@item.Id" aria-label="Delete @item.Title">Delete</a>
+                                    <a class="it-tracks-button it-tracks-button-quiet" asp-controller="Studio" asp-action="Edit" asp-route-id="@item.Id">Edit in Studio</a>
                                 }
                             </div>
                         </td>

@@ -14,6 +14,7 @@ on:
       - perf/frontend-stability
       - perf/search-media
       - feature/guest-discovery
+      - ui/discovery-refinement
       - feature/dedications-scrapbook-board
       - feature/dedications-y2k-classroom
   workflow_dispatch:

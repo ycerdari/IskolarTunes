@@ -39,7 +39,7 @@ namespace IskolarTunes.Controllers
             var since = DateTime.UtcNow.AddDays(-7);
             var all = _context.Tracks.AsNoTracking().PublicTracks(allowExplicit);
 
-            vm.Latest = await Project(all.OrderByDescending(t => t.UploadedAt).ThenByDescending(t => t.Id).Take(10), userId, since)
+            vm.Latest = await Project(all.OrderByDescending(t => t.FirstPublishedAt ?? t.UploadedAt).ThenByDescending(t => t.Id).Take(10), userId, since)
                 .ToListAsync();
 
             if (vm.Filtered)
@@ -49,12 +49,20 @@ namespace IskolarTunes.Controllers
                 if (genre != null)
                     shelf = shelf.InGenre(genre);
 
-                vm.Shelf = await Project(shelf.OrderByDescending(t => t.UploadedAt).ThenByDescending(t => t.Id).Take(10), userId, since)
+                vm.Shelf = await Project(shelf.OrderByDescending(t => t.FirstPublishedAt ?? t.UploadedAt).ThenByDescending(t => t.Id).Take(10), userId, since)
                     .ToListAsync();
             }
             else
             {
                 vm.Shelf = vm.Latest;
+            }
+
+            if (!vm.Filtered && prefs["priv"] != "1")
+            {
+                var recent = all.Where(t => t.Plays.Any(p => p.UserId == userId))
+                    .OrderByDescending(t => t.Plays.Where(p => p.UserId == userId).Max(p => p.PlayedAt))
+                    .ThenBy(t => t.Id).Take(5);
+                vm.Recent = await Project(recent, userId, since).ToListAsync();
             }
 
             var weekly = all.Where(track => track.Plays.Any(play => play.PlayedAt >= since));

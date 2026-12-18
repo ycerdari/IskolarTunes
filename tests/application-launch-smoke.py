@@ -214,7 +214,17 @@ request("/Playlists/AddTrack", {"playlistId":playlist_id, "trackId":chosen, "__R
 assert all(t["id"] != chosen for t in json.loads(request(choices_url))["tracks"])
 print("PASS shared picker projections, search, capsule field and playlist membership")
 assert 'data-play=' in request("/Tracks")
-assert 'data-play=' in request(f"/Tracks/Details/{chosen}")
+detail = request(f"/Tracks/Details/{chosen}")
+assert 'data-play=' in detail and 'data-bulk="save"' in detail and 'data-bulk="share"' in detail
+assert "<dt>Duration</dt>" in detail and "Report track" in detail
+discover = request("/")
+assert 'data-spot-details=' in discover and 'class="it-shelf-title" data-nav' in discover
+assert discover.index('id="shelf"') < discover.index('class="campus-links"')
+browse = request("/catalogues")
+assert "genre-panel" in browse and "released in 7 days" in browse and "with plays" in browse
+assert 'class="is-empty"' not in browse
+assert "Campus charts" in request("/Tracks/Trending") or "Fair Rotation" in request("/Tracks/Trending")
+print("PASS signed-in discovery links, track actions, charts and populated Browse facets")
 assert "Picker QA" in request("/library")
 queue = json.loads(request("/Tracks?queue=true"))["data"]["tracks"]
 assert queue and len(queue) <= 60

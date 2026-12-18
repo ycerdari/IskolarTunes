@@ -26,7 +26,8 @@
         }
     </div>
     <div class="it-track-detail-body">
-        <div class="it-kicker it-kicker-dark">TRACK</div>
+        <div class="it-kicker it-kicker-dark">@Model.Visibility track</div>
+        @if (Model.IsExplicit) { <span class="release-tag">Explicit</span> }
         <h1>@Model.Title</h1>
         <p class="it-track-detail-artist">by <a class="it-link" data-nav asp-controller="Artists" asp-action="Details" asp-route-id="@Model.UploaderId">@Model.ArtistName</a></p>
         @if (Model.Visibility == TrackVisibility.Public && Model.Release is { } release && release.OwnerId == Model.UploaderId)
@@ -37,18 +38,39 @@
         }
         <dl class="it-track-facts">
             <div><dt>Genre</dt><dd>@(Model.Genre ?? "Not set")</dd></div>
+            @if (Model.DurationSeconds > 0)
+            {
+                <div><dt>Duration</dt><dd>@(Model.DurationSeconds / 60):@((Model.DurationSeconds % 60).ToString("00"))</dd></div>
+            }
+            @if (Model.Plays is int plays) { <div><dt>Plays</dt><dd>@plays.ToString("N0")</dd></div> }
+            @if (!string.IsNullOrWhiteSpace(Model.College)) { <div><dt>College</dt><dd>@Model.College</dd></div> }
+            @if (!string.IsNullOrWhiteSpace(Model.FeaturedArtists)) { <div><dt>Featuring</dt><dd>@Model.FeaturedArtists</dd></div> }
             <div><dt>Uploaded</dt><dd>@Model.UploadedAt.ToString("MMM d, yyyy")</dd></div>
         </dl>
         @if (!string.IsNullOrWhiteSpace(Model.Description))
         {
             <p class="it-track-detail-desc">@Model.Description</p>
         }
+        @if (Model.Lyrics.Count > 0)
+        {
+            <details class="track-lyrics">
+                <summary>Lyrics</summary>
+                @foreach (var line in Model.Lyrics) { <div>@line.Text</div> }
+            </details>
+        }
+        <div data-single-track data-track-list="@Model.Title" class="track-transport">
         <button type="button" class="it-pill my-3" data-play="@Model.Id"
                 data-title="@Model.Title" data-artist="@(Model.ArtistName)"
                 data-college="@Model.College" data-duration="@Model.DurationSeconds" data-genre="@Model.Genre" data-has-cover="@(Model.HasCover ? "true" : "false")">
             <svg class="it-icon it-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"></path></svg>
             Play
         </button>
+        @if (Model.Visibility == TrackVisibility.Public)
+        {
+            <button class="it-pill it-pill-ghost" type="button" data-bulk="save">Add to playlist</button>
+            <button class="it-pill it-pill-ghost" type="button" data-bulk="share">Share</button>
+        }
+        </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
             <div class="tt">
@@ -66,10 +88,23 @@
             }
             @if (isOwner)
             {
-                <a class="it-pill it-pill-ghost" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
-                <a class="it-link" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
+                <a class="it-pill it-pill-ghost" asp-controller="Studio" asp-action="Edit" asp-route-id="@Model.Id">Edit in Studio</a>
             }
             <a class="it-link" data-nav="true" asp-action="Index">Back to tracks</a>
         </div>
     </div>
 </div>
+
+@if (Model.Related.Count > 0)
+{
+    <section class="related-songs" aria-labelledby="relatedTitle">
+        <h2 id="relatedTitle">More from this artist or genre</h2>
+        @foreach (var song in Model.Related)
+        {
+            <div>
+                <a data-nav asp-action="Details" asp-route-id="@song.Id">@song.Title</a>
+                <a data-nav asp-controller="Artists" asp-action="Details" asp-route-id="@song.UploaderId">@song.ArtistName</a>
+            </div>
+        }
+    </section>
+}

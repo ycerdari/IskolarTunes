@@ -1,24 +1,24 @@
 @using IskolarTunes.ViewModels
 @model CatalogueViewModel
 @{
-    ViewData["Title"] = "Browse catalogues";
+    ViewData["Title"] = "Browse";
     string Songs(int count, string adjective = "") => $"{count} {adjective}{(count == 1 ? "song" : "songs")}";
     var highlights = new (string Name, string Detail, string? Url)[]
     {
         ("Himig ng Iskolar", "Campus songs and stories", Url.Action("Index", "Campus")),
         ("Unheard", "Blind listening and fair discovery", Url.Action("Index", "Unheard")),
         ("Campus Pulse", "Daily community listening mix", Url.Action("Index", "CampusPulse")),
-        ("New releases", Songs(Model.PublicSongCount), Url.Action("Index", "Collections", new { kind = "newest" })),
-        ("Charts", Songs(Model.PublicSongCount), Url.Action("Index", "Collections", new { kind = "top" })),
-        ("Dedications", Songs(Model.DedicatedSongCount, "dedicated "), Url.Action("Index", "Home") + "#dedicationsWall"),
+        ("New releases", Songs(Model.NewThisWeek) + " released in 7 days", Url.Action("Index", "Collections", new { kind = "newest" })),
+        ("Charts", Songs(Model.PlayedSongs) + " with plays", Url.Action("Index", "Collections", new { kind = "top" })),
+        ("Dedications", Songs(Model.DedicatedSongCount, "dedicated "), Url.Action("Index", "Dedications")),
         ("Your library", Songs(Model.LikedSongCount, "liked "), Url.Action("Index", "Library"))
     };
     var sections = new (string Title, string Id, IEnumerable<(string Name, string Detail, string? Url)> Tiles)[]
     {
         ("Highlights", "highlights", highlights),
-        ("Genres", "genres", Model.Genres.Select(tile => (tile.Name, Songs(tile.SongCount), Url.Action("Index", "Collections", new { kind = "filter", genre = tile.Value })))),
-        ("Release types", "releaseTypes", Model.ReleaseTypes.Select(tile => (tile.Name, Songs(tile.SongCount), Url.Action("Index", "Collections", new { kind = "type", type = tile.Value })))),
-        ("Colleges", "colleges", Model.Colleges.Select(tile => (tile.Name, Songs(tile.SongCount), Url.Action("Index", "Collections", new { kind = "filter", college = tile.Value })))),
+        ("Genres", "genres", Model.Genres.Where(tile => tile.SongCount > 0).Select(tile => (tile.Name, Songs(tile.SongCount), Url.Action("Index", "Collections", new { kind = "filter", genre = tile.Value })))),
+        ("Release types", "releaseTypes", Model.ReleaseTypes.Where(tile => tile.SongCount > 0).Select(tile => (tile.Name, Songs(tile.SongCount), Url.Action("Index", "Collections", new { kind = "type", type = tile.Value })))),
+        ("Colleges", "colleges", Model.Colleges.Where(tile => tile.SongCount > 0).Select(tile => (tile.Name, Songs(tile.SongCount), Url.Action("Index", "Collections", new { kind = "filter", college = tile.Value })))),
         ("Artists", "artists", Model.Artists.Select(artist => (artist.Name,
             string.IsNullOrWhiteSpace(artist.College) ? Songs(artist.SongCount) : $"{artist.College} · {Songs(artist.SongCount)}",
             Url.Action("Details", "Artists", new { id = artist.UserId }))))
@@ -55,15 +55,20 @@
             }
             else if (!group.Tiles.Any())
             {
-                <p>No entries yet.</p>
+                <p>No public songs in this section yet.</p>
             }
             else
             {
                 <ul class="it-catalogue-grid">
                     @foreach (var tile in group.Tiles)
                     {
-                        <li class="@(tile.Detail.StartsWith("0 ") ? "is-empty" : "")">
+                        <li>
                             <a class="it-catalogue-tile" href="@tile.Url" data-nav="true">
+                                @if (group.Id == "genres")
+                                {
+                                    var panel = GenreArtwork.Index(tile.Name);
+                                    <span class="genre-panel" aria-hidden="true" style="background-position: @(panel % 2 * 100)% @(panel / 2 * 100 / 3)%"></span>
+                                }
                                 <strong>@tile.Name</strong>
                                 <span>@tile.Detail</span>
                             </a>

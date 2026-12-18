@@ -16,6 +16,9 @@
     function attach(home) {
         const hero = home.querySelector('.ac-spotlight');
         const button = hero.querySelector('[data-play]');
+        const label = hero.querySelector('[data-spot-label]');
+        const initialLabel = label.textContent;
+        const details = hero.querySelector('[data-spot-details]');
         const title = hero.querySelector('#heroTitle');
         const artist = hero.querySelector('[data-artist-base]');
         const college = hero.querySelector('[data-spot-college]');
@@ -28,7 +31,7 @@
         const tracks = new Map();
         home.querySelectorAll('#itInitialQueue li').forEach(li => tracks.set(Number(li.dataset.id), li));
         const featured = player.trackFromElement(Number(button.dataset.play), button);
-        const songs = home.querySelectorAll('.it-shelf[data-play]');
+        const songs = home.querySelectorAll('.it-shelf [data-play]');
         let visible = true, recordKey, lastId, lastPlaying, lastCredit;
         let reveal = [];
 
@@ -117,6 +120,7 @@
             const id = Number(song.id);
             if (!Number.isSafeInteger(id) || id <= 0) return;
             const playing = !!current && player.isPlaying();
+            label.textContent = playing ? 'Now playing' : id === featured.id ? initialLabel : 'In your queue';
             const item = tracks.get(id);
             const artistId = song.artistId || item?.dataset.artistId;
             const hasCover = song.hasCover === true;
@@ -130,6 +134,9 @@
             const credit = JSON.stringify([data, artistId]);
             if (credit !== lastCredit) {
                 Object.assign(button.dataset, data);
+                const destination = new URL(details.dataset.spotDetails, document.baseURI);
+                destination.searchParams.set('id', id);
+                details.href = destination.href;
                 title.textContent = data.title;
                 title.classList.toggle('ac-long', data.title.length > 22);
                 artist.textContent = data.artist;

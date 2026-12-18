@@ -143,7 +143,7 @@
     document.addEventListener('click', async e => {
         const trigger = e.target.closest('[data-bulk], [data-play]');
         const list = trigger?.closest('[data-track-list]');
-        if (!list) return;
+        if (!list || (list.hasAttribute('data-single-track') && !trigger.dataset.bulk)) return;
         e.preventDefault();
         e.stopPropagation();
         const op = trigger.dataset.bulk || 'play';
@@ -256,6 +256,11 @@
             // Keep Play and My library adjacent in both visual and keyboard order.
             if (button.parentElement.matches('.ac-spotlight .it-hero-actions')) {
                 button.parentElement.append(more);
+                return;
+            }
+            const tile = button.closest('.it-song-tile');
+            if (tile) {
+                tile.append(more);
                 return;
             }
             const wrapper = document.createElement('div');
