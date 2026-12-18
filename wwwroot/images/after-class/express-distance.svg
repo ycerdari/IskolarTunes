@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 160" width="1440" height="160">
+  <defs>
+    <linearGradient id="haze" x2="0" y2="1"><stop stop-color="#88afbf"/><stop offset="1" stop-color="#e8bca4"/></linearGradient>
+    <pattern id="blocks" width="476" height="160" patternUnits="userSpaceOnUse">
+      <path fill="url(#haze)" d="M0 160V80h20V45h21v33h20v-7h18v20h15V56h22V30h24v45h29V64h15v9h21V48h36v56h17V72h17V34h18V19h5V9h4v10h6v15h18v55h28V63h16V45h18v33h12v13h24V70h18V55h24v24h10v81z"/>
+      <path d="M26 45v39m95-54v40m8-40v43m85-25v43m10-43v47m10-47v51m51-65v49m30-49v44m67-33v41m66-31v20" stroke="#fff9d5" stroke-width="3" opacity=".44"/>
+      <path d="M96 62h17m-17 6h17m-17 6h17m183-31h23m-23 8h23m-23 8h23m-23 8h23M374 51h11m-11 6h11m-11 6h11" stroke="#557599" stroke-width="2" opacity=".64"/>
+    </pattern>
+  </defs>
+  <path fill="#7b9dc2" opacity=".38" d="M0 75 35 66 69 69 110 55 156 61 242 34 284 52 304 50 366 77 419 66 432 72 530 34 585 53 600 51 666 77 752 36 783 42 817 55 859 47 947 81 995 59 1032 62 1099 31 1113 38 1127 35 1178 58 1210 52 1250 70 1330 35 1371 46 1440 75V160H0Z"/>
+  <path fill="url(#blocks)" opacity=".79" d="M0 0H1440V160H0Z"/>
+</svg>

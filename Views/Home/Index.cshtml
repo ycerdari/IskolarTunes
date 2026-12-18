@@ -179,7 +179,7 @@
             <a data-nav asp-controller="CampusPulse" asp-action="Index"><strong>Campus Pulse</strong>Vote for today’s campus mix</a>
         </nav>
 
-        <section id="iskoExpress" tabindex="-1" data-scene="sunset" class="it-card it-journey" aria-label="Isko Express">
+        <section id="iskoExpress" tabindex="-1" data-scene="day" class="it-card it-journey" aria-label="Isko Express">
             <div class="ac-route-empty" id="acRouteEmpty" hidden>
                 <h2>Your queue is empty</h2>
                 <div>
@@ -188,6 +188,17 @@
                 </div>
             </div>
             <div class="it-led">
+                <div class="au-sky" aria-hidden="true">
+                    <i class="au-daylight"></i>
+                    <i class="au-nightfall"></i>
+                    <i class="au-dawn"></i>
+                    <i class="au-midnight"></i>
+                    <i class="au-sun"></i>
+                    <i class="au-moon"></i>
+                    <i class="au-clouds"></i>
+                    <i class="au-flock"></i>
+                    <i class="au-meteor"></i>
+                </div>
                 <div class="ac-route-info">
                     <p class="ac-route-badge">Isko Express <span id="acRouteStatus">Paused</span></p>
                     <h2 class="it-led-main" id="itTicker">@spot.Title</h2>
@@ -206,13 +217,33 @@
             <div class="au-route-row">
                 <div class="au-arrival"><small>Up next</small><strong id="auNextStop"></strong></div>
                 <button type="button" data-action="show-panel" data-panel-tab="queue" aria-controls="itPlayerPanel" aria-expanded="false">Queue</button>
-                <label hidden class="au-scene">Scene
-                    <select id="auScene">
-                        <option value="sunset">Golden Dismissal</option>
-                        <option value="night">Manila After Dark</option>
-                        <option value="rain">Rainy Semester</option>
-                    </select>
-                </label>
+                <fieldset hidden id="auScene" class="au-scene">
+                    <legend class="visually-hidden">Isko Express scene</legend>
+                    <label title="Sunrise">
+                        <input type="radio" name="expressScene" value="sunrise" />
+                        <span class="au-scene-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18h20M5 21h14M6 15a6 6 0 0 1 12 0M12 6V1m-3 3 3-3 3 3M2 9l2 1.5M22 9l-2 1.5M2 15h1m18 0h1"/></svg>Sunrise</span>
+                    </label>
+                    <label title="Campus Daylight">
+                        <input type="radio" name="expressScene" value="day" checked />
+                        <span class="au-scene-face"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Day</span>
+                    </label>
+                    <label title="Golden Dismissal">
+                        <input type="radio" name="expressScene" value="sunset" />
+                        <span class="au-scene-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17h20M6 21h12M6 14a6 6 0 0 1 12 0M12 3v2M2.5 7l2 1.5M21.5 7l-2 1.5M2 13h1m18 0h1"/></svg>Sunset</span>
+                    </label>
+                    <label title="Manila After Dark">
+                        <input type="radio" name="expressScene" value="night" />
+                        <span class="au-scene-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11ZM17 3v6m-3-3h6"/></svg>Night</span>
+                    </label>
+                    <label title="Midnight">
+                        <input type="radio" name="expressScene" value="midnight" />
+                        <span class="au-scene-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 10a7 7 0 1 1-7-7 7 7 0 0 0 7 7ZM17 2l1.2 3.8L22 7l-3.8 1.2L17 12l-1.2-3.8L12 7l3.8-1.2ZM19 15v5m-2.5-2.5h5"/></svg>Midnight</span>
+                    </label>
+                    <label title="Rainy Semester">
+                        <input type="radio" name="expressScene" value="rain" />
+                        <span class="au-scene-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15a4 4 0 0 1 1-8 6 6 0 0 1 11 1 4 4 0 0 1 2 7M9 14l-2 5m7-5-3 7m7-5-1 3"/></svg>Rain</span>
+                    </label>
+                </fieldset>
             </div>
 
             <div class="it-controls">

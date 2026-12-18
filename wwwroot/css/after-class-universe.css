@@ -20,23 +20,258 @@
 .au-ride-link:hover { color: white; }
 .ac-cinema .ac-spotlight .it-hero-actions { flex-wrap: wrap; }
 
-/* Stationary sunset, moving skyline, viaduct, light and road, with a common ground line. */
-#iskoExpress { --sky: #75333a; --rim: #fdab60; --disc: #ffe6a1; --ink: #1c0c18;
-    background: linear-gradient(130deg,#160b16,#481328 54%,#1a0c18); overflow: hidden;
-    scroll-margin-top: .25rem; }
-#iskoExpress[data-scene=night] { --sky: #1d1c45; --rim: #d57073; --disc: #dbdafa; --ink: #100d26; background: #130e23; }
-#iskoExpress[data-scene=rain] { --sky: #29354c; --rim: #bd7d79; --disc: #ffc495; --ink: #130f20; background: #1c1524; }
-#iskoExpress .au-stage { position: relative; isolation: isolate; --line: clamp(148px,15vw,208px); }
+/* Day (-1) crosses sunset (0) into night (1) and midnight (2). Sunrise uses
+   the same horizon as sunset, with the sun rising on the opposite side. */
+@property --au-hour {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+}
+@property --au-dawn {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+}
+#iskoExpress {
+    --line: clamp(178px,15vw,208px);
+    --sun-travel: calc(var(--line) * .74);
+    --moon-travel: calc(var(--line) * 1.24);
+    --ink: #1c0c18;
+    background: linear-gradient(130deg,#160b16,#481328 54%,#1a0c18);
+    overflow: hidden;
+    scroll-margin-top: .25rem;
+}
+#iskoExpress:is([data-scene=night],[data-scene=midnight]) { --ink: #100d26; }
+#iskoExpress[data-scene=rain] { --ink: #130f20; }
+#iskoExpress :is(.it-led,.au-horizon) {
+    --au-hour: 0;
+    --day: max(0, calc(0 - var(--au-hour)));
+    --night: clamp(0, var(--au-hour), 1);
+    --midnight: max(0, calc(var(--au-hour) - 1));
+    --au-dawn: 0;
+    --rain: 0;
+}
+#iskoExpress[data-scene=sunrise] :is(.it-led,.au-horizon) { --au-dawn: 1; }
+#iskoExpress[data-scene=midnight] :is(.it-led,.au-horizon) { --au-hour: 2; }
+#iskoExpress[data-scene=day] :is(.it-led,.au-horizon) { --au-hour: -1; }
+#iskoExpress[data-scene=night] :is(.it-led,.au-horizon) { --au-hour: 1; }
+#iskoExpress[data-scene=rain] :is(.it-led,.au-horizon) { --rain: 1; }
+@media (prefers-reduced-motion:no-preference) {
+    html:not([data-it-rmot]) #iskoExpress.au-animate-sky :is(.it-led,.au-horizon) {
+        transition: --au-hour 1.85s cubic-bezier(.42,0,.2,1), --au-dawn 1.85s cubic-bezier(.42,0,.2,1);
+    }
+    html:not([data-it-rmot]) #iskoExpress.au-animate-sky .au-sky::after,
+    html:not([data-it-rmot]) #iskoExpress.au-animate-sky .au-sun {
+        transition: opacity .65s ease;
+    }
+}
+
+/* The same sky continues behind the song title down to the wheels.
+   Keep it separate from the stage so rain and route measurements stay unchanged. */
+#iskoExpress .it-led {
+    position: relative;
+    isolation: isolate;
+    container-type: inline-size;
+    /* Switch to maroon lettering as the pale sky becomes dominant. */
+    --day-ink: clamp(0%, calc((var(--day) - .46) * 1200%), 100%);
+}
+#iskoExpress .it-led :is(.ac-route-badge,#acRouteNumber) { color: color-mix(in srgb, #ffe2a1, #702139 var(--day-ink)); }
+#iskoExpress .it-led :is(.it-led-main,#acRouteClock) { color: color-mix(in srgb, #fff6e6, #381329 var(--day-ink)); }
+#iskoExpress .it-led :is(.it-led-sub,#acRouteStatus) { color: color-mix(in srgb, #efdcd4, #323555 var(--day-ink)); }
+#iskoExpress .it-led-main, #iskoExpress .it-led-sub {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+@media(min-width:781px) {
+    #iskoExpress .ac-route-info { max-width: 54%; }
+}
+#iskoExpress .ac-route-ticket { border-color: color-mix(in srgb, #ffda925e, #55243d70 var(--day-ink)); }
+#iskoExpress .au-sky {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    inset: 0 0 calc(7px - var(--line));
+    overflow: hidden;
+    background: linear-gradient(transparent, #75333a 42%, #fdab60 95%) bottom / 100% var(--line) no-repeat;
+}
+.au-sky i, .au-sky::after { position: absolute; inset: 0; }
+.au-sky .au-daylight {
+    opacity: var(--day);
+    background: radial-gradient(ellipse at 0 0, #f7f8ebad, transparent 55%),
+        linear-gradient(#77bcef, #a7e1f6 43%, #ffedc1 84%, #ffca89);
+}
+.au-sky .au-nightfall {
+    opacity: var(--night);
+    background: radial-gradient(ellipse at 70% 85%, #9096f655, transparent 54%),
+        linear-gradient(#0a102b, #17265b 42%, #524884 70%, #c97a82 96%);
+}
+.au-nightfall::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url('../images/after-class/express-stars.svg') center top / 820px 250px repeat;
+    mask-image: linear-gradient(90deg,#0002,black 45%,black 80%,#0002);
+}
+/* Keep the upper sky dark enough for the title during first light. */
+.au-sky .au-dawn {
+    opacity: var(--au-dawn);
+    background: radial-gradient(ellipse at 35% 101%,#fff7ab 8%,#ffbd67a6 27%,transparent 54%) bottom / 100% var(--line) no-repeat,
+        linear-gradient(#292048,#623463 30%,#c85970 53%,#ff9270 68%,#ffd389 90%) bottom / 100% calc(var(--line) + 72px) no-repeat,
+        #292048;
+}
+.au-sky .au-midnight {
+    opacity: var(--midnight);
+    background: radial-gradient(ellipse at 67% 114%,#4368b4,transparent 56%),
+        linear-gradient(#020516,#091331 54%,#1a3261 86%,#414980);
+}
+.au-midnight::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url('../images/after-class/express-stars.svg') center top / 820px 250px repeat,
+        url('../images/after-class/express-stars.svg') 28% 0 / 570px 174px repeat;
+    mask-image: linear-gradient(90deg,#0002 18%,black 44%,black 76%,#0002 88%),
+        linear-gradient(transparent calc(100% - var(--line)), black 86%);
+}
+.au-sky::after {
+    content: "";
+    opacity: var(--rain);
+    background: linear-gradient(#1c1524, #29354c 62%, #bd7d79 97%);
+    z-index: 0;
+}
+.au-sky .au-sun, .au-sky .au-moon {
+    inset: auto auto 0 69%;
+    border-radius: 50%;
+    aspect-ratio: 1;
+    z-index: 1;
+}
+.au-sky .au-sun {
+    width: clamp(78px, 9.5vw, 132px);
+    background: linear-gradient(#fff8bd, #ffac4d);
+    box-shadow: 0 0 42px 12px #ffbd6273, 0 0 96px 32px #ffda8166;
+    opacity: calc(1 - .72 * var(--rain));
+    transform: translate(calc(var(--au-hour) * min(10vw, 154px) - var(--au-dawn) * min(39vw, 630px)),
+        calc(-10% + var(--au-hour) * var(--sun-travel) - var(--au-dawn) * clamp(33px, 4.8vw, 66px)))
+        scale(calc(1 - .29 * var(--day) - .14 * var(--au-dawn)));
+}
+.au-sun::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: var(--day);
+    background: linear-gradient(#ffffec, #fff3ae);
+    box-shadow: 0 0 0 12px #fff9d744, 0 0 0 30px #fff7ce29, 0 0 0 60px #fffcdd17, 0 0 55px 36px #ffffc261;
+}
+.au-sun::after {
+    content: "";
+    position: absolute;
+    inset: -240%;
+    opacity: var(--au-dawn);
+    background: repeating-conic-gradient(from 4deg,#fff9ac4d,transparent 5deg 13deg, #ffeab238 14deg, transparent 23deg 32deg);
+    mask-image: radial-gradient(transparent 12%,black 12.4%,transparent 51%);
+}
+.au-sky .au-moon {
+    width: clamp(48px, 5.6vw, 76px);
+    background: #a9b9f431;
+    box-shadow: 0 0 0 7px #d8efff0d, 0 0 0 22px #d8efff08, 0 0 66px 12px #afcaff63;
+    opacity: var(--night);
+    transform: translate(calc((var(--night) - 1) * min(9vw, 138px) - var(--midnight) * min(11vw, 164px)),
+        calc(105% - var(--night) * var(--moon-travel) - var(--midnight) * 15%))
+        rotate(-32deg) scale(calc(1 + .12 * var(--midnight)));
+}
+.au-moon::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(135deg,#fffbdf,#c6e9ff);
+    mask-image: radial-gradient(circle at 80% 45%,transparent 49%,black 50%);
+}
+.au-moon::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: var(--midnight);
+    background: radial-gradient(circle at 58% 24%,#76a5d23d 0 8%, transparent 9%),
+        radial-gradient(circle at 68% 41%,#76a5d22e 0 15%, transparent 16%),
+        radial-gradient(circle at 79% 65%,#6796cf44 0 5%, transparent 6%),
+        radial-gradient(circle at 26% 63%,#76a5d233 0 11%, transparent 12%),
+        radial-gradient(circle at 37% 43%,#fffdea 2%,#dfefff 54%,#96beef 86%);
+    box-shadow: 0 0 16px #cde7ff8f, 0 0 66px 12px #87bafa63;
+}
+.au-sky .au-clouds {
+    inset: auto -10% 46px;
+    z-index: 2;
+    height: clamp(136px, 16vw, 228px);
+    opacity: calc(.13 + var(--day) * .87 - var(--night) * .1 + var(--au-dawn) * .21);
+    background: url('../images/after-class/express-clouds.svg') center bottom / auto 100% repeat-x;
+    transform: translateX(calc((var(--night) - var(--day) - var(--au-dawn) * 1.4) * 6%));
+}
+.au-sky .au-flock {
+    inset: auto auto calc(var(--line) * .80) 46%;
+    z-index: 3;
+    width: clamp(110px, 16vw, 235px);
+    aspect-ratio: 4;
+    opacity: var(--au-dawn);
+    background: url('../images/after-class/express-flock.svg') center / contain no-repeat;
+    transform: translate(calc((var(--au-dawn) - 1) * 70%),calc((1 - var(--au-dawn)) * 90%));
+}
+.au-sky .au-meteor {
+    inset: 14% auto auto 57%;
+    width: clamp(62px, 8vw, 110px);
+    height: 2px;
+    border-radius: 100%;
+    background: linear-gradient(90deg,#fff,#b7e8ff99 14%, transparent);
+    opacity: 0;
+}
+@media (prefers-reduced-motion:no-preference) {
+    html:not([data-it-rmot]) #iskoExpress[data-scene=midnight] .au-meteor {
+        animation: au-meteor 9s 1.4s linear infinite paused;
+    }
+    html:not([data-it-rmot]) #iskoExpress[data-scene=midnight].au-in-motion .au-meteor {
+        animation-play-state: running;
+    }
+    @keyframes au-meteor {
+        0% { transform: rotate(-28deg) translateX(70%); opacity: 0; }
+        3% { opacity: 1; }
+        10%,100% { transform: rotate(-28deg) translateX(-185%); opacity: 0; }
+    }
+}
+#iskoExpress .au-stage { position: relative; isolation: isolate; }
 #iskoExpress .au-horizon { position: absolute; inset: 0 0 auto; height: calc(var(--line) - 7px); z-index: -1;
-    overflow: hidden; pointer-events: none; background: linear-gradient(180deg,transparent 0%,var(--sky) 42%,var(--rim) 95%); }
+    overflow: hidden; pointer-events: none; }
 .au-horizon i { position: absolute; bottom: 0; left: 0; background-position: bottom left; background-repeat: repeat-x; }
-.au-horizon .au-sun { left: 68%; bottom: 9%; aspect-ratio: 1; height: 66%; border-radius: 100%; opacity: .9;
-    background: linear-gradient(var(--disc),var(--rim)); box-shadow: 0 0 72px var(--rim); }
-[data-scene=night] .au-sun { bottom: 42%; height: 32%; }
-[data-scene=rain] .au-sun { opacity: .32; }
-.au-horizon .au-city { width: calc(100% + 1360px); height: 150px; opacity: .86; background-image: url('../images/after-class/skyline.svg'); background-size: 1360px 150px; }
-.au-horizon .au-bridge { width: calc(100% + 640px); height: 100px; background-image: url('../images/after-class/viaduct.svg'); background-size: 640px 96px; }
+.au-horizon::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: calc(.18 + .5 * var(--day) + .16 * var(--au-dawn) - .07 * var(--midnight));
+    background: url('../images/after-class/express-distance.svg') center bottom / 1440px 148px repeat-x;
+}
+.au-horizon .au-city {
+    width: calc(100% + 1360px); height: 150px; opacity: calc(.88 - .27 * var(--day));
+    background-image: url('../images/after-class/skyline.svg'); background-size: 1360px 150px;
+    filter: hue-rotate(calc(var(--day) * -112deg)) brightness(calc(1 + var(--day) * 1.25)) saturate(calc(1 - var(--day) * .42));
+}
+.au-horizon .au-bridge {
+    width: calc(100% + 640px); height: 100px;
+    background-image: url('../images/after-class/viaduct.svg'); background-size: 640px 96px;
+    filter: hue-rotate(calc(var(--day) * -80deg)) brightness(calc(1 + var(--day) * .52)) saturate(calc(1 - var(--day) * .45));
+}
 .au-horizon .au-lamps { width: calc(100% + 320px); height: 112px; background-image: url('../images/after-class/streetlamps.svg'); background-size: 320px 112px; }
+.au-lamps::after {
+    content: "";
+    position: absolute;
+    inset: -20px 0 0;
+    opacity: calc(1 - var(--day) - .65 * var(--au-dawn));
+    background: radial-gradient(ellipse 34px 34px at 85px 39px,#fffbd1,#ffba568c 22%,#ff902b00) 0 0 / 320px 132px repeat-x;
+}
 .au-horizon .au-road { height: 13px; width: calc(100% + 64px); border-top: 2px solid #fcc389;
     background: repeating-linear-gradient(90deg,#633342 0 34px,#1e101c 34px 64px) 0 4px/64px 3px repeat-x,var(--ink); }
 [data-scene=rain] .au-rain { inset: -64px 0 0; opacity: .35; background: repeating-linear-gradient(107deg,transparent 0 13px,#e3f3fc66 14px,transparent 15px 33px);
@@ -53,23 +288,94 @@
 .au-coach .au-wheel { transform-origin: 0 0; transform-box: view-box; }
 .au-coach .au-chassis { transition: transform .56s ease-out; }
 .au-in-motion .au-chassis { transform: translateY(-.65px); }
-#iskoExpress .au-route-row { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center;
+#iskoExpress .au-route-row { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center;
+    container: express-row / inline-size;
     padding: .4rem clamp(14px,3.6vw,58px) .85rem; }
 .au-arrival { flex: 1 1 12rem; min-width: 0; }
 .au-arrival small { color: #f6cd8d; text-transform: uppercase; letter-spacing: .14em; font-size: .67rem; display: block; }
 .au-arrival strong { font-size: .96rem; overflow-wrap: anywhere; }
-#iskoExpress .au-route-row :is(button,select) { color: #fff2dc; border: 1px solid #f1cb9066; background-color: #22111f;
+#iskoExpress .au-route-row > button { color: #fff2dc; border: 1px solid #f1cb9066; background-color: #22111f;
     min-height: 44px; border-radius: 99px; padding: .55rem .85rem; font: 600 .88rem/1.4 var(--it-font-body); max-width: 100%; }
-.au-scene { display: flex; align-items: center; gap: .6rem; margin: 0; color: #f2ce9c; font-size: .8rem; }
+/* Use Queue's raised surface and the primary playback finish when checked. */
+#iskoExpress .au-scene {
+    display: grid;
+    grid-template-columns: repeat(6, auto);
+    gap: .7rem;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    margin: 0;
+    border: 0;
+}
+.au-scene label { position: relative; min-width: 0; margin: 0; }
+.au-scene input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.au-scene-face {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .42rem;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+    height: 100%;
+    padding: .55rem .85rem;
+    border: 1px solid transparent;
+    border-radius: 99px;
+    font: 600 .88rem/1.4 var(--it-font-body);
+    pointer-events: none;
+}
+.au-scene svg { width: 1.2rem; height: 1.2rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.au-scene input:focus-visible + span { outline: 2px solid #ffdf89; outline-offset: 4px; }
+@container express-row (max-width: 61rem) {
+    #iskoExpress .au-arrival { flex-basis: 8rem; }
+    #iskoExpress .au-scene { flex-basis: 100%; grid-template-columns: repeat(6, minmax(0,1fr)); }
+    .au-scene-face { padding-inline: .25rem; }
+}
+@container express-row (max-width: 44rem) {
+    #iskoExpress .au-scene { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@container express-row (max-width: 23rem) {
+    #iskoExpress .au-scene { gap: .55rem; }
+    .au-scene-face { font-size: .8rem; padding: .3rem .12rem; gap: .2rem; }
+}
+@container express-row (max-width: 20rem) {
+    .au-scene-face { flex-direction: column; font-size: .75rem; gap: .1rem; border-radius: 1.3rem; }
+}
+@container express-row (max-width: 14rem) {
+    #iskoExpress .au-scene { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (forced-colors:active) {
+    .au-scene input:checked + span { outline: 2px solid Highlight; outline-offset: -4px; }
+    .au-scene input:focus-visible + span { outline-color: CanvasText; }
+}
 #iskoExpress :focus-visible { outline: 2px solid #ffdf89; outline-offset: 3px; }
+@media(max-width:780px) {
+    #iskoExpress .ac-route-ticket { max-width: 100%; overflow-wrap: anywhere; }
+    #iskoExpress {
+        --line: 188px;
+        --sun-travel: calc(var(--line) - 95px);
+        --moon-travel: calc(var(--line) - 16px);
+    }
+    .au-horizon::before { background-size: 1120px 106px; }
+    .au-midnight::before { mask-image: linear-gradient(#0002 calc(100% - var(--line)),black 64%); }
+    .au-sky .au-flock { bottom: 136px; left: 49%; }
+    .au-sky .au-meteor { top: auto; bottom: 175px; left: 52%; }
+    .au-sky .au-moon { left: 67%; }
+    .au-sky .au-sun { left: 67%; }
+}
 @media(max-width:700px) {
-    #iskoExpress .au-arrival { flex-basis: 100%; }
-    #iskoExpress .au-scene { flex: 1 1 13rem; min-width: 0; flex-wrap: wrap; gap: .2rem; }
-    #iskoExpress .au-scene select { flex: 1 1 10rem; min-width: 0; }
     #iskoExpress .it-stop-k { width: 100%; overflow-wrap: anywhere; }
     #iskoExpress .it-led { flex-wrap: wrap; }
+    #iskoExpress .ac-route-info { flex: 1 1 8rem; }
     #iskoExpress .it-jeep { width: clamp(46px,14vw,78px); }
     #iskoExpress .it-controls { flex-wrap: wrap; }
+}
+@container (max-width: 18rem) {
+    #iskoExpress .ac-route-info { flex-basis: 100%; }
+    #iskoExpress .ac-route-ticket {
+        display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem;
+        width: 100%; padding: .4rem 0 0; border: 0; border-top: 1px dashed currentColor;
+    }
+    #iskoExpress #acRouteClock { margin: 0; font-size: .87rem; }
 }
 @media(max-width:360px) {
     #iskoExpress .it-stops { padding-inline: 10px; }

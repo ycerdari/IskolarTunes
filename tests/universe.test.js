@@ -64,11 +64,12 @@ test('Isko Express stops scenic motion on buffering, hidden tabs, reduced motion
     let callback, observed, seconds = 3, flow = 'playing';
     const layer = {style:{}}, wheel = {style:{}};
     const coach = {querySelectorAll:() => [wheel],querySelector:() => ({style:{}})};
-    const select = target({parentElement:{}});
+    const choices = ['day', 'rain'].map(value => ({ value, matches: () => true }));
+    const picker = target({ querySelectorAll: () => choices });
     const holder = {append(){},offsetWidth:104,parentElement:{style:{width:'20%'},parentElement:{offsetWidth:600}}};
-    const nodes = { '#auCoach':{content:{firstElementChild:{cloneNode:() => coach}}}, '#auScene':select,
+    const nodes = { '#auCoach':{content:{firstElementChild:{cloneNode:() => coach}}}, '#auScene':picker,
         '.au-stage':{}, '.au-horizon':{querySelector:() => layer}, '.it-jeep':holder };
-    const root = {dataset:{}, classList:{toggle(){}},querySelector:key => nodes[key]};
+    const root = {dataset:{}, classList:{toggle(){}, add(){}, remove(){}},querySelector:key => nodes[key]};
     const document = target({getElementById:() => root,documentElement:{hasAttribute:() => false}});
     const media = target({matches:false});
     const window = target({itPlayer:{getPlaybackFlow:() => flow,
@@ -89,8 +90,7 @@ test('Isko Express stops scenic motion on buffering, hidden tabs, reduced motion
     seconds = 72;
     callback();
     assert.equal(wheel.style.transform,firstSpin);
-    select.value='rain';
-    select.emit('change');
+    picker.emit('change', {target: choices[1]});
     assert.equal(root.dataset.scene,'rain');
     flow='waiting';
     window.emit('player:flow');
@@ -113,8 +113,9 @@ test('Isko Express stops scenic motion on buffering, hidden tabs, reduced motion
     observed([{isIntersecting:true}]);
     window.emit('it:before-swap');
     assert.ok(!callback);
-    assert.equal(media.size + document.size + select.size,0);
+    assert.equal(media.size + document.size + picker.size,0);
     assert.equal(window.size,2);
     window.emit('it:init-page');
-    assert.equal(select.value, 'rain');
+    assert.equal(root.dataset.scene, 'rain');
+    assert.equal(choices[1].checked, true);
 });
