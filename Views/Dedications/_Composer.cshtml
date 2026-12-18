@@ -55,26 +55,10 @@
                         <input name="recipientCode" maxlength="32" autocomplete="off" placeholder="Paste a code for For You delivery" />
                     </label>
                 }
-                <label class="it-field">Find a song
-                    <input type="search" data-song-search maxlength="80" placeholder="Song title or artist" autocomplete="off" />
-                </label>
-                <div class="d-flex gap-2 align-items-center">
-                    <button type="button" data-song-step="-1" hidden>Previous songs</button>
-                    <span role="status" data-song-status></span>
-                    <button type="button" data-song-step="1" hidden="@(Model.Tracks.Count <= 30)">More songs</button>
-                </div>
-                <div class="ded-pair"><label class="it-field"><span>Recipient label *</span>
+                <label class="it-field"><span>Recipient label *</span>
                     <input type="text" name="toName" maxlength="40" value="@Model.ToName" placeholder="e.g. My blockmates" required />
                 </label>
-                <label class="it-field"><span>♫ Song *</span>
-                    <select name="trackId" required disabled="@(Model.Tracks.Count == 0 ? "disabled" : null)">
-                        <option value="" disabled selected="@(Model.TrackId == null)">Choose a song…</option>
-                        @foreach (var track in Model.Tracks.Take(30))
-                        {
-                            <option value="@track.Id" selected="@(Model.TrackId == track.Id)">@track.Title &middot; @track.ArtistName</option>
-                        }
-                    </select>
-                </label></div>
+                <partial name="_TrackPicker" model='new SongPicker("dedication", Model.Tracks, Model.TrackId)' />
                 <label class="it-field"><span>Message *</span>
                     <textarea name="message" id="dedicationMessage" maxlength="140" rows="3" placeholder="Write your dedication…" required>@Model.Message</textarea>
                     <span class="it-counter" id="dedicationCounter">@Model.Message.Length / 140</span>

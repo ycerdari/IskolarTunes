@@ -10,6 +10,6 @@ public sealed class IskoSessionsViewModel
     public IReadOnlyList<IskoSession> ManagedEvents { get; init; } = [];
     public IReadOnlyList<SessionAudition> Mine { get; init; } = [];
     public IReadOnlyList<SessionAudition> Review { get; init; } = [];
-    public IReadOnlyList<Track> MyTracks { get; init; } = [];
+    public IReadOnlyList<Services.SongChoice> MyTracks { get; init; } = [];
     public IReadOnlyDictionary<int, Track> AuditionTracks { get; init; } = new Dictionary<int, Track>();
 }

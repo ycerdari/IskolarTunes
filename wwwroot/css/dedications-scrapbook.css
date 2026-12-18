@@ -269,11 +269,10 @@
     max-height:94dvh; overscroll-behavior:contain;
 }
 #dedDock #dedicationComposer::backdrop {background:#150d15aa}
-#dedDock .it-field :is(input[type=search],input[name=recipientCode]) {
+#dedDock .it-field input[name=recipientCode] {
     width:100%; min-width:0; padding:8px; color:#331720; border:1px solid #69352555;
     background:#fff9ed; border-radius:8px; font:500 13px/1.4 Arial,sans-serif;
 }
-#dedDock [data-song-step] {padding:6px 9px; border-radius:20px; background:var(--wine); color:#fff4df}
 #dedicationsWall .ded-preferences {margin:0 5% 1.5rem; font:500 14px/1.5 Arial,sans-serif; color:#fff4df}
 .ded-preferences summary {cursor:pointer}
 .ded-preferences input {max-width:24rem; font:13px monospace; margin-bottom:8px}

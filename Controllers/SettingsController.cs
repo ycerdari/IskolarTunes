@@ -81,16 +81,8 @@ public class SettingsController : Controller
                 RecoveryCodesLeft = await _userManager.CountRecoveryCodesAsync(user),
                 Providers = logins.Select(l => l.ProviderDisplayName ?? l.LoginProvider).ToList()
             },
-            ReportableTracks = await _db.Tracks.AsNoTracking().PublicTracks(await _settings.AllowsExplicitAsync(UserId))
-                .OrderBy(track => track.Title)
-                .Select(track => new TrackReportOptionViewModel
-                {
-                    Id = track.Id,
-                    Title = track.Title,
-                    ArtistName = track.Uploader!.ArtistProfile!.StageName
-                })
-                .Take(200)
-                .ToListAsync()
+            ReportableTracks = await TrackPicker.PageAsync(TrackPicker.Eligible(_db,
+                await _settings.AllowsExplicitAsync(UserId), "report"))
         };
         return View(vm);
     }

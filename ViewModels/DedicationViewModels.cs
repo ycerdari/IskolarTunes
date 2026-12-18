@@ -40,16 +40,9 @@ public class DedicationDetailsViewModel
     public string? ShareToken { get; set; }
 }
 
-public class DedicationTrackOption
-{
-    public int Id { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string ArtistName { get; set; } = string.Empty;
-}
-
 public class DedicationComposeViewModel
 {
-    public List<DedicationTrackOption> Tracks { get; set; } = new();
+    public List<Services.SongChoice> Tracks { get; set; } = new();
     public bool AnonymousByDefault { get; set; }
     public int? EditingId { get; set; }
     public string ToName { get; set; } = string.Empty;

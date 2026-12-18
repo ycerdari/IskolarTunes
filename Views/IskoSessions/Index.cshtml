@@ -51,14 +51,7 @@
                 {
                     <form method="post" asp-action="Apply" class="it-sessions-form" data-nav>
                         <input type="hidden" name="id" value="@item.Id" />
-                        <label for="session-track-@item.Id">Your audition track</label>
-                        <select id="session-track-@item.Id" name="trackId" required>
-                            <option value="">Choose one of your public tracks</option>
-                            @foreach (var track in Model.MyTracks)
-                            {
-                                <option value="@track.Id">@track.Title</option>
-                            }
-                        </select>
+                        <partial name="_TrackPicker" model='new SongPicker("audition", Model.MyTracks)' />
                         <button type="submit">Submit audition</button>
                     </form>
                 }

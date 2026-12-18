@@ -93,33 +93,59 @@ test('a Smart Mix save conflict preserves the editor and focuses its recovery ac
     assert.equal(visits.length, 0);
 });
 
-test('a capsule search refreshes songs alone, keeping the selected track and draft', async () => {
-    const earlier = { value: '5' }, options = [{ value: '' }, { value: '8' }];
-    const select = { value: '5', selectedOptions: [earlier], options: [earlier],
-        replaceChildren(...rows) { this.options = rows; }, append(item) { this.options.push(item); }, focus() {} };
-    const result = {}, hidden = {}, button = {}, field = { value: 'jazz' };
-    const wrap = { querySelector: key => ({ '[data-capsule-options]': select, '[data-capsule-result]': result,
-        '.tc-form input[name=q]': hidden })[key] };
-    let requested;
-    const { events, form, visits } = navigation(async url => {
-        requested = url;
-        return { ok: true, text: async () => '' };
-    }, { querySelector: () => ({ options, children: options }) });
-    Object.assign(form, {
-        action: '/dedication-capsule/compose', method: 'get', isConnected: true, data: [['q', field.value]],
-        matches: () => true, hasAttribute: name => name === 'data-capsule-search',
-        closest: () => wrap, querySelector: selector => selector === '[name=q]' ? field : button,
-        setAttribute() {}, removeAttribute() {}
+function songPicker(fetch) {
+    let Picker;
+    const customElements = { get: () => undefined, define: (name, ctor) => { Picker = ctor; } };
+    vm.runInNewContext(read('wwwroot/js/track-picker.js'), {
+        window: { customElements }, customElements, HTMLElement: class {}, URL, AbortController,
+        document: { baseURI: 'https://example.test/', createElement: () => ({}) }, fetch, clearTimeout
     });
-    events.submit({ target: form, preventDefault() {} });
-    await settle();
-    assert.equal(requested, 'https://example.test/dedication-capsule/compose?q=jazz');
-    assert.equal(visits.length, 0);
-    assert.deepEqual(select.options.map(row => row.value), ['', '8', '5']);
-    assert.equal(select.value, '5');
-    assert.equal(hidden.value, 'jazz');
-    assert.equal(button.disabled, false);
-    assert.match(result.textContent, /1 matching song/);
+    const picker = new Picker();
+    return Object.assign(picker, {
+        dataset: {url:'/track-picker/songs?scope=capsule'}, search: {value:'jazz'},
+        select: {value: '5', form: {letter:'Private draft'}},
+        prev: {}, next: {}, status: {},
+        results: { replaceChildren(...children) { this.children = children; }, setAttribute() {}, removeAttribute() {} }
+    });
+}
+
+test('capsule search sends only the search query and preserves the song and letter', async () => {
+    let requested;
+    const picker = songPicker(async url => {
+        requested = url;
+        return { ok:true, json:async () => ({tracks:[], more:false}) };
+    });
+    await picker.load(1);
+    assert.equal(requested, 'https://example.test/track-picker/songs?scope=capsule&search=jazz&page=1');
+    assert.equal(picker.select.value,'5');
+    assert.equal(picker.select.form.letter,'Private draft');
+    assert.equal(picker.status.textContent,'No songs found');
+    assert.equal(picker.next.disabled,true);
+});
+
+test('a slower old result cannot replace newer song choices', async () => {
+    const calls = [];
+    const picker = songPicker((url, options) => new Promise(resolve => calls.push({options,resolve})));
+    const first = picker.load(1);
+    picker.search.value = 'new';
+    const next = picker.load(2);
+    assert.equal(calls[0].options.signal.aborted,true);
+    calls[1].resolve({ok:true,json:async () => ({tracks:[],more:true})});
+    await next;
+    calls[0].resolve({ok:true,json:async () => ({tracks:[],more:false})});
+    await first;
+    assert.equal(picker.page,2);
+    assert.equal(picker.next.disabled,false);
+});
+
+test('song search retries the failed page and leaves selection untouched', async () => {
+    let attempts = 0;
+    const picker = songPicker(async () => ({ok: ++attempts > 1, json:async () => ({tracks:[],more:false})}));
+    await picker.load(3);
+    assert.equal(picker.status.textContent,'Songs unavailable.');
+    await picker.results.children[0].onclick();
+    assert.equal(picker.page,3);
+    assert.equal(picker.select.value,'5');
 });
 
 function recoveryBanner() {

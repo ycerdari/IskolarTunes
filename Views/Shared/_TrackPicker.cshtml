@@ -1,0 +1,36 @@
+@model SongPicker
+@{
+    var field = Model.Scope == "capsule" ? "Input.TrackId" : "trackId";
+    var label = Model.Scope switch
+    {
+        "audition" => "Your audition track",
+        "report" => "Track to report",
+        "playlist" => "Track to add",
+        _ => "Your song"
+    };
+}
+<it-song-picker data-url="@Url.Action("Songs", "TrackPicker", new { scope = Model.Scope, playlistId = Model.PlaylistId })"
+                data-cover="@Url.Content("~/media/cover/")" data-more="@(Model.Songs.Count > TrackPicker.PageSize ? "1" : "0")">
+    <span class="tp-label">@label</span>
+    <select class="form-select" name="@field" aria-label="@label" required>
+        <option value="">Choose a song</option>
+        @foreach (var song in Model.Songs.Take(TrackPicker.PageSize))
+        {
+            <option value="@song.Id" selected="@(song.Id == Model.Selected)" data-title="@song.Title"
+                    data-artist="@song.ArtistName" data-cover="@(song.HasCover ? "1" : "0")">@song.Title · @song.ArtistName</option>
+        }
+    </select>
+    <details hidden>
+        <summary aria-label="@label"><span data-choice></span><span aria-hidden="true">⌄</span></summary>
+        <div class="tp-panel">
+            <input type="search" maxlength="100" placeholder="Song title or artist" aria-label="Search by song title or artist"
+                   autocomplete="off" value="@Model.Search" />
+            <div class="tp-pages">
+                <button type="button" data-step="-1" aria-label="Previous songs">‹</button>
+                <span role="status" aria-live="polite"></span>
+                <button type="button" data-step="1" aria-label="More songs">›</button>
+            </div>
+            <div class="tp-results" role="group" aria-label="Matching songs"></div>
+        </div>
+    </details>
+</it-song-picker>

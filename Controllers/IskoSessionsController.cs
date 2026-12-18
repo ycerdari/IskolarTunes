@@ -52,8 +52,7 @@ public sealed class IskoSessionsController(ApplicationDbContext db) : Controller
             Events = await board.OrderBy(s => s.ApplyUntil).ThenBy(s => s.Id).Take(100).ToListAsync(),
             ManagedEvents = admin ? await db.IskoSessions.AsNoTracking().OrderByDescending(s => s.EventDay).Take(100).ToListAsync() : [],
             Mine = mine, Review = review, AuditionTracks = tracks,
-            MyTracks = artist ? await EligibleTracks().AsNoTracking().Where(t => t.UploaderId == UserId)
-                .OrderBy(t => t.Title).ThenBy(t => t.Id).Take(200).ToListAsync() : []
+            MyTracks = artist ? await TrackPicker.PageAsync(TrackPicker.Eligible(db, false, "audition", UserId)) : []
         });
     }
 

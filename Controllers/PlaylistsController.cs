@@ -4,7 +4,6 @@ using IskolarTunes.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using IskolarTunes.Services;
 
@@ -103,14 +102,8 @@ public class PlaylistsController : Controller
 
         if (canEdit)
         {
-            var available = await _context.Tracks
-                .PublicTracks(allowExplicit)
-                .Where(t => !membership.Any(pt => pt.TrackId == t.Id))
-                .OrderBy(t => t.Title)
-                .Select(t => new { t.Id, t.Title })
-                .ToListAsync();
-
-            ViewData["AvailableTracks"] = new SelectList(available, "Id", "Title");
+            ViewData["AvailableTracks"] = await TrackPicker.PageAsync(
+                TrackPicker.Eligible(_context, allowExplicit, "playlist", userId, id));
         }
 
         return View(playlist);

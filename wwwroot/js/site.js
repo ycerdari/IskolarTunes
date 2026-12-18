@@ -65,49 +65,6 @@ window.itAnnounceStatus = function (message) {
         else window.scrollTo(0, 0);
     }
 
-    // Refresh only the list of eligible songs. The private letter stays in its original form.
-    async function searchCapsule(form, url) {
-        if (form.hasAttribute('aria-busy')) return;
-        var wrap = form.closest('.tc-form-wrap');
-        var select = wrap.querySelector('[data-capsule-options]');
-        var status = wrap.querySelector('[data-capsule-result]');
-        var button = form.querySelector('button[type=submit]');
-        form.setAttribute('aria-busy', 'true');
-        button.disabled = true;
-        status.textContent = 'Finding songs…';
-        try {
-            var result = await fetch(url.href, {
-                credentials: 'same-origin', redirect: 'manual', cache: 'no-store',
-                headers: { 'X-Partial': '1', Accept: 'text/html' }
-            });
-            if (!form.isConnected || window.itCheckSessionExpired?.(result)) return;
-            if (!result.ok) throw new Error();
-            var html = new DOMParser().parseFromString(await result.text(), 'text/html');
-            var options = html.querySelector('[data-capsule-options]');
-            if (!options || !form.isConnected) throw new Error();
-            if (form.querySelector('[name=q]').value !== url.searchParams.get('q')) {
-                status.textContent = 'The search changed. Choose Find again.';
-                return;
-            }
-            var selected = select.value;
-            var earlier = select.selectedOptions[0];
-            var count = Math.max(0, options.options.length - 1);
-            select.replaceChildren(...options.children);
-            if (selected && earlier && !Array.from(select.options).some(option => option.value === selected))
-                select.append(earlier);
-            select.value = selected;
-            wrap.querySelector('.tc-form input[name=q]').value = url.searchParams.get('q') || '';
-            status.textContent = (count ? count + (count === 1 ? ' matching song.' : ' matching songs.')
-                : 'No eligible songs found.') + (selected ? ' Your selection is unchanged.' : '');
-            select.focus();
-        } catch (_) {
-            if (form.isConnected) status.textContent = 'Could not load songs. Your letter is still here. Try Find again.';
-        } finally {
-            form.removeAttribute('aria-busy');
-            button.disabled = false;
-        }
-    }
-
     function updateNavigationState() {
         var current = new URL(window.location.href);
         document.querySelectorAll('.it-tabs [data-nav], .it-bottom-nav [data-nav]').forEach(function (link) {
@@ -322,10 +279,6 @@ window.itAnnounceStatus = function (message) {
         } else {
             options.body = fields;
             options.headers = { 'X-Partial': '1' };
-        }
-        if (method === 'GET' && form.hasAttribute('data-capsule-search')) {
-            void searchCapsule(form, url);
-            return;
         }
         var historyMode = form.dataset.navReplace === 'true' ? 'replace' : true;
         delete form.dataset.navReplace;

@@ -162,25 +162,9 @@ public class DedicationService
         };
     }
 
-    public async Task<IReadOnlyList<DedicationTrackOption>> GetComposeOptionsAsync(bool allowExplicit = true, string? search = null, int page = 1, int? selectedId = null)
-    {
-        var term = search?.Trim() ?? "";
-        if (term.Length > 80) term = term[..80];
-        return await _db.Tracks.AsNoTracking().PublicTracks(allowExplicit)
-            .Where(t => term == "" || t.Title.Contains(term) || t.Uploader!.ArtistProfile!.StageName.Contains(term))
-            .Where(track => !_db.UserSettings.Any(setting => setting.UserId == track.UploaderId
-                && setting.Key == "allowded" && setting.Value == "0"))
-            .OrderByDescending(t => t.Id == selectedId).ThenBy(t => t.Title)
-            .ThenBy(t => t.Id)
-            .Skip((Math.Clamp(page, 1, 1000000) - 1) * 30).Take(31)
-            .Select(t => new DedicationTrackOption
-            {
-                Id = t.Id,
-                Title = t.Title,
-                ArtistName = t.Uploader!.ArtistProfile!.StageName
-            })
-            .ToListAsync();
-    }
+    public async Task<IReadOnlyList<SongChoice>> GetComposeOptionsAsync(bool allowExplicit = true,
+        string? search = null, int page = 1, int? selectedId = null) =>
+        await TrackPicker.PageAsync(TrackPicker.Eligible(_db, allowExplicit, "dedication"), search, page, selectedId);
 
     public async Task<DedicationOperationResult> CreateAsync(
         string posterUserId, string? toName, int trackId, string? message, string? fromName, bool anonymous,

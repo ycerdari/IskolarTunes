@@ -269,12 +269,6 @@
             loadWall();
             return;
         }
-        var step = target.closest('[data-song-step]');
-        if (step) {
-            var songForm = step.closest('form');
-            findSongs(songForm, Number(songForm.dataset.songPage || 1) + Number(step.dataset.songStep));
-            return;
-        }
         var filterBtn = target.closest('[data-ded-filter]');
         if (filterBtn) {
             boardPage = 1;
@@ -439,46 +433,6 @@
         var counter = dialog.querySelector('#dedicationCounter');
         if (counter && message) counter.textContent = message.value.length + ' / 140';
     }
-
-    async function findSongs(form, page) {
-        if (form.songRequest) form.songRequest.abort();
-        var controller = new AbortController();
-        form.songRequest = controller;
-        var status = form.querySelector('[data-song-status]');
-        var select = form.querySelector('[name=trackId]');
-        var term = form.querySelector('[data-song-search]').value.trim();
-        status.textContent = 'Finding songs…';
-        try {
-            var res = await fetch('/dedications/songs?' + new URLSearchParams({search:term,page:page}),
-                {signal:controller.signal,redirect:'manual'});
-            if (handleSessionExpiry(res)) return;
-            if (!res.ok) throw new Error();
-            var data = await res.json();
-            if (controller.signal.aborted) return;
-            var chosen = select.value ? select.selectedOptions[0] : null;
-            select.replaceChildren(new Option('Choose a song…', ''));
-            if (chosen) select.add(chosen);
-            data.tracks.forEach(function (song) {
-                if (!chosen || String(song.id) !== chosen.value)
-                    select.add(new Option(song.title + ' · ' + song.artistName, song.id));
-            });
-            select.value = chosen ? chosen.value : '';
-            form.dataset.songPage = String(page);
-            form.querySelector('[data-song-step="-1"]').hidden = page <= 1;
-            form.querySelector('[data-song-step="1"]').hidden = !data.more;
-            status.textContent = data.tracks.length ? 'Song page ' + page : 'No matches';
-        } catch (err) {
-            if (!controller.signal.aborted) status.textContent = 'Search unavailable. Try again.';
-        }
-    }
-
-    document.addEventListener('input', function (event) {
-        if (!event.target.matches('[data-song-search]')) return;
-        var form = event.target.form;
-        clearTimeout(form.songTimer);
-        if (form.songRequest) form.songRequest.abort();
-        form.songTimer = setTimeout(function () { findSongs(form, 1); }, 250);
-    });
 
     async function manageOwn(url, payload, button) {
         var wall = document.getElementById('dedicationsWall');

@@ -140,7 +140,7 @@
 
     @if (canEdit)
     {
-        var available = ViewData["AvailableTracks"] as SelectList;
+        var available = ViewData["AvailableTracks"] as IReadOnlyList<SongChoice>;
         <hr />
         <h2 class="h5">Add a song</h2>
         @if (available == null || !available.Any())
@@ -152,7 +152,7 @@
             <form asp-action="AddTrack" method="post" data-nav="true" class="row g-2">
                 <input type="hidden" name="playlistId" value="@Model.Id" />
                 <div class="col-sm-8 col-md-6">
-                    <select aria-label="Track to add" name="trackId" class="form-select" asp-items="available"></select>
+                    <partial name="_TrackPicker" model='new SongPicker("playlist", available, PlaylistId: Model.Id)' />
                 </div>
                 <div class="col-auto">
                     <button type="submit" class="btn btn-primary">Add to playlist</button>

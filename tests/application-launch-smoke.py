@@ -162,6 +162,22 @@ print("PASS Dedications page, seeded board, and JavaScript asset")
 composer = request("/dedications/compose")
 form = Form(composer)
 assert form.token and form.tracks, "Composer missing antiforgery token or seeded tracks"
+for scope in ("report", "capsule", "dedication"):
+    songs = json.loads(request("/track-picker/songs?scope=" + scope))
+    assert 0 < len(songs["tracks"]) <= 30
+    assert set(songs["tracks"][0]) == {"id", "title", "artistName", "hasCover"}
+    title = songs["tracks"][0]["title"]
+    match = json.loads(request("/track-picker/songs?" + urllib.parse.urlencode({"scope": scope, "search": title})))
+    assert any(t["title"] == title for t in match["tracks"])
+assert 'name="Input.TrackId"' in request("/dedication-capsule/compose")
+playlist = request("/Playlists/Create", {"Name": "Picker QA", "IsPublic": "false",
+    "__RequestVerificationToken": form.token})
+playlist_id = Form(playlist).fields["playlistId"]
+choices_url = "/track-picker/songs?scope=playlist&playlistId=" + playlist_id
+chosen = json.loads(request(choices_url))["tracks"][0]["id"]
+request("/Playlists/AddTrack", {"playlistId":playlist_id, "trackId":chosen, "__RequestVerificationToken":form.token})
+assert all(t["id"] != chosen for t in json.loads(request(choices_url))["tracks"])
+print("PASS shared picker projections, search, capsule field and playlist membership")
 report_page = request("/settings/report?trackId=" + form.tracks[0])
 report_marker = "Check credits " + secrets.token_hex(6)
 submission = {"trackId": form.tracks[0], "category": "Misleading credits", "reason": report_marker,

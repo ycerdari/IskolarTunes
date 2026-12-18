@@ -20,8 +20,8 @@ public sealed class DedicationCapsuleController(ApplicationDbContext db, UserSet
     private IQueryable<DedicationCapsule> Mine(string ownerId) =>
         db.DedicationCapsules.Where(c => c.OwnerId == ownerId);
 
-    private IQueryable<Track> EligibleTracks(bool allowExplicit) => db.Tracks.AsNoTracking().PublicTracks(allowExplicit)
-        .Where(t => !db.UserSettings.Any(s => s.UserId == t.UploaderId && s.Key == "allowded" && s.Value == "0"));
+    private IQueryable<Track> EligibleTracks(bool allowExplicit) =>
+        TrackPicker.Eligible(db, allowExplicit, "capsule");
 
     [HttpGet("")]
     public async Task<IActionResult> Index()
@@ -118,16 +118,7 @@ public sealed class DedicationCapsuleController(ApplicationDbContext db, UserSet
     {
         q = (q ?? string.Empty).Trim();
         if (q.Length > 100) q = q[..100];
-        var eligible = EligibleTracks(allowExplicit);
-        var filtered = eligible.Where(t => q == "" || t.Title.Contains(q) || t.Uploader!.ArtistProfile!.StageName.Contains(q));
-        var tracks = await filtered.OrderBy(t => t.Title).ThenBy(t => t.Id).Take(100)
-            .Select(t => new CapsuleTrackOption(t.Id, t.Title, t.Uploader!.ArtistProfile!.StageName)).ToListAsync();
-        if (input.TrackId > 0 && tracks.All(t => t.Id != input.TrackId))
-        {
-            var selected = await eligible.Where(t => t.Id == input.TrackId)
-                .Select(t => new CapsuleTrackOption(t.Id, t.Title, t.Uploader!.ArtistProfile!.StageName)).SingleOrDefaultAsync();
-            if (selected is not null) tracks.Insert(0, selected);
-        }
+        var tracks = await TrackPicker.PageAsync(EligibleTracks(allowExplicit), q, selectedId: input.TrackId);
         return new CapsuleComposePage(input, Today, tracks, q);
     }
 }

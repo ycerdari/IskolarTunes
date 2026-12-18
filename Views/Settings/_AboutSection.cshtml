@@ -20,7 +20,7 @@
 <div class="st-row st-col" data-search="copyright takedown report content track">
     <div class="st-row-text">
         <div class="st-row-title">Copyright and takedown</div>
-        <div class="st-row-desc">Report a track that may infringe rights or violate our content rules. If a song is missing from this list, open its song options and choose Report track.</div>
+        <div class="st-row-desc">Report a track that may infringe rights or violate our content rules.</div>
     </div>
     @if (TempData["Success"] is string success)
     {
@@ -38,14 +38,7 @@
     {
         <form asp-controller="Settings" asp-action="ReportContent" method="post" class="w-100">
             <div class="mb-3">
-                <label for="reportTrackId" class="form-label">Track</label>
-                <select id="reportTrackId" name="trackId" class="form-select" required>
-                    <option value="">Choose a public track</option>
-                    @foreach (var track in Model.ReportableTracks)
-                    {
-                        <option value="@track.Id">@track.Title — @track.ArtistName</option>
-                    }
-                </select>
+                <partial name="_TrackPicker" model='new SongPicker("report", Model.ReportableTracks)' />
             </div>
             <partial name="_ReportFields" />
         </form>

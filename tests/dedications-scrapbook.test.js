@@ -27,8 +27,12 @@ test('dedication board has four distinct categories and owner-only menus', () =>
 
 test('designer supports the paper, font, colors, recipient and privacy settings', () => {
     const composer = read('Views/Dedications/_Composer.cshtml');
-    for (const input of ['paperTemplate', 'paperColor', 'handwriting', 'sticker', 'privacy', 'toName', 'trackId', 'message'])
+    for (const input of ['paperTemplate', 'paperColor', 'handwriting', 'sticker', 'privacy', 'toName', 'message'])
         assert.ok(composer.includes('name="' + input + '"'), input);
+    assert.match(composer, /_TrackPicker.*SongPicker\("dedication"/);
+    const picker = read('Views/Shared/_TrackPicker.cshtml');
+    assert.match(picker, /"Input.TrackId" : "trackId"/);
+    assert.match(picker, /name="@field"/);
     for (const privacy of ['Public', 'Unlisted', 'Private'])
         assert.ok(composer.includes('value="' + privacy + '"'), privacy);
 });

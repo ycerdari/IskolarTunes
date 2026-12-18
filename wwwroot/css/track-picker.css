@@ -1,0 +1,47 @@
+it-song-picker {
+    --tp-paper:#fff9ed; --tp-ink:#391923; --tp-line:#dcc4ad; --tp-tint:#f4e6d2; --tp-mark:#8a203d;
+    display:block; width:100%; min-width:0; max-width:100%; text-align:left;
+    font:500 14px/1.4 system-ui,sans-serif; letter-spacing:normal; text-transform:none;
+}
+[data-bs-theme=dark] it-song-picker {
+    --tp-paper:#291b23; --tp-ink:#fff3e0; --tp-line:#68464f; --tp-tint:#462832; --tp-mark:#ffd174;
+}
+it-song-picker .tp-label {display:block; margin-bottom:6px; font-size:13px; font-weight:700}
+it-song-picker [hidden] {display:none!important}
+it-song-picker details {
+    background:var(--tp-paper); color:var(--tp-ink); border:1px solid var(--tp-line);
+    border-radius:12px; padding:0; margin:0; width:100%; min-width:0;
+}
+it-song-picker details summary, it-song-picker [data-choice], it-song-picker .tp-pages {
+    display:flex; align-items:center; gap:10px; justify-content:space-between; min-width:0;
+}
+it-song-picker details summary {cursor:pointer; padding:9px 12px; color:inherit; list-style:none}
+it-song-picker summary::-webkit-details-marker {display:none}
+it-song-picker [data-choice] {justify-content:flex-start}
+it-song-picker .tp-art {
+    flex:0 0 36px; height:36px; display:grid; place-items:center; overflow:hidden; border-radius:7px;
+    background:linear-gradient(145deg,#912341,#4f152b); color:#ffd174; position:relative; font-size:19px;
+}
+it-song-picker .tp-art img {position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+it-song-picker .tp-text {min-width:0; flex:1}
+it-song-picker .tp-text :is(strong,small) {
+    display:block; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; color:inherit; text-align:left;
+}
+it-song-picker .tp-text small {font-size:12px; opacity:.84}
+it-song-picker .tp-panel {padding:8px; border-top:1px solid var(--tp-line)}
+it-song-picker .tp-panel input[type=search] {
+    width:100%; min-width:0; padding:10px; border-radius:8px; border:1px solid var(--tp-line);
+    font:inherit; font-size:16px; background:var(--tp-paper); color:var(--tp-ink);
+}
+it-song-picker .tp-pages {font-size:12px; margin:4px 0}
+it-song-picker .tp-results {max-height:min(32dvh,265px); overflow:auto; overscroll-behavior:contain}
+it-song-picker .tp-panel button[type=button] {
+    display:flex; align-items:center; gap:9px; width:100%; max-width:100%; min-width:0; padding:7px;
+    border-radius:8px; cursor:pointer; font:inherit; color:inherit; background:transparent;
+    text-transform:none; border:0; box-shadow:none; height:auto; margin:0; letter-spacing:normal;
+}
+it-song-picker .tp-pages button[type=button] {width:40px; height:40px; justify-content:center; font-size:24px}
+it-song-picker .tp-panel button[type=button]:is(:hover,[aria-pressed=true]) {background:var(--tp-tint); color:var(--tp-mark)}
+it-song-picker .tp-panel button[aria-pressed=true]::after {content:"✓"; font-weight:800}
+it-song-picker .tp-panel button:disabled {opacity:.35; cursor:default}
+it-song-picker details :focus-visible {outline:2px solid var(--tp-mark); outline-offset:-2px}
