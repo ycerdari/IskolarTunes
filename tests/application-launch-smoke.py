@@ -2,6 +2,7 @@
 import base64
 import hmac
 import http.cookiejar
+import http.client
 import re
 import time
 import urllib.error
@@ -70,8 +71,18 @@ with client.open(BASE + "/media/preview/" + preview_id, timeout=20) as response:
     assert clip.startswith(b"RIFF") and len(clip) == 44 + 4 * 22050 * 2
     assert "no-store" in response.headers["Cache-Control"]
 for path in ["/media/audio/" + preview_id, "/Library", "/Tracks?queue=true", "/search?q=Morning&queue=true"]:
-    with client.open(BASE + path, timeout=20) as response:
-        assert "/Identity/Account/Login" in response.url and "returnurl=" in response.url.lower(), path
+    # Inspect the challenge itself. Following it would consume the login page rate limit.
+    connection = http.client.HTTPConnection("127.0.0.1", 5058, timeout=20)
+    try:
+        connection.request("GET", path)
+        response = connection.getresponse()
+        assert response.status == 302, (path, response.status)
+        login = urllib.parse.urlsplit(response.getheader("Location"))
+        assert login.path == "/Identity/Account/Login", path
+        query = {k.lower(): v for k, v in urllib.parse.parse_qs(login.query).items()}
+        assert query.get("returnurl") == [path], (path, query)
+    finally:
+        connection.close()
 print("PASS guest discovery, sample duration, protected full audio, library and queues")
 for bundle in ("css/listener.bundle.css", "css/appearance.bundle.css", "css/edition.bundle.css",
                "js/requests.bundle.js", "js/controls.bundle.js", "js/features.bundle.js"):
