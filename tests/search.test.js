@@ -206,3 +206,12 @@ test('private search hides prior suggestions and cannot persist after the sessio
     assert.equal(app.panel.children[0].textContent, 'previous');
     assert.deepEqual(JSON.parse(app.localStorage.get('it-search-history')), ['previous']);
 });
+
+test('unfinished input method compositions do not start a search', () => {
+    const app = setupSearch();
+    app.input.value = 'a';
+    app.input.dispatch('input', { isComposing: true });
+    assert.equal(app.timers.length, 0);
+    app.input.dispatch('input', { isComposing: false });
+    assert.equal(app.timers.length, 1);
+});

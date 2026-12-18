@@ -12,6 +12,7 @@ on:
       - feature/unified-track-picker
       - perf/database-optimization
       - perf/frontend-stability
+      - perf/search-media
       - feature/dedications-scrapbook-board
       - feature/dedications-y2k-classroom
   workflow_dispatch:

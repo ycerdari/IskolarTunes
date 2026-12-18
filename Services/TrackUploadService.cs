@@ -13,12 +13,12 @@ public sealed record TrackUploadValidationResult(
 public sealed class TrackUploadService
 {
     private const string UnsupportedFileMessage =
-        "That file type is not supported. Use MP3, M4A, WAV, FLAC, AAC, OGG, OPUS, AIFF or WMA.";
+        "That file type is not supported. Use MP3, M4A, WAV, FLAC, AAC, OGG or OPUS.";
     private const string UnreadableDurationMessage = "We couldn't read this file's length. Try another file.";
 
     private static readonly HashSet<string> SupportedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".mp3", ".m4a", ".wav", ".flac", ".aac", ".ogg", ".oga", ".opus", ".aiff", ".aif", ".wma"
+        ".mp3", ".m4a", ".wav", ".flac", ".aac", ".ogg", ".oga", ".opus"
     };
 
     public TrackUploadValidationResult Validate(

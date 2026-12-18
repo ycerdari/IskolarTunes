@@ -47,7 +47,7 @@
         <label for="AudioFile" class="it-upload-dropzone" data-dropzone>
             <span class="it-upload-dropzone-title">@(isEdit ? "Replace saved audio" : "Drag a recording here")</span>
             <span class="it-upload-dropzone-button">Choose file</span>
-            <input id="AudioFile" name="AudioFile" type="file" accept=".mp3,.m4a,.wav,.flac,.aac,.ogg,.oga,.opus,.aiff,.aif,.wma" data-audio-file data-max-bytes="@maxAudio" aria-describedby="recordFormats" @(isEdit ? string.Empty : "required") />
+            <input id="AudioFile" name="AudioFile" type="file" accept=".mp3,.m4a,.wav,.flac,.aac,.ogg,.oga,.opus" data-audio-file data-max-bytes="@maxAudio" aria-describedby="recordFormats" @(isEdit ? string.Empty : "required") />
         </label>
         <p class="it-upload-file-meta" role="status" data-audio-meta>
             @if (isEdit)
@@ -65,7 +65,7 @@
             <audio controls preload="none" src="@Url.Action("Audio", "Media", new { id = Model.Id })" class="w-100" aria-label="Current saved audio for @Model.Title"></audio>
         }
         <span class="it-upload-hint" id="recordFormats">
-            MP3, M4A, WAV, FLAC, AAC, OGG, OPUS, AIFF or WMA.
+            MP3, M4A, WAV, FLAC, AAC, OGG or OPUS. For the widest browser support, use MP3.
             @if (maxAudio > 0) { <span>Up to @SizeLabel(maxAudio).</span> }
         </span>
         <button class="records-clear" type="button" data-clear-audio hidden>Clear selected audio</button>
@@ -206,7 +206,11 @@
 
     <div class="it-upload-actions">
         <button type="submit" class="it-pill" data-upload-submit>@(pending || Model.Visibility == TrackVisibility.Draft ? "Save draft" : Model.Visibility == TrackVisibility.Unlisted ? "Save as unlisted" : "Publish track")</button>
-        <span class="it-upload-progress" role="status" data-upload-progress hidden><progress></progress> Saving…</span>
+        <span class="it-upload-progress" role="status" data-upload-progress hidden>
+            <progress aria-label="Upload progress" max="100"></progress>
+            <span data-upload-message>Saving…</span>
+            <button type="button" class="it-pill it-pill-ghost" data-stop-upload hidden>Stop upload</button>
+        </span>
         <a class="it-pill it-pill-ghost" asp-controller="Studio" asp-action="Tracks">Cancel</a>
     </div>
 </form>

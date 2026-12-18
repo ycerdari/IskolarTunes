@@ -19,10 +19,10 @@ function control(value = '') {
     };
 }
 
-function editor(savedCover = '/saved-cover') {
+function editor(savedCover = '/saved-cover', transport = {}) {
     const names = [
         'track-title', 'release-title', 'release-type', 'existing-release', 'use-existing-release',
-        'upload-submit', 'upload-progress', 'visibility-hint', 'release-summary', 'proof-title',
+        'upload-submit', 'upload-progress', 'stop-upload', 'upload-message', 'meter', 'visibility-hint', 'release-summary', 'proof-title',
         'audio-file', 'audio-meta', 'audio-preview', 'clear-audio',
         'cover-file', 'cover-info', 'cover-proof', 'cover-label', 'clear-cover',
         'genre-count', 'genre-limit', 'find-genre', 'genre-results', 'custom-genre'
@@ -35,7 +35,7 @@ function editor(savedCover = '/saved-cover') {
     fields['release-type'].value = 'Single';
     fields['cover-proof'].src = savedCover;
     fields['cover-file'].accept = '.jpg,.jpeg,.png,.webp';
-    fields['audio-file'].accept = '.mp3,.m4a,.aiff';
+    fields['audio-file'].accept = '.mp3,.m4a';
     fields['audio-file'].dataset.maxBytes = '1024';
     fields['cover-file'].dataset.maxBytes = '500';
     const visibility = ['Public', 'Unlisted', 'Draft'].map(control);
@@ -51,13 +51,13 @@ function editor(savedCover = '/saved-cover') {
     form.classList = { toggle(key, value) { form[key] = value; } };
     form.querySelectorAll = key => key === 'audio' ? [fields['audio-preview']]
         : key === '[data-genre-choice]' ? genres : visibility;
-    form.querySelector = key => fields[key.slice(6, -1)];
-    const window = control();
+    form.querySelector = key => key === 'progress' ? fields.meter : fields[key.slice(6, -1)];
+    const window = Object.assign(control(), transport);
     window.setTimeout = () => {};
     const probes = [], revoked = [];
     class Image { constructor() { probes.push(this); } }
     vm.runInNewContext(script, {
-        document: { querySelector: () => form, addEventListener() {} }, window, Image,
+        document: { querySelector: () => form, addEventListener() {} }, window, Image, ...transport,
         URL: { createObjectURL: file => 'blob:' + file.name, revokeObjectURL: url => revoked.push(url) }
     });
     function choose(field, name, size = 12) {
@@ -198,4 +198,34 @@ test('Selecting an album previews its jacket until a new cover is chosen, and cl
     fields['use-existing-release'].checked = false;
     fields['use-existing-release'].fire('change');
     assert.equal(fields['cover-proof'].hidden, true);
+});
+
+test('upload progress, duplicate guard, stop, retry and validation use the same form', () => {
+    const requests = [];
+    class XMLHttpRequest {
+        upload = {};
+        open(method) { assert.equal(method, 'POST'); }
+        setRequestHeader(name, value) { assert.deepEqual([name, value], ['X-Studio-Upload', '1']); }
+        send(data) { assert.equal(data.form, form); requests.push(this); }
+        abort() { this.onabort(); }
+    }
+    class FormData { constructor(form) { this.form = form; } }
+    const { form, fields } = editor(null, { XMLHttpRequest, FormData });
+    const submit = () => form.fire('submit', { preventDefault() {} });
+    submit();
+    submit();
+    assert.equal(requests.length, 1);
+    requests[0].upload.onprogress({ lengthComputable: true, loaded: 3, total: 4 });
+    assert.equal(fields.meter.value, 75);
+    fields['stop-upload'].fire('click');
+    assert.equal(fields['upload-submit'].disabled, false);
+    submit();
+    requests[1].upload.onload();
+    assert.equal(fields['stop-upload'].hidden, true);
+    Object.assign(requests[1], { status: 422, response: { errors: ['Select a genre.'] } }).onload();
+    assert.equal(fields['upload-message'].textContent, 'Select a genre.');
+    assert.equal(fields['upload-submit'].disabled, false);
+    submit();
+    requests[2].onerror();
+    assert.match(fields['upload-message'].textContent, /Check My tracks/);
 });

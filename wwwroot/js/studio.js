@@ -56,6 +56,35 @@
     const search = document.getElementById('acFindTrack');
     const visibility = document.getElementById('recordStatus');
     if (!search) return;
+    // Reuse one set of native controls, moving it to the selected row.
+    const preview = new Audio();
+    preview.controls = true;
+    preview.preload = 'none';
+    preview.className = 'it-studio-saved-audio';
+    let active;
+    function closePreview() {
+        if (!active) return;
+        preview.pause();
+        preview.removeAttribute('src');
+        preview.load();
+        preview.remove();
+        active.hidden = false;
+        active = null;
+    }
+    document.addEventListener('click', event => {
+        const button = event.target.closest('[data-preview-url]');
+        if (!button) return;
+        closePreview();
+        active = button;
+        active.hidden = true;
+        active.after(preview);
+        preview.setAttribute('aria-label', active.getAttribute('aria-label'));
+        preview.src = active.dataset.previewUrl;
+        preview.focus();
+        // Native controls remain available when autoplay is denied.
+        preview.play().catch(() => {});
+    });
+    window.addEventListener('pagehide', closePreview);
     const rows = [...document.querySelectorAll('.it-studio-track-row')].map(row => ({
         row,
         text: [...row.querySelectorAll('h2, .it-studio-track-info p, .it-studio-visibility')]
@@ -68,7 +97,7 @@
         for (const { row, text } of rows) {
             row.hidden = !text.includes(term) || Boolean(visibility?.value
                 && row.querySelector('[data-status]')?.dataset.status !== visibility.value);
-            if (row.hidden) row.querySelector('audio')?.pause();
+            if (row.hidden && active && row.contains(active)) closePreview();
             if (!row.hidden) count++;
         }
         result.textContent = count ? count + ' of ' + rows.length : 'No matches';

@@ -280,6 +280,56 @@
     useExistingRelease?.addEventListener('change', updateExistingReleaseState);
     existingRelease?.addEventListener('change', updateExistingReleases);
     visibilityChoices.forEach(choice => choice.addEventListener('change', updateSubmitLabel));
+    const stop = form.querySelector('[data-stop-upload]');
+    const message = form.querySelector('[data-upload-message]');
+    const meter = form.querySelector('progress');
+    let request;
+    stop?.addEventListener('click', () => request?.abort());
+
+    function sendUpload() {
+        const xhr = request = new XMLHttpRequest();
+        const uncertain = 'Save could not be confirmed. Check My tracks before retrying.';
+        const finish = text => {
+            if (request !== xhr) return;
+            request = null;
+            submitButton.disabled = false;
+            stop.hidden = meter.hidden = true;
+            message.textContent = text;
+        };
+        xhr.open('POST', form.action);
+        xhr.responseType = 'json';
+        xhr.setRequestHeader('X-Studio-Upload', '1');
+        xhr.timeout = 300000;
+        xhr.onabort = () => finish('Upload stopped. Check My tracks before retrying.');
+        xhr.onerror = xhr.ontimeout = () => finish(uncertain);
+        xhr.onload = () => {
+            if (xhr.status === 422 && Array.isArray(xhr.response?.errors))
+                return finish(xhr.response.errors.join(' '));
+            if (xhr.status === 413) return finish('File too large. Choose a smaller file.');
+            const target = xhr.response?.redirect;
+            if (xhr.status === 200 && typeof target === 'string' && target.startsWith('/')
+                && new URL(target, location.href).origin === location.origin) {
+                location.assign(target);
+                return;
+            }
+            finish(uncertain);
+        };
+        meter.hidden = stop.hidden = false;
+        meter.value = 0;
+        message.textContent = 'Uploading 0%';
+        xhr.upload.onprogress = event => {
+            if (!event.lengthComputable || !event.total) return;
+            meter.value = Math.floor(100 * event.loaded / event.total);
+            message.textContent = 'Uploading ' + meter.value + '%';
+        };
+        xhr.upload.onload = () => {
+            stop.hidden = true;
+            meter.value = 100;
+            message.textContent = 'Uploaded 100% · Saving…';
+        };
+        xhr.send(new FormData(form));
+    }
+
     form.addEventListener('submit', event => {
         if (event.defaultPrevented) return;
         if (submitButton?.disabled) {
@@ -288,6 +338,10 @@
         }
         if (submitButton) submitButton.disabled = true;
         if (progress) progress.hidden = false;
+        if (stop && message && meter && window.XMLHttpRequest && window.FormData) {
+            event.preventDefault();
+            sendUpload();
+        }
     });
 
     window.addEventListener('pageshow', event => {

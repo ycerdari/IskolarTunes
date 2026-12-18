@@ -9,7 +9,10 @@ public sealed class TrackUploadExtensionTests
     [Theory]
     [InlineData("song.raw")]
     [InlineData("song.pcm")]
-    public void Validate_RejectsFormatsTagLibCannotRead(string fileName)
+    [InlineData("song.WMA")]
+    [InlineData("song.aiff")]
+    [InlineData("song.aif")]
+    public void Validate_RejectsUnsupportedFormats(string fileName)
     {
         var file = new FormFile(new MemoryStream(new byte[100]), 0, 100, "AudioFile", fileName);
         var input = new TrackFormViewModel

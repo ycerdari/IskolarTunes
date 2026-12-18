@@ -41,6 +41,14 @@
     {
         <section class="it-card" aria-labelledby="@group.Id">
             <h2 id="@group.Id">@group.Title</h2>
+            @if (group.Id == "artists")
+            {
+                <form asp-controller="Search" asp-action="Index" method="get" role="search" aria-label="Find artists">
+                    <input type="hidden" name="type" value="artists" />
+                    <input name="q" type="search" maxlength="200" required aria-label="Artist name or college" placeholder="Artist name or college" />
+                    <button class="it-pill" type="submit">Find artists</button>
+                </form>
+            }
             @if (group.Id == "artists" && Model.Artists.Count == 0)
             {
                 <p>No artists to browse yet.</p>

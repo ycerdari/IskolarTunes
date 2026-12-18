@@ -122,9 +122,10 @@
         }
     });
 
-    input.addEventListener('input', function () {
+    input.addEventListener('input', function (event) {
         if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
         if (historyTimer) { clearTimeout(historyTimer); historyTimer = null; }
+        if (event.isComposing) return;
         var query = input.value.trim();
         if (!query) {
             renderHistory();

@@ -26,6 +26,7 @@ public sealed class SearchController : Controller
     public async Task<IActionResult> Index(string? q, string type = "all", string sort = "popular", int page = 1, bool queue = false)
     {
         if (page is < 1 or > 1000000 || q?.Length > 200) return BadRequest();
+        var cancellation = HttpContext.RequestAborted;
         var skip = (page - 1) * ResultLimit;
         q = q?.Trim();
         if (string.IsNullOrEmpty(q)) return RedirectToAction("Index", "Home");
@@ -81,9 +82,9 @@ public sealed class SearchController : Controller
                 Genre = track.Genre,
                 HasCover = track.CoverImagePath != null,
                 PlayCount = track.PlayCount,
-                LikeCount = track.Likes.Count(),
+                LikeCount = queue ? 0 : track.Likes.Count(),
                 LikedByMe = userId != null && track.Likes.Any(like => like.UserId == userId)
-            }).ToListAsync();
+            }).ToListAsync(cancellation);
         }
 
         static bool TrimPage<T>(List<T> results)
@@ -130,7 +131,7 @@ public sealed class SearchController : Controller
                 Year = release.Year,
                 ArtistId = release.OwnerId,
                 ArtistName = release.Owner!.ArtistProfile!.StageName
-            }).ToListAsync();
+            }).ToListAsync(cancellation);
         }
 
         if (type is "all" or "artists")
@@ -159,7 +160,7 @@ public sealed class SearchController : Controller
                         ? artist.User.College
                         : null
                 })
-                .ToListAsync();
+                .ToListAsync(cancellation);
         }
 
         if (type is "all" or "playlists")
@@ -203,7 +204,7 @@ public sealed class SearchController : Controller
                         && item.Track.Uploader!.ArtistProfile != null
                         && item.Track.Uploader.ArtistProfile.Status == ArtistStatus.Approved)
                 })
-                .ToListAsync();
+                .ToListAsync(cancellation);
         }
 
         if (type is "all" or "genres")
@@ -220,7 +221,7 @@ public sealed class SearchController : Controller
 
             model.Genres = await genres.Skip(skip).Take(ResultLimit + 1)
                 .Select(genre => new SearchGenreResultViewModel { Name = genre.Name })
-                .ToListAsync();
+                .ToListAsync(cancellation);
         }
 
         model.HasMore = model.SongsHaveMore;
@@ -237,11 +238,11 @@ public sealed class SearchController : Controller
             if (type != "artists")
                 candidates.AddRange(await _context.Tracks.AsNoTracking().PublicTracks(allowExplicit)
                     .Where(t => EF.Functions.Like(t.Title, prefix, "\\"))
-                    .OrderByDescending(t => t.PlayCount).ThenBy(t => t.Id).Select(t => t.Title).Take(150).ToListAsync());
+                    .OrderByDescending(t => t.PlayCount).ThenBy(t => t.Id).Select(t => t.Title).Take(150).ToListAsync(cancellation));
             if (type != "songs")
                 candidates.AddRange(await _context.ArtistProfiles.AsNoTracking().Where(a => a.Status == ArtistStatus.Approved
                         && EF.Functions.Like(a.StageName, prefix, "\\"))
-                    .OrderBy(a => a.StageName).Select(a => a.StageName).Take(100).ToListAsync());
+                    .OrderBy(a => a.StageName).Select(a => a.StageName).Take(100).ToListAsync(cancellation));
             model.Suggestions = candidates.Distinct(StringComparer.OrdinalIgnoreCase)
                 .Where(name => Math.Abs(name.Length - q.Length) <= 2)
                 .Select(name => (Name: name, Distance: EditDistance(q, name)))

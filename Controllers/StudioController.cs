@@ -304,7 +304,7 @@ public class StudioController : Controller
         if (model.CoverImage != null)
             await ValidateFileAsync(model.CoverImage, nameof(model.CoverImage), ImageExtensions, MaxImageBytes, "image");
         AddModelStateErrors(model);
-        if (model.UploadErrors.Count > 0) return View(model);
+        if (model.UploadErrors.Count > 0) return UploadErrors(model);
 
         var user = await _userManager.GetUserAsync(User);
         var visibility = CurrentArtistStatus == ArtistStatus.Pending ? TrackVisibility.Draft : model.Visibility;
@@ -329,7 +329,7 @@ public class StudioController : Controller
         if (!genreResult.Ok)
         {
             model.UploadErrors.Add(genreResult.Message!);
-            return View(model);
+            return UploadErrors(model);
         }
         SetLegacyGenre(track, model);
 
@@ -358,7 +358,7 @@ public class StudioController : Controller
 
         TempData["UploadSuccess"] = SuccessMessage(track);
         TempData["PublicUpload"] = track.Visibility == TrackVisibility.Public;
-        return RedirectToAction(nameof(Tracks));
+        return UploadComplete();
     }
 
     [HttpGet("/studio/tracks/{id:int}/edit")]
@@ -392,13 +392,13 @@ public class StudioController : Controller
         if (model.CoverImage != null)
             await ValidateFileAsync(model.CoverImage, nameof(model.CoverImage), ImageExtensions, MaxImageBytes, "image");
         AddModelStateErrors(model);
-        if (model.UploadErrors.Count > 0) return View(model);
+        if (model.UploadErrors.Count > 0) return UploadErrors(model);
 
         var genreResult = await _trackMetadata.ReplaceGenresAsync(track, BuildGenreSelections(model));
         if (!genreResult.Ok)
         {
             model.UploadErrors.Add(genreResult.Message!);
-            return View(model);
+            return UploadErrors(model);
         }
 
         var oldAudioFilePath = track.AudioFilePath;
@@ -407,7 +407,7 @@ public class StudioController : Controller
         if (model.AudioFile != null && validation.DurationSeconds == null)
         {
             model.UploadErrors.Add("We couldn't read this file's length. Try another file.");
-            return View(model);
+            return UploadErrors(model);
         }
         var user = await _userManager.GetUserAsync(User);
         var visibility = CurrentArtistStatus == ArtistStatus.Pending ? TrackVisibility.Draft : model.Visibility;
@@ -459,8 +459,16 @@ public class StudioController : Controller
             DeleteFile(oldCoverImagePath, "covers");
         TempData["UploadSuccess"] = SuccessMessage(track);
         TempData["PublicUpload"] = track.Visibility == TrackVisibility.Public;
-        return RedirectToAction(nameof(Tracks));
+        return UploadComplete();
     }
+
+    private bool UploadJson => HttpContext?.Request.Headers["X-Studio-Upload"].ToString() == "1";
+
+    private IActionResult UploadErrors(TrackFormViewModel model) =>
+        UploadJson ? UnprocessableEntity(new { errors = model.UploadErrors }) : View(model);
+
+    private IActionResult UploadComplete() =>
+        UploadJson ? Json(new { redirect = Url.Action(nameof(Tracks)) }) : RedirectToAction(nameof(Tracks));
 
     private ArtistStatus CurrentArtistStatus => ViewData["DraftOnly"] is true ? ArtistStatus.Pending : ArtistStatus.Approved;
 

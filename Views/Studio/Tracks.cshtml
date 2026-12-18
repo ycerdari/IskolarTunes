@@ -71,7 +71,9 @@ else
                     <h2>@track.Title</h2>
                     <p>@(track.Genre ?? "Genre not set") · @TimeHelper.ToManila(track.UploadedAt).ToString("MMM d, yyyy")</p>
                     <p class="it-studio-audio-details">@(track.OriginalFileName ?? "Audio file") · @track.FileFormat · @durationTexts[track.Id]</p>
-                    <audio class="it-studio-saved-audio" controls preload="none" src="@Url.Action("Audio", "Media", new { id = track.Id })" aria-label="Play uploaded audio for @track.Title"></audio>
+                    <button type="button" class="it-pill it-pill-ghost" data-preview-url="@Url.Action("Audio", "Media", new { id = track.Id })"
+                            aria-label="Preview @track.Title">Preview</button>
+                    <noscript><a href="@Url.Action("Audio", "Media", new { id = track.Id })">Open audio</a></noscript>
                     <span class="it-studio-visibility" data-status="@track.Visibility">@track.Visibility</span>
                 </div>
                 <p class="it-studio-track-plays"><strong>@track.PlayCount.ToString("N0")</strong> plays</p>
