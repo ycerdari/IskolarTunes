@@ -25,7 +25,7 @@ namespace IskolarTunes.Controllers
             var vm = new HomeViewModel();
 
             if (User.Identity?.IsAuthenticated != true)
-                return await GuestDiscovery.Show(this, _context, "Discover", home: true);
+                return await GuestDiscovery.Show(this, _context, "Discover", home: true, college: college);
 
             if (college != null && !Colleges.Filters.Contains(college)) college = null;
             genre = string.IsNullOrWhiteSpace(genre) ? null : genre.Trim();

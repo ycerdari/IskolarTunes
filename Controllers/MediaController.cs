@@ -103,6 +103,19 @@ public class MediaController : Controller
         return ServeFile(fileName, "profile-photos");
     }
 
+    // Do not make the authenticated artist photo endpoint anonymous. A public
+    // portrait is available only while this artist has a guest-eligible track.
+    [AllowAnonymous, HttpGet("media/guest-artist/{userId}")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> GuestArtistPhoto(string userId, CancellationToken ct)
+    {
+        var file = await GuestDiscovery.Eligible(_context)
+            .Where(t => t.UploaderId == userId)
+            .Select(t => t.Uploader!.ArtistProfile!.ProfilePhotoPath)
+            .FirstOrDefaultAsync(ct);
+        return ServeFile(file, "profile-photos", noStore: true);
+    }
+
     [AllowAnonymous, HttpGet("media/preview/{id:int}")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Preview(int id, CancellationToken ct)

@@ -1,0 +1,18 @@
+@model GuestArtist
+<a class="artist-card" href="@(Model.Sample == null ? Url.Action("Details", "Artists", new { id = Model.Id }) : "#songs")" data-artist="@Model.Id">
+    @if (Model.Sample is int index)
+    {
+        <span class="face art-@index" aria-hidden="true"></span>
+    }
+    else
+    {
+        <span class="face initials" aria-hidden="true">
+            @if (!string.IsNullOrEmpty(Model.Name)) { @System.Globalization.StringInfo.GetNextTextElement(Model.Name) }
+            @if (Model.Photo)
+            {
+                <img src="@Url.Action("GuestArtistPhoto", "Media", new { userId = Model.Id })" alt="" />
+            }
+        </span>
+    }
+    <strong>@Model.Name</strong>
+</a>

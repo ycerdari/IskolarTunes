@@ -1,0 +1,91 @@
+@model GuestPage
+@{
+    Layout = null;
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
+    var destination = $"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}";
+    var login = Url.Page("/Account/Login", new { area = "Identity", returnUrl = destination });
+    var register = Url.Page("/Account/Register", new { area = "Identity", returnUrl = destination });
+}
+<!doctype html>
+<html lang="en" data-default-theme="light" data-bs-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@Model.Heading · IskolarTunes</title>
+    <link rel="icon" href="~/favicon.ico" sizes="any">
+    <script src="~/js/page-styles.js" asp-append-version="true"></script>
+    <script src="~/js/theme-init.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/css/guest.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/database-recovery.css" asp-append-version="true">
+    <script src="~/js/database-recovery.js" asp-append-version="true" defer></script>
+    <script src="~/js/guest.js" asp-append-version="true" defer></script>
+</head>
+<body data-guest-discovery class="@(Model.College != null ? "browsing" : "")" data-sampler="@(Model.IsSampler ? "yes" : "no")">
+<a class="skip" href="#home">Skip to music</a>
+<header>
+    <a asp-controller="Home" asp-action="Index" class="brand"><img src="~/images/logo-256.png" alt="">IskolarTunes</a>
+    <nav aria-label="Main">
+        <a asp-controller="Home" asp-action="Index" aria-current="@(ctrl == "Home" ? "page" : null)">Discover</a>
+        <a asp-controller="Tracks" asp-action="Index" data-list="tracks" aria-current="@(ctrl == "Tracks" ? "page" : null)">Tracks</a>
+        <a asp-controller="Catalogues" asp-action="Index" data-browse aria-current="@(ctrl == "Catalogues" ? "page" : null)">Browse</a>
+    </nav>
+    <form role="search" id="search" asp-controller="Search" asp-action="Index" method="get">
+        <input name="q" type="search" value="@Model.Query" aria-label="Search songs, artists, releases" placeholder="Search songs, artists, releases" autocomplete="off" maxlength="200">
+        <button aria-label="Search"><i class="i-search"></i></button>
+    </form>
+    <div class="actions">
+        <button id="themeToggle" aria-label="Switch to dark mode"><i class="i-moon"></i><i class="i-sun"></i></button>
+        <a class="login pill" href="@login">Log in</a>
+        <a class="signup pill" href="@register">Sign up</a>
+    </div>
+</header>
+<div id="itDatabaseRecovery" role="status" hidden>Reconnecting…</div>
+<main id="home" tabindex="-1">
+    @await RenderSectionAsync("Hero", required: false)
+    <div class="workspace">
+        <div class="shelves">@RenderBody()</div>
+    <aside id="booth" aria-labelledby="now" hidden>
+      <div class="boothHead">
+        <i class="i-wave"></i><span id="now">Now previewing</span>
+        <button aria-label="Close preview" id="close"><i class="i-close"></i></button>
+      </div>
+      <div class="turntable" aria-hidden="true"><div class="sleeve" hidden></div></div>
+      <div class="trackName" aria-live="polite"><h2 id="trackName"></h2><p id="byline"></p></div>
+      <div class="seekbox">
+        <div class="seek">
+          <progress max="1" value="0" aria-hidden="true"></progress>
+          <input id="scrub" disabled aria-label="Seek in preview" type="range" min="0" max="1" step=".01" value="0">
+        </div>
+        <div class="time"><span id="played">0:00</span><span id="duration">0:00</span></div>
+      </div>
+      <div class="transport">
+        <button id="prev" aria-label="Previous preview"><i class="i-prev"></i></button>
+        <button id="toggle" aria-label="Pause preview"><i class="i-pause"></i></button>
+        <button id="next" aria-label="Next preview"><i class="i-next"></i></button>
+      </div>
+      <div class="unlock">
+        <p>@(Model.IsSampler ? "Log in to explore full songs" : "Log in to hear the full song")</p><a class="pill" href="@login">Log in</a>
+      </div>
+    </aside>
+    </div>
+</main>
+<footer>
+  <svg class="i-record" viewBox="0 0 50 50" aria-hidden="true">
+    <circle cx="25" cy="25" r="25" fill="#fff0bd"/>
+    <g fill="none" stroke="#851333" stroke-width="1.7" stroke-linecap="round">
+      <path d="M27 4A21 21 0 0 1 42 13M27 8A17 17 0 0 1 39 15M27 12A13 13 0 0 1 36 18"/>
+      <path d="M23 46A21 21 0 0 1 8 37M23 42A17 17 0 0 1 11 35M23 38A13 13 0 0 1 14 32"/>
+    </g>
+    <circle cx="25" cy="25" r="7.5" fill="#851333"/><circle cx="25" cy="25" r="1.6" fill="#fff0bd"/>
+  </svg>
+  <div><strong>Preview IskolarTunes</strong><p>Sign up for full songs, playlists and follows.</p></div>
+  <a href="@register" class="pill">Sign up free</a>
+</footer>
+<dialog id="explore" aria-labelledby="title">
+  <div class="dialogHead"><h2 id="title"></h2><button id="dismiss" aria-label="Close"><i class="i-close"></i></button></div>
+  <div class="dialogBody"></div>
+</dialog>
+<div role="status" class="sr" id="status"></div>
+<audio id="audio" preload="none"></audio>
+</body>
+</html>

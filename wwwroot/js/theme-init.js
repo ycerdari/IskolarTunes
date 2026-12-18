@@ -5,6 +5,7 @@
 
     var root = document.documentElement;
     var key = 'it-theme';
+    var defaultTheme = root.dataset.defaultTheme === 'light' ? 'light' : 'dark';
     var button;
 
     function valid(value) {
@@ -39,7 +40,7 @@
     }
 
     window.itTheme = { set: set, read: read };
-    apply(read() || 'dark');
+    apply(read() || defaultTheme);
 
     function bind() {
         button = document.getElementById('themeToggle');
@@ -55,7 +56,7 @@
     else bind();
 
     window.addEventListener('storage', function (event) {
-        if (event.key === key || event.key === null) apply(read() || 'dark');
+        if (event.key === key || event.key === null) apply(read() || defaultTheme);
     });
     window.addEventListener('pageshow', function (event) {
         if (event.persisted) apply(read());

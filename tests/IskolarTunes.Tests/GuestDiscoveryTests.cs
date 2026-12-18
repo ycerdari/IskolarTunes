@@ -74,13 +74,8 @@ public sealed class GuestDiscoveryTests
         await using var db = Open();
         db.Tracks.AddRange(Enumerable.Range(1, 13).Select(Song));
         await db.SaveChangesAsync();
-        var registrations = new ServiceCollection().AddSingleton<IWebHostEnvironment>(new TestEnvironment("."));
-        registrations.AddLogging();
-        registrations.AddControllersWithViews();
-        using var services = registrations.BuildServiceProvider();
-        var controller = new HomeController(db, new UserSettingsService(db))
-        { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { RequestServices = services } } };
-        static GuestPage Page(IActionResult result) => Assert.IsType<GuestPage>(Assert.IsType<ViewResult>(result).Model);
+        using var services = GuestServices(new TestEnvironment("."));
+        var controller = GuestHome(db, services);
         Assert.Equal(6, Page(await controller.Index(null, null)).Songs.Count);
         var first = Page(await GuestDiscovery.Show(controller, db, "Tracks"));
         Assert.True(first.More);
@@ -111,5 +106,107 @@ public sealed class GuestDiscoveryTests
             Assert.Null(await GuestClips.ReadAsync(env, Guid.NewGuid().ToString("N") + ".mp3", 60, default));
         }
         finally { root.Delete(true); }
+    }
+
+    private static ServiceProvider GuestServices(IWebHostEnvironment env)
+    {
+        var services = new ServiceCollection().AddSingleton(env);
+        services.AddLogging();
+        services.AddControllersWithViews();
+        return services.BuildServiceProvider();
+    }
+
+    private static HomeController GuestHome(ApplicationDbContext db, ServiceProvider services) =>
+        new(db, new UserSettingsService(db))
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { RequestServices = services }
+            }
+        };
+
+    private static GuestPage Page(IActionResult result) =>
+        Assert.IsType<GuestPage>(Assert.IsType<ViewResult>(result).Model);
+
+    [Fact]
+    public async Task EmptySamplerIsReadOnlyAndGivesWayToTheFirstEligibleRecording()
+    {
+        await using var db = Open();
+        using var services = GuestServices(new TestEnvironment("."));
+        var home = GuestHome(db, services);
+        var empty = Page(await home.Index(null, null));
+        Assert.True(empty.IsSampler);
+        Assert.Equal(6, empty.Songs.Count);
+        Assert.Equal(6, empty.Artists.Count);
+        Assert.Equal("Quiet Current", empty.Songs[0].Title);
+        Assert.Equal("Tala", Assert.Single(Page(await home.Index("COC", null)).Artists).Name);
+        Assert.Empty(db.ChangeTracker.Entries());
+        var track = Song(1);
+        track.AudioFilePath = Guid.NewGuid().ToString("N") + ".mp3";
+        db.Tracks.Add(track);
+        await db.SaveChangesAsync();
+        var live = Page(await home.Index(null, null));
+        Assert.False(live.IsSampler);
+        Assert.Null(Assert.Single(live.Songs).Sample);
+        Assert.False(live.Songs[0].Preview);
+        Assert.Equal("Band 1", Assert.Single(live.Artists).Name);
+        var unmatched = Page(await home.Index("CE", null));
+        Assert.False(unmatched.IsSampler);
+        Assert.Empty(unmatched.Songs);
+        Assert.Empty(unmatched.Artists);
+    }
+
+    [Fact]
+    public async Task DiscoveryRanksWeeklyPlaysAndMatchesDistinctArtistsAndCollegesAcrossPages()
+    {
+        await using var db = Open();
+        using var services = GuestServices(new TestEnvironment("."));
+        var home = GuestHome(db, services);
+        var songs = Enumerable.Range(1, 16).Select(Song).ToArray();
+        foreach (var song in songs) song.College = song.Id == 2 ? "CAL" : "CCIS";
+        songs[0].Plays.Add(new TrackPlay { PlayedAt = DateTime.UtcNow, UserId = "fan" });
+        songs[1].Plays.Add(new TrackPlay { PlayedAt = DateTime.UtcNow.AddDays(-9), UserId = "fan" });
+        songs[14].Uploader = songs[13].Uploader;
+        songs[15].College = "CE";
+        songs[15].IsExplicit = true;
+        db.Tracks.AddRange(songs);
+        await db.SaveChangesAsync();
+        var live = Page(await home.Index(null, null));
+        Assert.Equal(1, live.Songs.First().Id);
+        Assert.DoesNotContain(live.Songs, s => s.Id == 2);
+        Assert.Equal(new[] { "CCIS", "CAL" }, live.Colleges);
+        Assert.Equal(6, live.Artists.Select(a => a.Id).Distinct().Count());
+        var cal = Page(await home.Index("CAL", null));
+        Assert.Equal(2, Assert.Single(cal.Songs).Id);
+        Assert.Equal("Band 2", Assert.Single(cal.Artists).Name);
+        var artists = Page(await GuestDiscovery.Show(home, db, "Artists", 2, browse: true, artistsOnly: true));
+        Assert.Equal(2, artists.Artists.Count);
+        Assert.Empty(artists.Songs);
+        Assert.False(artists.More);
+    }
+
+    [Fact]
+    public async Task PublicPortraitRequiresAnEligibleRecordingAndIsRevokedWithIt()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        try
+        {
+            var env = new TestEnvironment(dir.FullName);
+            var photos = Directory.CreateDirectory(Path.Combine(dir.FullName, "PrivateUploads", "profile-photos"));
+            await File.WriteAllBytesAsync(Path.Combine(photos.FullName, "profile.png"), [1, 2, 3]);
+            await using var db = Open();
+            var row = Song(1);
+            row.Uploader!.ArtistProfile!.ProfilePhotoPath = "profile.png";
+            db.Tracks.Add(row);
+            await db.SaveChangesAsync();
+            var media = new MediaController(db, env, new UserSettingsService(db))
+            { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
+            Assert.IsType<PhysicalFileResult>(await media.GuestArtistPhoto(row.UploaderId, default));
+            Assert.Contains("no-store", media.Response.Headers.CacheControl.ToString());
+            row.ActiveTakedownReportId = 7;
+            await db.SaveChangesAsync();
+            Assert.IsType<NotFoundResult>(await media.GuestArtistPhoto(row.UploaderId, default));
+        }
+        finally { dir.Delete(true); }
     }
 }

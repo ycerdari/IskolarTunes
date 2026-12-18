@@ -4,11 +4,11 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const script = fs.readFileSync('wwwroot/js/theme-init.js', 'utf8');
 
-function page(saved, blocked = false) {
+function page(saved, blocked = false, defaultTheme) {
     const window = new EventTarget();
     const button = new EventTarget();
     button.setAttribute = (key, value) => { button[key] = value; };
-    const root = { dataset: {} };
+    const root = { dataset: { defaultTheme } };
     const document = Object.assign(new EventTarget(), {
         readyState: 'loading', documentElement: root,
         getElementById: id => id === 'themeToggle' ? button : null
@@ -70,4 +70,11 @@ test('settings, other tabs and restored pages update the label without echoing w
     localStorage.getItem = () => 'light';
     window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
     assert.equal(root.dataset.bsTheme, 'light');
+});
+
+test('guest theme defaults to cream and preserves an explicit dark choice', () => {
+    assert.equal(page(null, false, 'light').root.dataset.bsTheme, 'light');
+    assert.equal(page(null, true, 'light').root.dataset.bsTheme, 'light');
+    assert.equal(page('dark', false, 'light').root.dataset.bsTheme, 'dark');
+    assert.equal(page(null).root.dataset.bsTheme, 'dark');
 });

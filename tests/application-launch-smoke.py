@@ -62,8 +62,14 @@ for path in ["/Tracks", "/catalogues", "/catalogues?genre=Electronic", "/search?
     guest_page = request(path)
     assert "data-guest-discovery" in guest_page and "Morning Signal" in guest_page, path
     assert "data-play=" not in guest_page and "Input.Password" not in guest_page
-preview_id = re.search(r'src="/media/preview/([0-9]+)"', home)[1]
-artist_path = re.search(r'href="(/artists/[^"]+)"', home)[1]
+assert 'id="booth"' in home and 'id="songs"' in home and 'id="artists"' in home
+assert 'Artista ng Bayan' in home and 'data-sampler="yes"' in home
+assert home.count('class="song"') == 6 and home.count('class="artist-card"') == 6
+assert '/css/guest.css?v=' in home and '/js/guest.js?v=' in home
+assert '/js/player.js' not in home and '<audio controls' not in home
+tracks = request("/Tracks")
+preview_id = re.search(r'data-src="/media/preview/([0-9]+)"', tracks)[1]
+artist_path = re.search(r'href="(/artists/[^"]+)"', tracks)[1]
 assert "data-guest-discovery" in request(artist_path)
 assert "data-guest-discovery" in request("/Tracks/Details/" + preview_id)
 with client.open(BASE + "/media/preview/" + preview_id, timeout=20) as response:
@@ -84,15 +90,16 @@ for path in ["/media/audio/" + preview_id, "/Library", "/Tracks?queue=true", "/s
     finally:
         connection.close()
 print("PASS guest discovery, sample duration, protected full audio, library and queues")
+privacy = request("/Home/Privacy")
 for bundle in ("css/listener.bundle.css", "css/appearance.bundle.css", "css/edition.bundle.css",
                "js/requests.bundle.js", "js/controls.bundle.js", "js/features.bundle.js"):
-    assert "/" + bundle + "?v=" in home, f"Missing versioned {bundle}"
+    assert "/" + bundle + "?v=" not in home
+    assert "/" + bundle + "?v=" in privacy, f"Missing versioned {bundle}"
     asset = request("/" + bundle)
     assert len(asset) > 1000 and "<!doctype html" not in asset.lower()
 assert "/css/admin.css" not in home and "/css/dedications-scrapbook.css" not in home
 print("PASS versioned frontend bundles and guest stylesheet selection")
 
-privacy = request("/Home/Privacy")
 inquiry = "Inquiry " + secrets.token_hex(6)
 assert "sent to the review team" in request("/copyright", {
     "email": "review@example.invalid", "work": inquiry, "__RequestVerificationToken": Form(privacy).token})

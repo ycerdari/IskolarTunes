@@ -1,82 +1,138 @@
 @model GuestPage
 @{
-    ViewData["Title"] = Model.Heading;
+    Layout = "_GuestLayout";
     var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
     var home = ctrl == "Home";
     var browse = ctrl == "Catalogues";
     var detail = ctrl == "Tracks" && ViewContext.RouteData.Values["action"]?.ToString() == "Details";
-    var destination = $"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}";
+    var preview = Model.Songs.FirstOrDefault(s => s.Preview);
     string? PageUrl(int p) => ctrl switch
     {
         "Artists" => Url.Action("Details", "Artists", new { id = Model.Songs[0].ArtistId, trackPage = p }),
-        "Catalogues" => Url.Action("Index", "Catalogues", new { artistPage = p, genre = Model.Genre }),
+        "Catalogues" => Url.Action("Index", "Catalogues", new { artistPage = p, genre = Model.Genre,
+            college = Model.College, artists = Model.ArtistsOnly }),
         "Search" => Url.Action("Index", "Search", new { q = Model.Query, page = p }),
         _ => Url.Action("Index", "Tracks", new { page = p })
     };
 }
-<div class="guest-music" data-guest-discovery>
-    <header>
-        <div class="it-kicker">IskolarTunes · PUP</div>
-        <h1>@(home ? "Discover campus music" : Model.Heading)</h1>
-        @if (Model.Query != null) { <p>Matches for “@Model.Query”</p> }
-        <p>Listen to available previews. Sign in for full songs, playlists and artist follows.</p>
-        <div class="guest-links">
-            <a class="it-pill" asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@destination">Log in</a>
-            <a class="it-pill it-pill-ghost" asp-area="Identity" asp-page="/Account/Register" asp-route-returnUrl="@destination">Create an account</a>
+@section Hero {
+    @if (home)
+    {
+        <section class="hero" aria-labelledby="heroTitle">
+            <div class="kicker"><img src="~/images/after-class/orbit.svg" alt="">IskolarTunes · PUP Manila</div>
+            <h1 id="heroTitle" lang="fil">Artista ng Bayan</h1>
+            <p>Original music from PUP student artists.</p>
+            <div class="heroButtons">
+                @if (preview != null)
+                {
+                    <button type="button" class="pill primary" id="start" aria-controls="booth">
+                        <i class="i-play"></i>Play a preview
+                    </button>
+                }
+                else
+                {
+                    <a class="pill primary" asp-controller="Tracks" asp-action="Index">Explore tracks</a>
+                }
+                <a id="jump" href="#college">Browse by college <i class="i-down"></i></a>
+            </div>
+        </section>
+    }
+}
+
+@if (home)
+{
+    <section id="trending" aria-labelledby="songtitle">
+        <div class="shelfhead">
+            <h2 id="songtitle">Trending @(Model.College == null ? "at PUP" : $"in {Model.College}")</h2>
+            <a class="all" data-list="tracks" asp-controller="@(Model.College == null ? "Tracks" : "Catalogues")" asp-action="Index" asp-route-college="@Model.College">Show all <i class="i-up"></i></a>
         </div>
-    </header>
-    @if (browse && Model.Genres.Count > 0)
-    {
-        <nav class="guest-links" aria-label="Genres">
-            <a asp-action="Index" asp-controller="Catalogues" aria-current="@(Model.Genre == null ? "page" : null)">All genres</a>
-            @foreach (var genre in Model.Genres)
+        <div class="row tracks" id="songs" aria-label="@(Model.IsSampler ? "Sample tracks" : "Tracks")">
+            @foreach (var track in Model.Songs)
             {
-                <a asp-action="Index" asp-controller="Catalogues" asp-route-genre="@genre" aria-current="@(Model.Genre == genre ? "page" : null)">@genre</a>
+                <partial name="_GuestTrack" model="track" />
             }
-        </nav>
-    }
-    @if (home) { <h2>Latest tracks</h2> }
-    @if (Model.Songs.Count == 0)
+        </div>
+    </section>
+    @if (Model.Artists.Count > 0)
     {
-        <p>No public tracks found. <a asp-controller="Catalogues" asp-action="Index">Browse all genres</a></p>
+        <section id="discover" aria-labelledby="artisttitle">
+            <div class="shelfhead">
+                <h2 id="artisttitle">Artists to discover</h2>
+                <a class="all" data-list="artists" asp-controller="Catalogues" asp-action="Index" asp-route-artists="true" asp-route-college="@Model.College">Show all <i class="i-up"></i></a>
+            </div>
+            <div class="row portraits" id="artists">
+                @foreach (var artist in Model.Artists)
+                {
+                    <partial name="_GuestArtist" model="artist" />
+                }
+            </div>
+        </section>
     }
-    <div class="guest-grid">
-        @foreach (var song in Model.Songs)
+    <section id="college" aria-label="Browse by college">
+        <h2>Browse by college</h2>
+        <div class="chips" role="group" aria-label="College filters">
+            <a asp-controller="Home" asp-action="Index" data-college="" aria-current="@(Model.College == null ? "true" : null)">All</a>
+            @foreach (var college in Model.Colleges)
+            {
+                <a asp-controller="Home" asp-action="Index" asp-route-college="@college"
+                   data-college="@college" aria-current="@(college == Model.College ? "true" : null)">@college</a>
+            }
+        </div>
+    </section>
+}
+else
+{
+    <section class="catalog" aria-labelledby="catalog-title">
+        <h1 id="catalog-title">@Model.Heading</h1>
+        @if (Model.Query != null) { <p>Matches for “@Model.Query”</p> }
+        @if (browse)
         {
-            <article class="it-card">
-                @if (song.Cover)
+            <div class="chips" role="group" aria-label="Colleges">
+                <a asp-action="Index" asp-route-genre="@Model.Genre" asp-route-artists="@Model.ArtistsOnly" aria-current="@(Model.College == null ? "true" : null)">All colleges</a>
+                @foreach (var college in Model.Colleges)
                 {
-                    <img loading="lazy" src="@Url.Action("Cover", "Media", new { id = song.Id })" alt="" />
+                    <a asp-action="Index" asp-route-college="@college" asp-route-genre="@Model.Genre"
+                       asp-route-artists="@Model.ArtistsOnly" aria-current="@(Model.College == college ? "true" : null)">@college</a>
                 }
-                else
-                {
-                    <div class="guest-record" aria-hidden="true">♪</div>
-                }
-                <div>
-                    <h2><a asp-controller="Tracks" asp-action="Details" asp-route-id="@song.Id">@song.Title</a></h2>
-                    <a asp-controller="Artists" asp-action="Details" asp-route-id="@song.ArtistId">@song.Artist</a>
-                    <p>@song.Genre</p>
+            </div>
+            @if (Model.Genres.Count > 0)
+            {
+                <div class="chips" role="group" aria-label="Genres">
+                    <a asp-action="Index" asp-route-college="@Model.College" asp-route-artists="@Model.ArtistsOnly" aria-current="@(Model.Genre == null ? "true" : null)">All genres</a>
+                    @foreach (var genre in Model.Genres)
+                    {
+                        <a asp-action="Index" asp-route-genre="@genre" asp-route-college="@Model.College"
+                           asp-route-artists="@Model.ArtistsOnly" aria-current="@(Model.Genre == genre ? "true" : null)">@genre</a>
+                    }
                 </div>
-                @if (song.Preview)
-                {
-                    <audio controls preload="none" aria-label="Preview @song.Title" src="@Url.Action("Preview", "Media", new { id = song.Id })"></audio>
-                }
-                else
-                {
-                    <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Url.Action("Details", "Tracks", new { id = song.Id })">Sign in to listen</a>
-                }
-            </article>
+            }
         }
-    </div>
-    <nav class="guest-links" aria-label="Track pages">
-        @if (home || detail)
+        @if (Model.ArtistsOnly)
         {
-            <a asp-controller="Tracks" asp-action="Index">All tracks →</a>
+            <div class="row portraits gallery" id="artists">
+                @foreach (var artist in Model.Artists)
+                {
+                    <partial name="_GuestArtist" model="artist" />
+                }
+            </div>
         }
         else
         {
+            <div class="row tracks gallery" id="songs">
+                @foreach (var track in Model.Songs)
+                {
+                    <partial name="_GuestTrack" model="track" />
+                }
+            </div>
+        }
+        <div class="pages">
+            @if (detail) { <a asp-controller="Tracks" asp-action="Index">All tracks →</a> }
             @if (Model.Page > 1) { <a href="@PageUrl(Model.Page - 1)">Previous</a> }
             @if (Model.More) { <a href="@PageUrl(Model.Page + 1)">Next</a> }
-        }
-    </nav>
-</div>
+        </div>
+    </section>
+}
+@if (Model.Songs.Count == 0 && Model.Artists.Count == 0)
+{
+    <p class="empty">No matches. <a asp-controller="Catalogues" asp-action="Index">Browse all genres</a></p>
+}

@@ -1,0 +1,22 @@
+@model GuestSong
+@{
+    var art = Model.Sample ?? (Model.Id % 6);
+    var details = Url.Action("Details", "Tracks", new { id = Model.Id });
+    var artist = Url.Action("Details", "Artists", new { id = Model.ArtistId });
+    var login = Url.Page("/Account/Login", new { area = "Identity", returnUrl = details });
+    var clip = Model.Sample is int sample ? Url.Content($"~/guest-sampler/{sample}.mp3")
+        : Model.Preview ? Url.Action("Preview", "Media", new { id = Model.Id }) : null;
+}
+<article class="song" data-track="@Model.Id" data-artist-id="@Model.ArtistId"
+         data-college-name="@Model.College" data-src="@clip" data-login="@(Model.Sample == null ? login : null)">
+    <a href="@(Model.Sample == null ? (clip == null ? login : details) : clip)"
+       class="cover art-@art" title="@(clip == null ? "Sign in to listen" : null)" data-listen aria-label="@(clip == null ? "Sign in to listen to" : "Preview") @Model.Title by @Model.Artist">
+        @if (Model.Cover)
+        {
+            <img src="@Url.Action("Cover", "Media", new { id = Model.Id })" alt="" />
+        }
+        <span class="overlay"><i class="@(clip == null ? "i-lock" : "i-play")"></i></span>
+    </a>
+    <a class="track-link" href="@(Model.Sample == null ? details : clip)" data-title title="@Model.Title"><strong>@Model.Title</strong></a>
+    <a class="artist-link" href="@(Model.Sample == null ? artist : "#artists")" data-artist="@Model.ArtistId" title="@Model.Artist"><small>@Model.Artist</small></a>
+</article>
