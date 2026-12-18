@@ -124,7 +124,7 @@
                                 else
                                 {
                                     <form asp-action="UpdateUser" data-review="Save account changes?" data-impact="Review roles and sign-in access for @account.FullName. Suspension or archival hides public content." method="post" class="d-grid gap-2">
-                                        <label class="small">Audit reason (optional)<input class="form-control form-control-sm" name="AuditReason" maxlength="300" /></label>
+                                        <label class="small">Audit reason (required and emailed to the user for a new suspension)<input class="form-control form-control-sm" name="AuditReason" maxlength="300" /></label>
                                         <input type="hidden" name="UserId" value="@account.Id" />
                                         <input type="hidden" name="Search" value="@Model.Search" />
                                         @if (account.IsAdmin)

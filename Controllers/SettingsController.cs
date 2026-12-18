@@ -81,7 +81,7 @@ public class SettingsController : Controller
                 RecoveryCodesLeft = await _userManager.CountRecoveryCodesAsync(user),
                 Providers = logins.Select(l => l.ProviderDisplayName ?? l.LoginProvider).ToList()
             },
-            ReportableTracks = await _db.Tracks.AsNoTracking().PublicTracks()
+            ReportableTracks = await _db.Tracks.AsNoTracking().PublicTracks(await _settings.AllowsExplicitAsync(UserId))
                 .OrderBy(track => track.Title)
                 .Select(track => new TrackReportOptionViewModel
                 {
@@ -95,17 +95,39 @@ public class SettingsController : Controller
         return View(vm);
     }
 
-    [HttpPost("report-content"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> ReportContent(int trackId, string? reason)
+    [HttpGet("report")]
+    public async Task<IActionResult> Report(int trackId)
     {
+        var allowed = await _settings.AllowsExplicitAsync(UserId);
+        var track = await _db.Tracks.AsNoTracking().PublicTracks(allowed)
+            .Where(t => t.Id == trackId)
+            .Select(t => new TrackReportOptionViewModel
+            {
+                Id = t.Id, Title = t.Title, ArtistName = t.Uploader!.ArtistProfile!.StageName
+            }).SingleOrDefaultAsync();
+        return track == null ? NotFound() : View(track);
+    }
+
+    [HttpPost("report-content"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> ReportContent(int trackId, string? reason, string category = "Other", bool direct = false)
+    {
+        if (string.IsNullOrWhiteSpace(UserId)) return Challenge();
+        if (category is not ("Copyright" or "Harassment" or "Misleading credits" or "Explicit labeling" or "Other"))
+            return BadRequest();
+        IActionResult Finish() => direct ? RedirectToAction(nameof(Report), new { trackId })
+            : Redirect($"{Url.Action(nameof(Index)) ?? "/settings"}#about");
         var normalizedReason = reason?.Trim();
-        if (string.IsNullOrWhiteSpace(normalizedReason) || normalizedReason.Length > 300)
+        if (!string.IsNullOrEmpty(normalizedReason) && category != "Other")
+            normalizedReason = $"[{category}] {normalizedReason}";
+        if (string.IsNullOrWhiteSpace(normalizedReason) || normalizedReason.Length > 300 || reason!.Trim().Length > 275)
         {
-            TempData["Error"] = "Enter a reason up to 300 characters.";
-            return Redirect($"{Url.Action(nameof(Index)) ?? "/settings"}#about");
+            TempData["Error"] = "Enter a reason up to 275 characters.";
+            return Finish();
         }
 
-        if (!await _db.Tracks.PublicTracks().AnyAsync(track => track.Id == trackId))
+        var allowed = await _settings.AllowsExplicitAsync(UserId);
+        await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        if (!await _db.Tracks.PublicTracks(allowed).AnyAsync(track => track.Id == trackId))
             return NotFound();
         
         if (await _db.TakedownReports.AnyAsync(r => r.TrackId == trackId
@@ -113,7 +135,7 @@ public class SettingsController : Controller
         && r.Status == ModerationReportStatus.Open))
         {
             TempData["Error"] = "You already reported this track. We are reviewing it.";
-            return Redirect($"{Url.Action(nameof(Index)) ?? "/settings"}#about");
+            return Finish();
         }
 
         _db.TakedownReports.Add(new TakedownReport
@@ -125,8 +147,9 @@ public class SettingsController : Controller
             CreatedAt = DateTime.UtcNow
         });
         await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
         TempData["Success"] = "Thanks, your report was submitted for review.";
-        return Redirect($"{Url.Action(nameof(Index)) ?? "/settings"}#about");
+        return Finish();
     }
 
     // ---- Preferences ----

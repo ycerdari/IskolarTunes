@@ -6,4 +6,15 @@
 <p>IskolarTunes is a course project for PUP Manila (COMP 019). We keep your account details (including name, email, phone number, and college, in accordance to the data privacy act.), your likes, playlists and play history, and any music or images you upload.</p>
 <p>Your email, phone number and security data are never shown to other users. Profile fields stay private unless you mark them Public in Settings. You can export your data or delete your account at any time under Settings &gt; Advanced.</p>
 <p>We do not sell your data. Uploaded files are stored privately and only served to signed-in users, according to each track's visibility.</p>
-<p>To report a track that may infringe your rights, use Settings &gt; About &gt; Copyright and takedown.</p>
+<section id="copyright" class="my-4">
+    <h2>Copyright inquiries</h2>
+    <p>Signed in? Choose Report track on the song page. Rights holders can also contact the review team here without an account. We store your email and message with the report for staff follow-up. Do not send identity documents.</p>
+    @if (TempData["CopyrightReceived"] is string receipt) { <p role="status">@receipt</p> }
+    <form asp-controller="Home" asp-action="Copyright" method="post" class="col-lg-7">
+        <label for="email">Reply email</label>
+        <input class="form-control mb-2" type="email" id="email" name="email" required maxlength="100" />
+        <label for="work">Song link or title, artist and rights concern</label>
+        <textarea class="form-control mb-3" id="work" name="work" required maxlength="170"></textarea>
+        <button class="it-pill" type="submit">Send inquiry</button>
+    </form>
+</section>

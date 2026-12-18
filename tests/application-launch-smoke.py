@@ -57,6 +57,13 @@ home = request("/")
 assert "IskolarTunes" in home
 print("PASS guest home HTTP 200")
 
+privacy = request("/Home/Privacy")
+inquiry = "Inquiry " + secrets.token_hex(6)
+assert "sent to the review team" in request("/copyright", {
+    "email": "review@example.invalid", "work": inquiry, "__RequestVerificationToken": Form(privacy).token})
+assert "Input.Password" in request("/admin/reports/1/preview")
+print("PASS guests can contact staff but cannot preview reports")
+
 guest_audit = request("/admin/audit")
 assert "Input.Password" in guest_audit and "Completed administrative actions" not in guest_audit
 print("PASS guest redirected away from audit history")
@@ -155,6 +162,16 @@ print("PASS Dedications page, seeded board, and JavaScript asset")
 composer = request("/dedications/compose")
 form = Form(composer)
 assert form.token and form.tracks, "Composer missing antiforgery token or seeded tracks"
+report_page = request("/settings/report?trackId=" + form.tracks[0])
+report_marker = "Check credits " + secrets.token_hex(6)
+submission = {"trackId": form.tracks[0], "category": "Misleading credits", "reason": report_marker,
+              "direct": "true", "__RequestVerificationToken": Form(report_page).token}
+assert "submitted for review" in request("/settings/report-content", submission)
+assert "already reported" in request("/settings/report-content", submission)
+reports = request("/admin/reports")
+assert inquiry in reports and reports.count(report_marker) == 1 and "/preview" in reports
+print("PASS direct reports, duplicate prevention and administrator review")
+
 message = "Launch smoke note " + secrets.token_hex(5)
 created = json.loads(request("/dedications/create", {
     "toName": "Launch QA", "trackId": form.tracks[0], "message": message,

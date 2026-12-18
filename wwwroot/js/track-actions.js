@@ -42,6 +42,12 @@
         const url = new URL(detailsBase);
         url.searchParams.set('id', tracks[0].id);
         details.href = url.href;
+        const report = document.getElementById('itTrackReport');
+        if (report) {
+            const target = new URL(report.href);
+            target.searchParams.set('trackId', tracks[0].id);
+            report.href = target.href;
+        }
         feedback.textContent = '';
         choice.length = 1;
         choice.value = '0';

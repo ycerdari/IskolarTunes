@@ -1,6 +1,9 @@
 @using IskolarTunes.Models
 @model IskolarTunes.ViewModels.AdminReportsViewModel
 @{
+    var counts = (Dictionary<int,int>)ViewData["ReportCounts"]!;
+    var filter = (int?)ViewData["FilterTrack"];
+    var notePage = (int)ViewData["NotePage"]!;
     var trackPage = (int?)ViewData["TrackPage"] ?? 1;
     ViewData["Title"] = "Content reports";
 }
@@ -25,6 +28,7 @@
 
     <section class="mb-5" aria-labelledby="track-reports-heading">
         <h2 class="h4 mb-3" id="track-reports-heading">Track takedown reports</h2>
+        @if (filter.HasValue) { <a asp-action="Reports">Show all tracks</a> }
         @if (Model.TakedownReports.Count == 0)
         {
             <p class="text-secondary">No track reports have been submitted.</p>
@@ -43,29 +47,37 @@
                                 <td>
                                     @if (report.Track is { } track)
                                     {
-                                        @if (track.ActiveTakedownReportId != null)
+                                        <strong>@track.Title</strong>
+                                        @if (track.ActiveTakedownReportId != null) { <span>Taken down</span> }
+                                        @if (counts.GetValueOrDefault(track.Id) > 1)
                                         {
-                                            <strong>@track.Title</strong> <span>Taken down</span>
+                                            <a class="d-block" asp-action="Reports" asp-route-trackId="@track.Id">Review all @counts[track.Id] reports</a>
                                         }
-                                        else
+                                        @if (track.AdminDeletedAt == null && track.OwnerDeletedAt == null)
                                         {
-                                            <a asp-controller="Tracks" asp-action="Details" asp-route-id="@track.Id">@track.Title</a>
+                                            <audio class="d-block" controls preload="none" aria-label="Review @track.Title" src="@Url.Action("ReportPreview", "Media", new { reportId = report.Id })"></audio>
                                         }
                                         <div class="small text-secondary">@track.Uploader?.ArtistProfile?.StageName</div>
                                     }
                                     else
                                     {
-                                        <span class="text-secondary">Track deleted</span>
+                                        <span class="text-secondary">@(report.Reason.StartsWith("[Copyright inquiry]") ? "Unverified copyright inquiry" : "Track deleted")</span>
                                     }
                                 </td>
-                                <td class="text-break">@report.Reason</td>
+                                <td class="text-break">@report.Reason
+                                    <div class="small">#@report.Id · @(report.Reporter?.FullName ?? report.ReporterUserId ?? "No linked account")</div>
+                                </td>
                                 <td><time datetime="@report.CreatedAt.ToString("O")">@TimeHelper.ToManila(report.CreatedAt).ToString("g")</time></td>
                                 <td>
                                     @report.Status
+                                    @if (report.ResolvedAt is DateTime resolved)
+                                    {
+                                        <div>Reviewed by @report.ResolvedById · @TimeHelper.ToManila(resolved).ToString("g")</div>
+                                    }
                                     <div>@report.DecisionNote</div>
                                     @if (report.RestoredAt != null)
                                     {
-                                        <div>Restored to drafts · @report.RestorationNote</div>
+                                        <div>Restored by @report.RestoredById · @TimeHelper.ToManila(report.RestoredAt.Value).ToString("g") · @report.RestorationNote</div>
                                     }
                                 </td>
                                 <td>
@@ -112,11 +124,11 @@
         }
         @if (trackPage > 1)
         {
-            <a asp-action="Reports" asp-route-trackPage="@(trackPage - 1)">Previous track reports</a>
+            <a asp-action="Reports" asp-route-trackId="@filter" asp-route-notePage="@notePage" asp-route-trackPage="@(trackPage - 1)">Previous track reports</a>
         }
         @if (ViewData["MoreTracks"] is true)
         {
-            <a asp-action="Reports" asp-route-trackPage="@(trackPage + 1)">More track reports</a>
+            <a asp-action="Reports" asp-route-trackId="@filter" asp-route-notePage="@notePage" asp-route-trackPage="@(trackPage + 1)">More track reports</a>
         }
     </section>
 
@@ -157,7 +169,9 @@
                                         <span class="text-secondary">Dedication deleted</span>
                                     }
                                 </td>
-                                <td class="text-break">@report.Reason</td>
+                                <td class="text-break">@report.Reason
+                                    <div class="small">#@report.Id · @(report.Reporter?.FullName ?? report.ReporterUserId ?? "No linked account")</div>
+                                </td>
                                 <td><time datetime="@report.CreatedAt.ToString("O")">@TimeHelper.ToManila(report.CreatedAt).ToString("g")</time></td>
                                 <td>@report.Status</td>
                                 <td>
@@ -189,6 +203,14 @@
                     </tbody>
                 </table>
             </div>
+        }
+        @if (notePage > 1)
+        {
+            <a asp-action="Reports" asp-route-trackId="@filter" asp-route-trackPage="@trackPage" asp-route-notePage="@(notePage - 1)">Previous dedication reports</a>
+        }
+        @if (ViewData["MoreNotes"] is true)
+        {
+            <a asp-action="Reports" asp-route-trackId="@filter" asp-route-trackPage="@trackPage" asp-route-notePage="@(notePage + 1)">More dedication reports</a>
         }
     </section>
 </div>

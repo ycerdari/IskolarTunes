@@ -7,6 +7,7 @@ on:
       - fix/account-security
       - fix/data-recovery
       - feature/artist-verification
+      - feature/reporting-improvements
       - feature/dedications-scrapbook-board
       - feature/dedications-y2k-classroom
   workflow_dispatch:

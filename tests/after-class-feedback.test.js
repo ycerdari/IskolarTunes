@@ -108,6 +108,7 @@ test('failed saves keep the playlist open for retry and only success produces a 
     const { document, window } = context;
     window.itPlayer = {};
     window.itCheckSessionExpired = () => false;
+    document.getElementById('itTrackReport').href = 'https://example.test/settings/report';
     document.getElementById('itTrackDetails').href = 'https://example.test/track';
     document.getElementById('itPlaylistName').parentElement = element();
     const form = document.getElementById('itSaveTracks');
@@ -119,6 +120,7 @@ test('failed saves keep the playlist open for retry and only success produces a 
     };
     load('track-actions.js', context);
     await window.itTrackOptions({ id: 8, title: 'Paper Satellites' });
+    assert.equal(nodes.itTrackReport.href, 'https://example.test/settings/report?trackId=8');
     const save = () => form.handlers.submit({ preventDefault() {} });
     await save();
     assert.equal(nodes.itTrackActions.open, true);

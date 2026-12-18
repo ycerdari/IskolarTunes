@@ -21,6 +21,19 @@ public class MediaController : Controller
         _settings = settings;
     }
 
+    [Authorize(Roles = RoleNames.Admin)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [HttpGet("admin/reports/{reportId:int}/preview")]
+    public async Task<IActionResult> ReportPreview(int reportId, CancellationToken ct)
+    {
+        // Review a reported recording even after moderation, never a trashed file.
+        var file = await _context.TakedownReports.IgnoreQueryFilters().AsNoTracking()
+            .Where(r => r.Id == reportId && r.Track != null && r.Track.OwnerDeletedAt == null
+                && r.Track.AdminDeletedAt == null)
+            .Select(r => r.Track!.AudioFilePath).SingleOrDefaultAsync(ct);
+        return ServeFile(file, "audio", noStore: true);
+    }
+
     [HttpGet("media/audio/{id:int}")]
     public async Task<IActionResult> Audio(int id, bool saver = false)
     {
@@ -107,7 +120,7 @@ public class MediaController : Controller
         return ServeFile(fileName, "covers");
     }
 
-    private IActionResult ServeFile(string? fileName, string folder)
+    private IActionResult ServeFile(string? fileName, string folder, bool noStore = false)
     {
         if (string.IsNullOrEmpty(fileName)) return NotFound();
 
@@ -133,7 +146,7 @@ public class MediaController : Controller
             _ => "application/octet-stream"
         };
 
-        Response.Headers.CacheControl = "private, max-age=600";
+        Response.Headers.CacheControl = noStore ? "private, no-store" : "private, max-age=600";
         return PhysicalFile(fullPath, contentType, enableRangeProcessing: true);
     }
 }

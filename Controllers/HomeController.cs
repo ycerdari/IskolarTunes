@@ -114,6 +114,22 @@ namespace IskolarTunes.Controllers
                 LikedByMe = t.Likes.Any(l => l.UserId == userId)
             });
 
+        [HttpPost("copyright"), ValidateAntiForgeryToken]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("copyright")]
+        public async Task<IActionResult> Copyright(string? work, string? email)
+        {
+            work = work?.Trim();
+            email = email?.Trim();
+            if (string.IsNullOrEmpty(work) || work.Length > 170 || string.IsNullOrEmpty(email)
+                || email.Length > 100 || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email))
+                return BadRequest("Enter a track reference and a valid reply email.");
+            // An unverified notice never changes a track or establishes ownership.
+            _context.TakedownReports.Add(new TakedownReport { Reason = $"[Copyright inquiry] {email} — {work}" });
+            await _context.SaveChangesAsync();
+            TempData["CopyrightReceived"] = "Your inquiry has been sent to the review team.";
+            return RedirectToAction(nameof(Privacy));
+        }
+
         public IActionResult Privacy()
         {
             return View();

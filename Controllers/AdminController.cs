@@ -240,11 +240,14 @@ public sealed class AdminController : Controller
     }
 
     [HttpGet("reports")]
-    public async Task<IActionResult> Reports(int trackPage = 1)
+    public async Task<IActionResult> Reports(int trackPage = 1, int? trackId = null, int notePage = 1)
     {
         var page = Math.Clamp(trackPage, 1, 1000000);
         ViewData["TrackPage"] = page;
-        var takedownReports = await _db.TakedownReports.AsNoTracking().IgnoreQueryFilters()
+        ViewData["FilterTrack"] = trackId;
+        var reports = _db.TakedownReports.AsNoTracking().IgnoreQueryFilters();
+        if (trackId.HasValue) reports = reports.Where(r => r.TrackId == trackId);
+        var takedownReports = await reports
             .Include(report => report.Track)
                 .ThenInclude(track => track!.Uploader)
                     .ThenInclude(user => user!.ArtistProfile)
@@ -258,13 +261,23 @@ public sealed class AdminController : Controller
         ViewData["MoreTracks"] = takedownReports.Count > 50;
         if (takedownReports.Count > 50) takedownReports.RemoveAt(50);
 
+        var ids = takedownReports.Where(r => r.TrackId.HasValue).Select(r => r.TrackId!.Value).Distinct().ToArray();
+        ViewData["ReportCounts"] = await reports.Where(r => r.TrackId.HasValue && ids.Contains(r.TrackId.Value))
+            .GroupBy(r => r.TrackId!.Value).Select(g => new { Id = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.Id, g => g.Count);
+
+        notePage = Math.Clamp(notePage, 1, 1000000);
+        ViewData["NotePage"] = notePage;
         var dedicationReports = await _db.DedicationReports.AsNoTracking().IgnoreQueryFilters()
             .Include(report => report.Dedication)
                 .ThenInclude(dedication => dedication!.Track)
             .Include(report => report.Reporter)
-            .OrderByDescending(report => report.CreatedAt)
-            .Take(200)
+            .OrderByDescending(report => report.Status == ModerationReportStatus.Open)
+            .ThenByDescending(report => report.CreatedAt).ThenByDescending(report => report.Id)
+            .Skip((notePage - 1) * 50).Take(51)
             .ToListAsync();
+        ViewData["MoreNotes"] = dedicationReports.Count > 50;
+        if (dedicationReports.Count > 50) dedicationReports.RemoveAt(50);
 
         return View(new AdminReportsViewModel
         {

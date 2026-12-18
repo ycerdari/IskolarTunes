@@ -20,7 +20,7 @@
 <div class="st-row st-col" data-search="copyright takedown report content track">
     <div class="st-row-text">
         <div class="st-row-title">Copyright and takedown</div>
-        <div class="st-row-desc">Report a track that may infringe rights or violate our content rules.</div>
+        <div class="st-row-desc">Report a track that may infringe rights or violate our content rules. If a song is missing from this list, open its song options and choose Report track.</div>
     </div>
     @if (TempData["Success"] is string success)
     {
@@ -47,11 +47,7 @@
                     }
                 </select>
             </div>
-            <div class="mb-3">
-                <label for="reportReason" class="form-label">Reason</label>
-                <textarea id="reportReason" name="reason" class="form-control" maxlength="300" rows="3" required></textarea>
-            </div>
-            <button type="submit" class="it-pill">Submit report</button>
+            <partial name="_ReportFields" />
         </form>
     }
 </div>

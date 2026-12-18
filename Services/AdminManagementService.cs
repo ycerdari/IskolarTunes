@@ -12,8 +12,12 @@ public sealed class AdminManagementService
     private readonly ApplicationDbContext _db;
     private readonly UserManager<ApplicationUser> _users;
 
-    public AdminManagementService(ApplicationDbContext db, UserManager<ApplicationUser> users)
+    private readonly Microsoft.AspNetCore.Identity.UI.Services.IEmailSender? _sender;
+
+    public AdminManagementService(ApplicationDbContext db, UserManager<ApplicationUser> users,
+        Microsoft.AspNetCore.Identity.UI.Services.IEmailSender? sender = null)
     {
+        _sender = sender;
         _db = db;
         _users = users;
     }
@@ -145,6 +149,9 @@ public sealed class AdminManagementService
                 return "The last active admin account cannot be suspended or archived.";
         }
 
+        if (!wasSuspended && input.IsSuspended && string.IsNullOrWhiteSpace(input.AuditReason))
+            return "Enter a reason to share with the suspended account.";
+
         var desiredRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (input.IsListener) desiredRoles.Add(RoleNames.Listener);
         if (input.IsArtist) desiredRoles.Add(RoleNames.Artist);
@@ -223,6 +230,13 @@ public sealed class AdminManagementService
         }
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        if (wasSuspended != input.IsSuspended && user.EmailConfirmed && !string.IsNullOrWhiteSpace(user.Email) && _sender != null)
+        {
+            var message = input.IsSuspended
+                ? "Your account was suspended. Reason: " + System.Net.WebUtility.HtmlEncode(input.AuditReason!.Trim())
+                : "Your account suspension was lifted.";
+            await _sender.SendEmailAsync(user.Email, "IskolarTunes account status", message);
+        }
         return null;
     }
 }

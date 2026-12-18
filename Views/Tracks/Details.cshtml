@@ -60,6 +60,10 @@
                          })" />
             </div>
 
+            @if (Model.Visibility == TrackVisibility.Public)
+            {
+                <a class="it-pill it-pill-ghost" asp-controller="Settings" asp-action="Report" asp-route-trackId="@Model.Id">Report track</a>
+            }
             @if (isOwner)
             {
                 <a class="it-pill it-pill-ghost" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>

@@ -287,6 +287,42 @@ public sealed class AdminManagementTests
         Assert.False(applicant.ArtistProfile.IsVerified);
     }
 
+    private sealed class Mailbox : Microsoft.AspNetCore.Identity.UI.Services.IEmailSender
+    {
+        public List<string> Messages { get; } = [];
+        public Task SendEmailAsync(string email, string subject, string htmlMessage)
+        {
+            Messages.Add(htmlMessage);
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task SuspensionRequiresReasonAndEmailsOnlyOnTransition()
+    {
+        await using var provider = CreateServices().BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+        await roles.CreateAsync(new IdentityRole(RoleNames.Listener));
+        var user = new ApplicationUser { Id = "target", UserName = "test", EmailConfirmed = true, Email = "test@example.org" };
+        Assert.True((await users.CreateAsync(user)).Succeeded);
+        Assert.True((await users.AddToRoleAsync(user, RoleNames.Listener)).Succeeded);
+        var mail = new Mailbox();
+        var service = new AdminManagementService(db, users, mail);
+        var input = new AdminUserUpdateViewModel { UserId = user.Id, IsListener = true, IsSuspended = true };
+        Assert.NotNull(await service.UpdateUserAsync(input, "admin"));
+        Assert.Empty(mail.Messages);
+        input.AuditReason = "Review <song>";
+        Assert.Null(await service.UpdateUserAsync(input, "admin"));
+        Assert.Null(await service.UpdateUserAsync(input, "admin"));
+        Assert.Contains("&lt;song&gt;", Assert.Single(mail.Messages));
+        input.IsSuspended = false;
+        Assert.Null(await service.UpdateUserAsync(input, "admin"));
+        Assert.Equal(2, mail.Messages.Count);
+    }
+
     private static ServiceCollection CreateServices()
     {
         var services = new ServiceCollection();

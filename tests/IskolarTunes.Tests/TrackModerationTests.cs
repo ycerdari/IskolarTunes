@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.FileProviders;
 using System.Security.Claims;
 using IskolarTunes.Controllers;
 using IskolarTunes.Data;
@@ -19,6 +21,87 @@ namespace IskolarTunes.Tests;
 
 public class TrackModerationTests
 {
+    private sealed class TestEnvironment(string root) : IWebHostEnvironment
+    {
+        public string ApplicationName { get; set; } = "IskolarTunes.Tests";
+        public string EnvironmentName { get; set; } = "Testing";
+        public string ContentRootPath { get; set; } = root;
+        public string WebRootPath { get; set; } = Path.Combine(root, "wwwroot");
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
+    }
+
+    [Fact]
+    public async Task ReportAnyPublicSongAndKeepDistinctReporters()
+    {
+        await using var db = new ApplicationDbContext(Options());
+        var admin = await SeedAsync(db);
+        var settings = new SettingsController(new UserSettingsService(db), null!, null!, null!, db, null!, null!, null!)
+            { ControllerContext = Context("listener") };
+        settings.TempData = new TempDataDictionary(settings.HttpContext, new TestTempData());
+        var song = await db.Tracks.SingleAsync();
+        song.Title = "ZZZ";
+        for (var i = 0; i < 201; i++)
+            db.Tracks.Add(new Track { Title = $"A{i}", UploaderId = song.UploaderId, AudioFilePath = "a.mp3", FileFormat = "mp3" });
+        await db.SaveChangesAsync();
+        Assert.IsType<ViewResult>(await settings.Report(7));
+        Assert.IsType<BadRequestResult>(await settings.ReportContent(7, "Details", "invalid", true));
+        await settings.ReportContent(7, " ", "Copyright", true);
+        await settings.ReportContent(7, new string('a', 301), "Copyright", true);
+        Assert.Equal(1, await db.TakedownReports.CountAsync());
+        await settings.ReportContent(7, "Wrong credit", "Misleading credits", true);
+        await settings.ReportContent(7, "Again", "Other", true);
+        Assert.Equal(2, await db.TakedownReports.CountAsync());
+        Assert.Equal("[Misleading credits] Wrong credit", (await db.TakedownReports.SingleAsync(r => r.ReporterUserId == "listener")).Reason);
+        await admin.Reports(trackId: 7);
+        Assert.Equal(2, Assert.IsType<Dictionary<int,int>>(admin.ViewData["ReportCounts"])[7]);
+        song.Visibility = TrackVisibility.Draft;
+        await db.SaveChangesAsync();
+        Assert.IsType<NotFoundResult>(await settings.Report(7));
+        Assert.IsType<NotFoundResult>(await settings.ReportContent(7, "Draft", "Other", true));
+    }
+
+    [Fact]
+    public async Task ReviewPreviewRequiresAdminAndExcludesTrash()
+    {
+        var method = typeof(MediaController).GetMethod(nameof(MediaController.ReportPreview))!;
+        Assert.Equal(RoleNames.Admin, Assert.Single(method.GetCustomAttributes(typeof(AuthorizeAttribute), false).Cast<AuthorizeAttribute>()).Roles);
+        await using var db = new ApplicationDbContext(Options());
+        var admin = await SeedAsync(db);
+        await admin.ResolveReport("track", 1, "take-down", "Under review");
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var env = new TestEnvironment(root.FullName);
+            var folder = Directory.CreateDirectory(Path.Combine(root.FullName, "PrivateUploads", "audio"));
+            await File.WriteAllBytesAsync(Path.Combine(folder.FullName, "test.mp3"), [1,2,3]);
+            var media = new MediaController(db, env, new UserSettingsService(db)) { ControllerContext = Context("admin") };
+            Assert.IsType<NotFoundResult>(await media.ReportPreview(999, default));
+            var preview = Assert.IsType<PhysicalFileResult>(await media.ReportPreview(1, default));
+            Assert.True(preview.EnableRangeProcessing);
+            Assert.Contains("no-store", media.Response.Headers.CacheControl.ToString());
+            (await db.Tracks.IgnoreQueryFilters().SingleAsync()).OwnerDeletedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+            Assert.IsType<NotFoundResult>(await media.ReportPreview(1, default));
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
+    public async Task GuestInquiryIsUnlinkedAndDoesNotModerateContent()
+    {
+        await using var db = new ApplicationDbContext(Options());
+        var home = new HomeController(db, new UserSettingsService(db)) { ControllerContext = Context("guest") };
+        home.TempData = new TempDataDictionary(home.HttpContext, new TestTempData());
+        Assert.IsType<BadRequestObjectResult>(await home.Copyright("Work", "invalid"));
+        Assert.IsType<BadRequestObjectResult>(await home.Copyright(new string('x',171), "a@example.org"));
+        await home.Copyright(new string('x',170), "a@example.org");
+        var record = await db.TakedownReports.SingleAsync();
+        Assert.Null(record.TrackId);
+        Assert.Null(record.ReporterUserId);
+        Assert.Equal(ModerationReportStatus.Open, record.Status);
+    }
+
     private sealed class TestTempData : ITempDataProvider
     {
         public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
