@@ -35,7 +35,7 @@ public sealed class SharingController(ApplicationDbContext db) : Controller
         db.PlaylistGuests.Add(new PlaylistGuest { PlaylistId = id, CanEdit = canEdit,
             InviteHash = PlaylistSharing.Hash(code), ExpiresAt = DateTime.UtcNow.AddDays(1) });
         await db.SaveChangesAsync(ct);
-        TempData["Invite"] = code;
+        TempData[$"Invite-{id}"] = code;
         return RedirectToAction(nameof(Manage), new { id });
     }
 
@@ -57,7 +57,7 @@ public sealed class SharingController(ApplicationDbContext db) : Controller
     private IActionResult InvalidCode()
     {
         TempData["ShareError"] = "Check the invitation. It may have expired or already been used.";
-        return RedirectToAction("Index", "Together");
+        return RedirectToAction("Index", "Together", null, "shared-playlists");
     }
 
     [HttpPost]
@@ -69,7 +69,11 @@ public sealed class SharingController(ApplicationDbContext db) : Controller
         var owner = guest.Playlist.OwnerId == Listener;
         await db.PlaylistGuests.Where(g => g.Id == id && (g.Playlist.OwnerId == Listener || g.UserId == Listener))
             .ExecuteDeleteAsync(ct);
-        if (owner) return RedirectToAction(nameof(Manage), new { id = guest.PlaylistId });
-        return RedirectToAction("Index", "Together");
+        if (owner)
+        {
+            TempData["AccessNotice"] = "Playlist access revoked.";
+            return RedirectToAction(nameof(Manage), new { id = guest.PlaylistId });
+        }
+        return RedirectToAction("Index", "Together", null, "shared-playlists");
     }
 }

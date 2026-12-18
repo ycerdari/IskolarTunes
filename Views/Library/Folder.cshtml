@@ -31,23 +31,28 @@
                    aria-label="Search available items" placeholder="Track, artist, playlist or release" />
             <button type="submit">Find items</button>
         </form>
+        @if (Model.ChoicePage > 1 || !string.IsNullOrEmpty(Model.Find))
+        {
+            <a data-nav asp-action="Folder" asp-route-id="@Model.Id">Reset search</a>
+        }
         @if (Model.Options.Count == 0)
         {
-            <p>There are no available tracks, playlists, or releases to add.</p>
+            <p>No more items here. Try a different search or return to the first page.</p>
         }
         else
         {
             <form asp-controller="Library" asp-action="AddFolderItem" asp-route-id="@Model.Id" method="post" data-nav="true">
                 @Html.AntiForgeryToken()
-                <label for="folderItemKey">Choose an item</label>
-                <select id="folderItemKey" class="form-select" name="itemKey" required>
-                    <option value="">Select an item</option>
+                <input type="hidden" name="find" value="@Model.Find" />
+                <input type="hidden" name="choices" value="@Model.ChoicePage" />
+                <div class="vault-options" role="group" aria-label="Available items to add">
                     @foreach (var option in Model.Options)
                     {
-                        <option value="@option.Value">@option.Label</option>
+                        <button type="submit" name="itemKey" value="@option.Value">
+                            <span>@option.Label</span><strong>+ Add</strong>
+                        </button>
                     }
-                </select>
-                <button class="it-library-create" type="submit">Add item</button>
+                </div>
             </form>
         }
         @if (Model.ChoicePage > 1 || Model.MoreChoices)
@@ -110,7 +115,7 @@
                             <p class="it-library-meta">@item.Kind &middot; @item.Creator</p>
                         </div>
                         <div class="it-library-actions">
-                            <form asp-controller="Library" asp-action="RemoveFolderItem" asp-route-folderId="@Model.Id" asp-route-itemId="@item.Id" method="post" data-nav="true">
+                            <form asp-controller="Library" asp-action="RemoveFolderItem" data-review="Remove @item.Name from this folder?" data-impact="The original item will stay available." asp-route-folderId="@Model.Id" asp-route-itemId="@item.Id" method="post" data-nav="true">
                                 @Html.AntiForgeryToken()
                                 <button type="submit">Remove</button>
                             </form>

@@ -6,7 +6,7 @@
 }
 @{
     var ctrl = (ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty).ToLowerInvariant();
-    var isLibrary = ctrl is "library" or "playlists" or "listeninghistory"
+    var isLibrary = ctrl is "library" or "playlists" or "sharing" or "listeninghistory"
         || ctrl == "collections" && ViewContext.RouteData.Values["kind"]?.ToString()?.ToLowerInvariant() is
             ("liked" or "playlist" or "recent" or "most-played" or "unplayed" or "following");
     ViewData["LibraryActive"] = isLibrary;

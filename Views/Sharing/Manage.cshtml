@@ -3,27 +3,52 @@
     Playlist playlist = ViewBag.Playlist;
     ViewData["Title"] = "Playlist access";
 }
-<section class="it-player-page">
-    <a asp-controller="Playlists" asp-action="Details" asp-route-id="@playlist.Id" data-nav>← @playlist.Name</a>
-    <h1>Playlist access</h1>
-    <p>Viewers can open the list. Editors can add, remove and reorder songs. Only you can change permissions, rename or delete this playlist.</p>
-    @if (playlist.IsPublic) { <p>Anyone signed in can still view a public playlist after access is revoked.</p> }
-    <form asp-action="Invite" asp-route-id="@playlist.Id" method="post" class="it-tool-row" data-nav>
-        <label>Access <select class="form-select" name="canEdit"><option value="false">Viewer</option><option value="true">Editor</option></select></label>
-        <button>Create single-use code</button>
-    </form>
-    @if (TempData["Invite"] is string code)
-    {
-        <div class="it-card" role="status">
-            <strong>@code</strong>
-            <p>Copy this code now and share privately. It works once for 24 hours. The recipient enters it in Library → Listen together.</p>
-        </div>
-    }
+<section class="vault vault-access">
+    <a class="vault-back" asp-controller="Playlists" asp-action="Details" asp-route-id="@playlist.Id" data-nav>← @playlist.Name</a>
+    <header>
+        <span class="vault-engrave">Manage playlist</span>
+        <h1>Playlist access</h1>
+        <p>Viewers can open the playlist. Editors can also add, remove and reorder songs. Only you can manage access, rename or delete the playlist.</p>
+        @if (playlist.IsPublic)
+        {
+            <p>Anyone signed in can still view this public playlist after you revoke access.</p>
+        }
+    </header>
+    <section class="vault-invite">
+        <h2>Invite a listener</h2>
+        <p>Each code works once and expires after 24 hours.</p>
+        @if (Model.Count < 60)
+        {
+            <form asp-action="Invite" asp-route-id="@playlist.Id" method="post" data-nav>
+                <label>Access <select class="form-select" name="canEdit"><option value="false">Viewer</option><option value="true">Editor</option></select></label>
+                <button class="vault-gold">Create single-use code</button>
+            </form>
+        }
+        else
+        {
+            <p>Revoke an invitation or remove a member to free up one of the 60 places.</p>
+        }
+        @if (TempData[$"Invite-{playlist.Id}"] is string code)
+        {
+            <div role="status">
+                <p>Copy this code now and share it privately. The recipient can enter it under Library → Shared playlists.</p>
+                <strong class="vault-code">@code</strong>
+            </div>
+        }
+    </section>
+    <h2>Members and invitations (@Model.Count)</h2>
+    @if (TempData["AccessNotice"] is string notice) { <p role="status">@notice</p> }
+    @if (Model.Count == 0) { <p>No members or pending invitations.</p> }
     @foreach (var entry in Model)
     {
-        <form asp-action="Revoke" asp-route-id="@entry.Id" method="post" class="it-tool-row" data-nav>
-            <span>@(entry.UserId == null ? $"Pending invitation #{entry.Id}" : entry.User?.FullName ?? "Member") · @(entry.CanEdit ? "Editor" : "Viewer")</span>
-            <button>Revoke</button>
+        var who = entry.UserId == null ? $"Pending invitation #{entry.Id}" : entry.User?.FullName ?? "Member";
+        <form asp-action="Revoke" asp-route-id="@entry.Id" method="post" data-nav
+              data-review="Revoke access for @who?" data-impact="Restoring shared access requires a new invitation.">
+            <div>
+                <strong>@who</strong> · @(entry.CanEdit ? "Editor" : "Viewer")
+                @if (entry.UserId == null) { <small>Expires @entry.ExpiresAt.ToString("dd MMM yyyy HH:mm") UTC</small> }
+            </div>
+            <button class="vault-control vault-remove" aria-label="Revoke access for @who">Revoke</button>
         </form>
     }
 </section>

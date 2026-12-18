@@ -70,13 +70,14 @@ public sealed class LibraryController : Controller
     }
 
     [HttpPost("folders/{id:int}/items")]
-    public async Task<IActionResult> AddFolderItem(int id, string? itemKey)
+    public async Task<IActionResult> AddFolderItem(int id, string? itemKey, string? find = null, int choices = 1)
     {
         var userId = _userManager.GetUserId(User);
         if (userId is null) return Challenge();
+        if (choices is < 1 or > 1000000 || find?.Length > 100) return BadRequest();
         var result = await _library.AddFolderItemAsync(userId, id, itemKey);
         SetResultMessage(result);
-        return RedirectToAction(nameof(Folder), new { id });
+        return RedirectToAction(nameof(Folder), new { id, find, choices });
     }
 
     [HttpPost("folders/{folderId:int}/items/{itemId:int}/remove")]

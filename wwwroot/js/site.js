@@ -75,7 +75,7 @@ window.itAnnounceStatus = function (message) {
             var active = dest === path || (dest !== '/' && path.startsWith(dest + '/'));
             if (!active && link.hasAttribute('data-library-nav')) {
                 var root = dest.slice(0, dest.lastIndexOf('/'));
-                active = /^\/(?:playlists|collections\/(?:liked|playlist|recent|most-played|unplayed|following))(?:\/|$)/.test(path.slice(root.length));
+                active = /^\/(?:playlists|sharing|collections\/(?:liked|playlist|recent|most-played|unplayed|following))(?:\/|$)/.test(path.slice(root.length));
             }
             link.classList.toggle('active', active);
             if (active) link.setAttribute('aria-current', 'page');

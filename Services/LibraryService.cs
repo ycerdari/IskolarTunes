@@ -11,7 +11,7 @@ public sealed class LibraryService
     private const int MaxItems = 60;
     private const int MaxNameLength = 40;
     private const int MaxQueryLength = 100;
-    private static readonly string[] Filters = ["all", "playlists", "albums", "singles", "extended-plays", "mixtapes", "artists"];
+    private static readonly string[] Filters = ["all", "playlists", "folders", "albums", "singles", "extended-plays", "mixtapes", "artists"];
     private static readonly string[] Sorts = ["recents", "recently-added", "release-date", "alphabetical", "creator"];
     private static readonly string[] Views = ["default-list", "compact-list", "compact-grid", "default-grid"];
 
@@ -89,7 +89,9 @@ public sealed class LibraryService
                 IsFollowedArtist = default,
                 ArtistUserId = default
             }));
-
+        }
+        if (selectedFilter is "all" or "folders")
+        {
             var foldersQuery = _db.Folders.AsNoTracking().Where(folder => folder.OwnerId == userId);
             if (pattern is not null)
             {
@@ -115,7 +117,9 @@ public sealed class LibraryService
                 IsFollowedArtist = default,
                 ArtistUserId = default
             }));
-
+        }
+        if (includePlaylists)
+        {
             var likes = PublicLikes(userId, allowExplicit);
             var summary = await _db.Users.AsNoTracking().Where(u => u.Id == userId)
                 .Select(u => new
@@ -340,17 +344,13 @@ public sealed class LibraryService
         if (folder is null) return null;
 
         var allowExplicit = await _settings.AllowsExplicitAsync(userId);
+        var visibleTracks = PublicTracks(allowExplicit);
+        var visibleReleases = visibleTracks.Select(track => track.ReleaseId);
         var items = await _db.FolderItems.AsNoTracking()
             .Where(item => item.FolderId == folderId
-                && (item.TrackId != null && item.Track != null && item.Track.Visibility == TrackVisibility.Public
-                    && (allowExplicit || !item.Track.IsExplicit)
-                    && item.Track.Uploader != null && item.Track.Uploader.ArtistProfile != null
-                    && item.Track.Uploader.ArtistProfile.Status == ArtistStatus.Approved
+                && (item.TrackId != null && visibleTracks.Any(t => t.Id == item.TrackId)
                     || item.PlaylistId != null && item.Playlist != null && item.Playlist.OwnerId == userId
-                    || item.ReleaseId != null && item.Release != null && item.Release.Tracks.Any(track => track.Visibility == TrackVisibility.Public
-                        && (allowExplicit || !track.IsExplicit)
-                        && track.Uploader != null && track.Uploader.ArtistProfile != null
-                        && track.Uploader.ArtistProfile.Status == ArtistStatus.Approved)))
+                    || item.ReleaseId != null && item.Release != null && visibleReleases.Contains(item.ReleaseId)))
             .OrderBy(item => item.AddedAt).ThenBy(item => item.Id)
             .Skip((page - 1) * MaxItems).Take(MaxItems + 1)
             .Select(item => new LibraryFolderEntryViewModel
@@ -386,7 +386,7 @@ public sealed class LibraryService
             more |= group.Count > MaxItems;
             options.AddRange(group.Take(MaxItems));
         }
-        AddChoices(await PublicTracks(allowExplicit)
+        AddChoices(await visibleTracks
             .Where(track => ! _db.FolderItems.Any(item => item.FolderId == folderId && item.TrackId == track.Id))
             .Where(t => search == "" || t.Title.Contains(search) || t.Uploader!.ArtistProfile!.StageName.Contains(search))
             .OrderBy(track => track.Title).ThenBy(t => t.Id).Skip(offset).Take(MaxItems + 1)
@@ -406,10 +406,7 @@ public sealed class LibraryService
                 Label = "Playlist · " + playlist.Name
             }).ToListAsync());
         AddChoices(await _db.Releases.AsNoTracking()
-            .Where(release => release.Tracks.Any(track => track.Visibility == TrackVisibility.Public
-                && (allowExplicit || !track.IsExplicit)
-                && track.Uploader != null && track.Uploader.ArtistProfile != null
-                && track.Uploader.ArtistProfile.Status == ArtistStatus.Approved)
+            .Where(release => visibleReleases.Contains(release.Id)
                 && !_db.FolderItems.Any(item => item.FolderId == folderId && item.ReleaseId == release.Id))
             .Where(r => search == "" || r.Title.Contains(search))
             .OrderBy(r => r.Title).ThenBy(r => r.Id).Skip(offset).Take(MaxItems + 1)
@@ -449,9 +446,7 @@ public sealed class LibraryService
                 entry.PlaylistId = itemId;
                 break;
             case "release":
-                if (!await _db.Releases.AnyAsync(release => release.Id == itemId && release.Tracks.Any(track => track.Visibility == TrackVisibility.Public
-                    && track.Uploader != null && track.Uploader.ArtistProfile != null
-                    && track.Uploader.ArtistProfile.Status == ArtistStatus.Approved)))
+                if (!await PublicTracks(await _settings.AllowsExplicitAsync(userId)).AnyAsync(track => track.ReleaseId == itemId))
                     return new LibraryCreateResult(false, "That item is not available to add.");
                 entry.ReleaseId = itemId;
                 break;

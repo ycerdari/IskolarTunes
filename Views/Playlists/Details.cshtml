@@ -13,7 +13,7 @@
 
 @if (TempData["Success"] != null)
 {
-    <div class="alert alert-success">@TempData["Success"]</div>
+    <div class="it-library-notice" role="status">@TempData["Success"]</div>
 }
 
 @{
@@ -56,9 +56,9 @@
         <details class="ac-playlist-owner">
             <summary>Manage playlist</summary>
             <div class="ac-owner-links">
-                <a data-nav class="btn btn-outline-secondary btn-sm" asp-controller="Sharing" asp-action="Manage" asp-route-id="@Model.Id">Manage access</a>
-                <a data-nav class="btn btn-outline-secondary btn-sm" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
-                <a data-nav class="btn btn-outline-danger btn-sm" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
+                <a data-nav class="vault-control" asp-controller="Sharing" asp-action="Manage" asp-route-id="@Model.Id">Manage access</a>
+                <a data-nav class="vault-control" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
+                <a data-nav class="vault-control vault-remove" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
             </div>
         </details>
     }
@@ -114,7 +114,7 @@
                                              })" />
                                 </div>
                             </td>
-                            <td><button type="button" class="btn btn-sm btn-outline-primary" aria-label="Play @pt.Track?.Title" data-play="@pt.TrackId"
+                            <td><button type="button" class="vault-control" aria-label="Play @pt.Track?.Title" data-play="@pt.TrackId"
                                         data-title="@pt.Track?.Title" data-artist="@(pt.Track?.Uploader?.ArtistProfile?.StageName ?? "Unknown artist")"
                                         data-college="@pt.Track?.College" data-duration="@pt.Track?.DurationSeconds" data-genre="@pt.Track?.Genre" data-has-cover="@(!string.IsNullOrEmpty(pt.Track?.CoverImagePath) ? "true" : "false")">
                                 Play
@@ -122,12 +122,12 @@
                             <td>
                                 @if (canEdit)
                                 {
-                                    <button type="button" class="btn btn-outline-secondary" data-move="-1" aria-label="Move @pt.Track?.Title up">↑</button>
-                                    <button type="button" class="btn btn-outline-secondary" data-move="1" aria-label="Move @pt.Track?.Title down">↓</button>
+                                    <button type="button" class="vault-control" data-move="-1" aria-label="Move @pt.Track?.Title up">↑</button>
+                                    <button type="button" class="vault-control" data-move="1" aria-label="Move @pt.Track?.Title down">↓</button>
                                     <form asp-action="RemoveTrack" method="post" data-remove-song data-nav="true" class="d-inline">
                                         <input type="hidden" name="playlistId" value="@Model.Id" />
                                         <input type="hidden" name="trackId" value="@pt.TrackId" />
-                                        <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Remove @pt.Track?.Title from this playlist">Remove</button>
+                                        <button type="submit" class="vault-control vault-remove" aria-label="Remove @pt.Track?.Title from this playlist">Remove</button>
                                     </form>
                                 }
                             </td>
@@ -145,7 +145,7 @@
         <h2 class="h5">Add a song</h2>
         @if (available == null || !available.Any())
         {
-            <p class="text-muted">Every track is already in this playlist, or there are no tracks yet.</p>
+            <p class="it-muted">Every track is already in this playlist, or there are no tracks yet.</p>
         }
         else
         {
@@ -155,7 +155,7 @@
                     <partial name="_TrackPicker" model='new SongPicker("playlist", available, PlaylistId: Model.Id)' />
                 </div>
                 <div class="col-auto">
-                    <button type="submit" class="btn btn-primary">Add to playlist</button>
+                    <button type="submit" class="vault-control vault-gold">Add to playlist</button>
                 </div>
             </form>
         }

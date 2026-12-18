@@ -44,17 +44,17 @@
             <button data-sync="clear" disabled>Forget saved queue</button>
         </div>
     </section>
-    <section class="it-card">
+    <section class="it-card" id="shared-playlists" tabindex="-1">
         <h2>Shared playlists</h2>
         <p>To invite someone, open one of your playlists and select Manage playlist → Manage access.</p>
         <p role="status">@TempData["ShareError"]</p>
         <form asp-controller="Sharing" asp-action="Accept" method="post" class="it-tool-row ac-invite" data-nav>
-            <label>Single-use invitation <input name="code" autocomplete="off" maxlength="32" required class="form-control" /></label>
+            <label>Single-use invitation <input name="code" minlength="32" autocomplete="off" maxlength="32" required class="form-control" /></label>
             <button>Accept invitation</button>
         </form>
         @foreach (var item in Model)
         {
-            <form asp-controller="Sharing" asp-action="Revoke" asp-route-id="@item.Id" method="post" class="it-tool-row" data-nav>
+            <form asp-controller="Sharing" asp-action="Revoke" data-review="Leave @item.Playlist.Name?" data-impact="You will need a new invitation to regain shared access." asp-route-id="@item.Id" method="post" class="it-tool-row" data-nav>
                 <a data-nav asp-controller="Playlists" asp-action="Details" asp-route-id="@item.PlaylistId">@item.Playlist.Name</a>
                 <span>@(item.CanEdit ? "Editor" : "Viewer")</span>
                 <button>Leave playlist</button>

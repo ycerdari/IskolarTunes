@@ -13,7 +13,7 @@ public sealed class MusicNavigationAttribute : ResultFilterAttribute
         if (context.HttpContext.Request.Headers["X-Partial"] != "1"
             || context.Controller is not Controller controller
             || context.Result is not RedirectToActionResult result) return;
-        var url = controller.Url.Action(result.ActionName, result.ControllerName, result.RouteValues);
+        var url = controller.Url.Action(result.ActionName, result.ControllerName, result.RouteValues, protocol: null, host: null, fragment: result.Fragment);
         if (url == null || !controller.Url.IsLocalUrl(url)) return;
         controller.TempData.Keep();
         context.Result = new JsonResult(new { ok = true, message = "", data = new { location = url } });

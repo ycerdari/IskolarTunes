@@ -7,6 +7,7 @@
     {
         (Value: "all", Label: "All"),
         (Value: "playlists", Label: "Playlists"),
+        (Value: "folders", Label: "Folders"),
         (Value: "albums", Label: "Albums"),
         (Value: "singles", Label: "Singles"),
         (Value: "extended-plays", Label: "EPs"),
@@ -30,7 +31,7 @@
 <div class="vault vault-gallery" data-vault-reload="true">
     <header class="vault-heading">
         <div>
-            <span class="vault-engrave">Your private collection</span>
+            <span class="vault-engrave">Saved to your account</span>
             <h1>Your Library</h1>
         </div>
         <div class="dropdown">
@@ -56,21 +57,22 @@
         <a data-nav asp-controller="ListeningHistory" asp-action="Index">
             <svg class="ac-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 5v5h5m4-3v5l3 2"/></svg>Listening history
         </a>
+        <a data-nav asp-controller="Together" asp-action="Index" asp-fragment="shared-playlists">Shared playlists</a>
         <details class="vault-menu">
             <summary>More shortcuts</summary>
             <div>
                 <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="recent">Recently played</a>
                 <a data-nav asp-controller="Mixes" asp-action="Index">Smart mixes</a>
-                <a data-nav asp-controller="Together" asp-action="Index">Listen together</a>
                 <a href="~/device/index.html">On this device</a>
                 <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="most-played">Most played</a>
                 <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="unplayed">Not played yet</a>
                 <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="following">From artists you follow</a>
-                <a data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="newest">New releases</a>
-                <a data-nav asp-controller="Search" asp-action="History">Search history</a>
+                <a data-nav asp-controller="Together" asp-action="Index">Listen together</a>
+                <a data-nav asp-controller="Search" asp-action="History">Search history on this device</a>
             </div>
         </details>
     </div>
+    <p class="vault-storage">Playlists and folders follow your account. Pins and search history stay in this browser.</p>
     <section id="itPins" hidden>
         <h2>Pinned on this device</h2>
         <div class="it-tool-row"></div>

@@ -140,6 +140,23 @@ public class ListeningTests
     }
 
     [Fact]
+    public async Task FolderFilterSeparatesPlaylistsAndSearchesOnlyOwnedFolders()
+    {
+        await using var db = Store();
+        var listener = new ApplicationUser { Id = "listener", FullName = "Listener" };
+        var other = new ApplicationUser { Id = "other", FullName = "Other" };
+        db.Folders.AddRange(new Folder { Owner = listener, Name = "Commute" },
+            new Folder { Owner = listener, Name = "Study" }, new Folder { Owner = other, Name = "Commute" });
+        db.Playlists.Add(new Playlist { Owner = listener, Name = "Commute" });
+        await db.SaveChangesAsync();
+        var library = new LibraryService(db, new UserSettingsService(db));
+        var folders = await library.GetItemsAsync(listener.Id, "folders", null, null, "Commute");
+        Assert.Equal(LibraryItemKind.Folder, Assert.Single(folders.Items).Kind);
+        var playlists = await library.GetItemsAsync(listener.Id, "playlists", null, null, "Commute");
+        Assert.Equal(LibraryItemKind.Playlist, Assert.Single(playlists.Items).Kind);
+    }
+
+    [Fact]
     public async Task DiscoveryListsRespectPlayHistoryAndExplicitSettings()
     {
         await using var db = Store();

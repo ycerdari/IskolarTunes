@@ -507,3 +507,42 @@
     .vault-archive .vault-play-time { grid-area: auto; min-height: 44px; }
     .vault-archive .it-history-entry .it-song-actions { max-width: 100%; grid-column: 1/-1; }
 }
+
+/* Library, playlist controls and shared access */
+.vault-storage { color: var(--it-mu); font-size: .9rem; margin: 0 0 1rem; }
+.vault .vault-control:not(.vault-gold), .vault-folder .vault-options button {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: .5rem .85rem; min-height: 44px; border-radius: 1.5rem;
+    color: var(--ink); background: var(--page); border: 1px solid var(--hair);
+    font: inherit; text-decoration: none;
+}
+.vault .vault-control.vault-remove { color: #ffb4ae; }
+[data-bs-theme="light"] .vault .vault-control.vault-remove { color: #971932; }
+.vault .vault-control:not(:disabled):hover, .vault-folder .vault-options button:hover {
+    border-color: var(--foil); text-decoration: underline;
+}
+.vault-folder .vault-options {
+    grid-column: 1 / -1; display: grid; gap: .35rem; max-height: 17rem; overflow: auto;
+    padding: .35rem; margin-block: .5rem; scrollbar-gutter: stable;
+}
+.vault-folder .vault-options button {
+    text-align: start; justify-content: space-between; gap: .7rem; border-radius: .7rem;
+}
+.vault-folder .vault-options strong { white-space: nowrap; color: var(--foil); }
+.vault-folder .vault-options button:focus-visible { outline: 2px solid var(--foil); }
+.vault.vault-access { max-width: 48rem; padding-block: 1rem; }
+.vault-access header { margin-block: 1.5rem; }
+.vault-access h2 { font-size: 1.25rem; }
+.vault-access form {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: .75rem; padding-block: .85rem; border-top: 1px solid var(--hair);
+}
+.vault-invite { padding: clamp(.8rem, 3vw, 1.5rem); background: var(--page);
+    border: 1px solid var(--hair); border-radius: 1rem; margin-bottom: 1.75rem; }
+.vault-invite form { align-items: end; }
+.vault-invite label { flex: 1 1 12rem; }
+.vault-invite select { min-height: 44px; margin-top: .25rem; }
+.vault-invite .vault-gold { min-height: 44px; white-space: normal; }
+.vault-code { display: block; font: bold 1.05rem monospace; color: var(--foil); user-select: all; }
+.vault-access small { display: block; color: var(--it-mu); }
+#shared-playlists { scroll-margin-top: 7rem; }

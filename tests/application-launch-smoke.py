@@ -225,6 +225,22 @@ assert "genre-panel" in browse and "released in 7 days" in browse and "with play
 assert 'class="is-empty"' not in browse
 assert "Campus charts" in request("/Tracks/Trending") or "Fair Rotation" in request("/Tracks/Trending")
 print("PASS signed-in discovery links, track actions, charts and populated Browse facets")
+csrf = {"__RequestVerificationToken": form.token}
+request("/library/createfolder", dict(csrf, name="Folder QA"))
+folders = request("/library?filter=folders")
+assert "Folder QA" in folders and "Picker QA" not in folders
+folder_path = re.search(r'href="(/library/folders/\d+)"', folders, re.I).group(1)
+folder = request(folder_path + "?find=Picker")
+key = "playlist:" + playlist_id
+assert f'value="{key}"' in folder and 'name="itemKey"' in folder
+updated = request(folder_path + "/items", dict(csrf, find="Picker", choices="1", itemKey=key))
+assert "Picker QA" in updated and f'value="{key}"' not in updated and 'value="Picker"' in updated
+assert 'id="shared-playlists"' in request("/Together")
+invited = request("/Sharing/Invite/" + playlist_id, dict(csrf, canEdit="false"))
+assert re.search(r'class="vault-code">[A-F0-9]{32}<', invited)
+revoke = re.search(r'action="(/Sharing/Revoke/\d+)"', invited, re.I).group(1)
+assert "Playlist access revoked." in request(revoke, csrf)
+print("PASS folder filter, search, add, invitation and revoke")
 assert "Picker QA" in request("/library")
 queue = json.loads(request("/Tracks?queue=true"))["data"]["tracks"]
 assert queue and len(queue) <= 60
