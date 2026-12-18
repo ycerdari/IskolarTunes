@@ -1,4 +1,4 @@
-@model Track
+@model IskolarTunes.ViewModels.StudioRecording
 @{
     var pending = ViewData["DraftOnly"] is true;
     var track = Model;
@@ -12,7 +12,7 @@
             {
                 <a class="it-studio-text-link" asp-controller="Lyrics" asp-action="Edit" asp-route-id="@track.Id">Lyrics</a>
             }
-            <a class="it-studio-text-link" asp-controller="Studio" asp-action="CampusStory" asp-route-id="@track.Id">@(track.CampusLandmarkCode == null ? "Add campus story" : "Edit campus story")</a>
+            <a class="it-studio-text-link" asp-controller="Studio" asp-action="CampusStory" asp-route-id="@track.Id">@(!track.HasStory ? "Add campus story" : "Edit campus story")</a>
             @if (!pending)
             {
                 <a class="it-studio-text-link" asp-controller="BehindTheHimig" asp-action="Manage" asp-route-id="@track.Id">Manage song stories</a>

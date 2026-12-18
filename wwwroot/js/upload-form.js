@@ -90,6 +90,85 @@
         updateExistingReleases();
     };
 
+    const browser = form.querySelector('[data-release-browser]');
+    if (browser && existingRelease && useExistingRelease && releaseType && window.fetch) {
+        const query = browser.querySelector('input');
+        const back = browser.querySelector('[data-release-back]');
+        const next = browser.querySelector('[data-release-next]');
+        const retry = browser.querySelector('[data-release-retry]');
+        const status = browser.querySelector('[data-release-status]');
+        let timer, current, page = 1;
+        function cancelRead() {
+            clearTimeout(timer);
+            current?.abort();
+            current = null;
+        }
+        async function load(number) {
+            cancelRead();
+            const controller = current = new AbortController();
+            const type = releaseType.value;
+            const url = new URL(browser.dataset.url, location.href);
+            url.search = new URLSearchParams({ type, q: query.value.trim(), page: number });
+            status.textContent = 'Finding releases…';
+            back.hidden = next.hidden = retry.hidden = true;
+            try {
+                const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
+                if (!response.ok) throw new Error();
+                const data = await response.json();
+                if (controller !== current) return;
+                // Keep a selected release across searches. Never silently select the first result.
+                const selected = existingRelease.selectedOptions[0];
+                const options = [existingRelease.options[0]];
+                if (selected?.value && selected.dataset.releaseType === type) options.push(selected);
+                for (const item of data.items) {
+                    if (String(item.id) === selected?.value) continue;
+                    const option = new Option(item.title, String(item.id));
+                    option.dataset.releaseType = type;
+                    option.dataset.releaseTitle = item.title;
+                    if (item.cover) option.dataset.releaseCover = item.cover;
+                    options.push(option);
+                }
+                const value = selected?.value || '';
+                existingRelease.replaceChildren(...options);
+                existingRelease.value = value;
+                updateExistingReleases();
+                page = number;
+                back.hidden = page === 1;
+                next.hidden = !data.more;
+                status.textContent = (data.items.length ? 'Page ' + page + ' · ' + data.items.length + ' found' : 'No matches')
+                    + (value ? ' · Selection kept' : '');
+            } catch {
+                if (controller !== current) return;
+                status.textContent = 'Could not refresh the list.';
+                retry.hidden = false;
+                retry.onclick = () => load(number);
+            }
+        }
+        function reset() {
+            cancelRead();
+            query.value = '';
+            browser.hidden = !useExistingRelease.checked;
+            if (!browser.hidden) load(1);
+        }
+        query.addEventListener('input', () => {
+            cancelRead();
+            back.hidden = next.hidden = retry.hidden = true;
+            timer = setTimeout(() => load(1), 250);
+        });
+        query.addEventListener('keydown', event => {
+            if (event.key === 'Enter') { event.preventDefault(); load(1); }
+        });
+        back.addEventListener('click', () => load(page - 1));
+        next.addEventListener('click', () => load(page + 1));
+        // Run after the form has synchronized the release type and title.
+        form.addEventListener('change', event => {
+            if (event.target === useExistingRelease || event.target === releaseType) reset();
+        });
+        window.addEventListener('pagehide', cancelRead);
+        window.addEventListener('pageshow', event => { if (event.persisted) reset(); });
+        window.addEventListener('DOMContentLoaded', reset, { once: true });
+    }
+
     const updateGenreState = () => {
         const selected = genreChoices.filter(choice => choice.checked);
         if (genreCount) genreCount.textContent = String(selected.length);

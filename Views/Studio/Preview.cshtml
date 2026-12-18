@@ -15,7 +15,7 @@
 
 <form asp-controller="Studio" asp-action="Preview" method="get" class="it-studio-search" role="search">
     <label class="visually-hidden" for="studioSearch">Search the catalogue</label>
-    <input id="studioSearch" type="search" name="search" value="@Model.Search" placeholder="Search songs, artists, genres" />
+    <input id="studioSearch" type="search" name="search" maxlength="150" value="@Model.Search" placeholder="Search songs, artists, genres" />
     <button class="it-pill" type="submit">Search</button>
 </form>
 
@@ -31,7 +31,7 @@
             @foreach (var track in Model.Tracks)
             {
                 <article class="it-studio-preview-row">
-                    @if (!string.IsNullOrEmpty(track.CoverImagePath))
+                    @if (track.HasCover)
                     {
                         <img loading="lazy" src="@Url.Action("Cover", "Media", new { id = track.Id })" alt="Cover art for @track.Title" width="56" height="56" />
                     }
@@ -41,14 +41,14 @@
                     }
                     <div class="it-studio-preview-info">
                         <h3>@track.Title</h3>
-                        <p>@(track.Uploader?.ArtistProfile?.StageName ?? "Unknown artist"), @(track.Genre ?? "Genre not set")</p>
+                        <p>@track.ArtistName, @(track.Genre ?? "Genre not set")</p>
                         @if (track.UploaderId == currentUserId)
                         {
                             <span class="it-studio-yours">Yours</span>
                         }
                     </div>
                     <div class="it-studio-preview-actions">
-                        <audio controls preload="none" src="@Url.Action("Audio", "Media", new { id = track.Id })" aria-label="Preview @track.Title"></audio>
+                        <partial name="_StudioPreview" model="@((track.Id, track.Title))" />
                         <a class="it-pill it-pill-ghost" asp-controller="Tracks" asp-action="Details" asp-route-id="@track.Id">View track</a>
                     </div>
                 </article>
@@ -56,3 +56,17 @@
         </div>
     }
 </section>
+@if (Model.Page > 1 || Model.HasMore)
+{
+    <nav class="records-pager" aria-label="Preview pages">
+        @if (Model.Page > 1)
+        {
+            <a asp-action="Preview" asp-route-search="@Model.Search" asp-route-page="@(Model.Page - 1)">← Previous</a>
+        }
+        <span>Page @Model.Page</span>
+        @if (Model.HasMore)
+        {
+            <a asp-action="Preview" asp-route-search="@Model.Search" asp-route-page="@(Model.Page + 1)">Next →</a>
+        }
+    </nav>
+}

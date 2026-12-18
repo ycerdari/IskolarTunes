@@ -142,6 +142,16 @@
                     <span>This release or album already exists</span>
                 </label>
                 <input name="UseExistingRelease" type="hidden" value="false" />
+                <div class="records-release-search" data-release-browser data-url="@Url.Action("Releases", "Studio")" hidden>
+                    <label for="releaseQuery">Find a release of this type</label>
+                    <input id="releaseQuery" type="search" maxlength="80" autocomplete="off" placeholder="Search your releases" />
+                    <div>
+                        <button type="button" class="records-clear" data-release-back hidden>Previous</button>
+                        <span role="status" data-release-status></span>
+                        <button type="button" class="records-clear" data-release-next hidden>Next</button>
+                        <button type="button" class="records-clear" data-release-retry hidden>Retry</button>
+                    </div>
+                </div>
                 <select id="ExistingReleaseId" name="ExistingReleaseId" aria-label="Choose an existing release" data-existing-release @(!Model.UseExistingRelease ? "hidden disabled" : "")>
                     <option value="">Choose an existing release</option>
                     @foreach (var release in Model.AvailableReleases)

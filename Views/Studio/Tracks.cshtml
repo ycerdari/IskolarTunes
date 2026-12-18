@@ -1,23 +1,19 @@
-@using IskolarTunes.Models
-@model IReadOnlyList<Track>
+@model IskolarTunes.ViewModels.StudioCatalog
 @{
     ViewData["Title"] = "My tracks";
-    var durationTexts = Model.ToDictionary(
-        track => track.Id,
-        track => ((int)TimeSpan.FromSeconds(track.DurationSeconds).TotalMinutes).ToString()
-            + ":" + TimeSpan.FromSeconds(track.DurationSeconds).Seconds.ToString("00"));
+    var locked = Model.Status == "TakenDown";
+    var filtered = Model.Query.Length > 0 || Model.Status.Length > 0;
+    string? PageUrl(int page) => Url.Action("Tracks", new { q = Model.Query, status = Model.Status, sort = Model.Sort, page });
 }
 <header class="it-studio-page-head">
     <div>
         <span class="records-kicker">Record catalog</span>
         <h1>My tracks</h1>
-        <p>@Model.Count.ToString("N0") @(Model.Count == 1 ? "track" : "tracks")</p>
     </div>
-    <a class="it-pill it-pill-ghost" asp-action="Trash">Trash</a>
-    @if (Model.Count > 0)
-    {
-        <a class="it-pill" asp-controller="Studio" asp-action="Create">Upload a track</a>
-    }
+    <div class="records-actions">
+        <a class="it-pill it-pill-ghost" asp-action="Trash">Trash</a>
+        <a class="it-pill" asp-action="Create">Upload a track</a>
+    </div>
 </header>
 
 @if (TempData["Success"] is string success)
@@ -35,50 +31,110 @@
     </div>
 }
 
-@if (Model.Count == 0)
+<form class="ac-find records-catalog" asp-action="Tracks" method="get" role="search" aria-label="My tracks">
+    <input type="search" name="q" value="@Model.Query" maxlength="150" aria-label="Search my tracks"
+           placeholder="Title, release, genre or featured artist" />
+    <select name="status" aria-label="Track status">
+        <option value="">All active tracks</option>
+        @foreach (var status in new[] { "Public", "Unlisted", "Draft", "TakenDown" })
+        {
+            <option value="@status" selected="@(Model.Status == status)">@(status == "TakenDown" ? "Taken down" : status)</option>
+        }
+    </select>
+    <select name="sort" aria-label="Sort active tracks">
+        <option value="newest">Newest first</option>
+        <option value="plays" selected="@(Model.Sort == "plays")">Most played</option>
+        <option value="likes" selected="@(Model.Sort == "likes")">Most liked</option>
+        <option value="title" selected="@(Model.Sort == "title")">Title A–Z</option>
+    </select>
+    <button class="it-pill" type="submit">Apply</button>
+    @if (filtered || Model.Sort != "newest")
+    {
+        <a class="records-clear" asp-action="Tracks">Reset</a>
+    }
+</form>
+<div class="records-results">
+    <strong>@Model.Total.ToString("N0") @(Model.Total == 1 ? "track" : "tracks")</strong>
+    @if (locked)
+    {
+        <a asp-controller="StudioNotifications" asp-action="Index">Moderation notifications</a>
+    }
+    else
+    {
+        <a asp-action="Tracks" asp-route-status="TakenDown">View takedowns</a>
+    }
+</div>
+
+@if (locked)
+{
+    <p>Search by title. Only an administrator can lift a takedown. Restored recordings return as drafts.</p>
+    @foreach (var item in Model.Decisions)
+    {
+        <article class="records-notice">
+            <strong>Taken down</strong>
+            <h2>@item.Title</h2>
+            <p>@(item.Note ?? "Check Studio notifications for details.")</p>
+        </article>
+    }
+}
+@if (Model.Total == 0)
 {
     <section class="it-studio-card it-studio-empty-state">
-        <h2>Your first track</h2>
-        <p>Upload a recording to start your catalog. You can save it as a draft.</p>
-        <a class="it-pill" asp-controller="Studio" asp-action="Create">Upload a track</a>
+        @if (locked && Model.Query.Length == 0)
+        {
+            <h2>No active takedowns</h2>
+        }
+        else if (filtered)
+        {
+            <h2>No matching tracks</h2>
+            <a class="records-link" asp-action="Tracks">Clear search and filters</a>
+        }
+        else
+        {
+            <h2>Your first track</h2>
+            <p>Upload a recording above. You can keep it as a draft.</p>
+        }
     </section>
 }
-else
+else if (!locked)
 {
-    <div class="ac-find" hidden>
-        <input type="search" id="acFindTrack" aria-label="Filter my tracks" placeholder="Filter by title, genre or visibility" />
-        <select id="recordStatus" aria-label="Filter by visibility">
-            <option value="">All visibility</option>
-            <option value="Public">Public</option>
-            <option value="Unlisted">Unlisted</option>
-            <option value="Draft">Draft</option>
-        </select>
-        <output for="acFindTrack recordStatus" aria-live="polite"></output>
-    </div>
     <div class="it-studio-track-list">
-        @foreach (var track in Model)
+        @foreach (var track in Model.Items)
         {
             <article class="it-studio-card it-studio-track-row">
-                @if (!string.IsNullOrEmpty(track.CoverImagePath))
+                @if (track.HasCover)
                 {
-                    <img loading="lazy" class="it-studio-track-cover" src="@Url.Action("Cover", "Media", new { id = track.Id })" alt="Cover art for @track.Title" width="72" height="72" />
+                    <img loading="lazy" class="it-studio-track-cover" src="@Url.Action("Cover", "Media", new { id = track.Id })" alt="" width="72" height="72" />
                 }
                 else
                 {
                     <span class="it-studio-track-cover it-studio-cover-placeholder" aria-hidden="true">♪</span>
                 }
                 <div class="it-studio-track-info">
+                    <div class="records-labels">
+                        <span class="it-studio-visibility" data-status="@track.Visibility">@track.Visibility</span>
+                        @if (track.IsExplicit) { <small>Explicit</small> }
+                    </div>
                     <h2>@track.Title</h2>
-                    <p>@(track.Genre ?? "Genre not set") · @TimeHelper.ToManila(track.UploadedAt).ToString("MMM d, yyyy")</p>
-                    <p class="it-studio-audio-details">@(track.OriginalFileName ?? "Audio file") · @track.FileFormat · @durationTexts[track.Id]</p>
-                    <button type="button" class="it-pill it-pill-ghost" data-preview-url="@Url.Action("Audio", "Media", new { id = track.Id })"
-                            aria-label="Preview @track.Title">Preview</button>
-                    <noscript><a href="@Url.Action("Audio", "Media", new { id = track.Id })">Open audio</a></noscript>
-                    <span class="it-studio-visibility" data-status="@track.Visibility">@track.Visibility</span>
+                    @if (!string.IsNullOrEmpty(track.FeaturedArtists)) { <p>Featuring @track.FeaturedArtists</p> }
+                    <p>@(track.ReleaseTitle ?? "No release") · @(track.Genre ?? "Genre not set") · @TimeHelper.ToManila(track.UploadedAt).ToString("MMM d, yyyy")</p>
+                    <p class="it-studio-audio-details">@(track.OriginalFileName ?? "Audio file") · @track.FileFormat · @(track.DurationSeconds / 60):@((track.DurationSeconds % 60).ToString("00"))</p>
+                    <partial name="_StudioPreview" model="@((track.Id, track.Title))" />
                 </div>
-                <p class="it-studio-track-plays"><strong>@track.PlayCount.ToString("N0")</strong> plays</p>
+                <dl class="records-metrics">
+                    <div><dt>Plays</dt><dd>@track.PlayCount.ToString("N0")</dd></div>
+                    <div><dt>Likes</dt><dd>@track.Likes.ToString("N0")</dd></div>
+                </dl>
                 <partial name="_RecordActions" model="track" />
             </article>
         }
     </div>
+}
+@if (Model.Pages > 1)
+{
+    <nav class="records-pager" aria-label="Track pages">
+        @if (Model.Page > 1) { <a href="@PageUrl(Model.Page - 1)">← Previous</a> }
+        <span>Page @Model.Page of @Model.Pages</span>
+        @if (Model.Page < Model.Pages) { <a href="@PageUrl(Model.Page + 1)">Next →</a> }
+    </nav>
 }

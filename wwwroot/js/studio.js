@@ -53,57 +53,55 @@
         }
     }, true);
 
-    const search = document.getElementById('acFindTrack');
-    const visibility = document.getElementById('recordStatus');
-    if (!search) return;
-    // Reuse one set of native controls, moving it to the selected row.
-    const preview = new Audio();
-    preview.controls = true;
-    preview.preload = 'none';
-    preview.className = 'it-studio-saved-audio';
+    // My tracks and Browse preview use the same player. Keep a link for no-JS access.
+    const buttons = document.querySelectorAll('[data-preview-url]');
+    if (!buttons.length) return;
+    const player = document.createElement('div');
+    player.className = 'records-player';
+    const audio = new Audio();
+    audio.controls = true;
+    audio.preload = 'none';
+    const close = document.createElement('button');
+    close.className = 'records-clear';
+    close.type = 'button';
+    close.textContent = 'Close preview';
+    const error = document.createElement('span');
+    error.setAttribute('role', 'status');
+    player.append(audio, close, error);
     let active;
-    function closePreview() {
+    function closePreview(restoreFocus = false) {
         if (!active) return;
-        preview.pause();
-        preview.removeAttribute('src');
-        preview.load();
-        preview.remove();
-        active.hidden = false;
+        const button = active;
         active = null;
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+        player.remove();
+        button.hidden = false;
+        if (restoreFocus) button.focus();
     }
-    document.addEventListener('click', event => {
-        const button = event.target.closest('[data-preview-url]');
-        if (!button) return;
-        closePreview();
-        active = button;
-        active.hidden = true;
-        active.after(preview);
-        preview.setAttribute('aria-label', active.getAttribute('aria-label'));
-        preview.src = active.dataset.previewUrl;
-        preview.focus();
-        // Native controls remain available when autoplay is denied.
-        preview.play().catch(() => {});
+    close.addEventListener('click', () => closePreview(true));
+    player.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closePreview(true);
     });
-    window.addEventListener('pagehide', closePreview);
-    const rows = [...document.querySelectorAll('.it-studio-track-row')].map(row => ({
-        row,
-        text: [...row.querySelectorAll('h2, .it-studio-track-info p, .it-studio-visibility')]
-            .map(el => el.textContent).join(' ').toLowerCase()
-    }));
-    const result = search.parentElement.querySelector('output');
-    function filter() {
-        const term = search.value.trim().toLowerCase();
-        let count = 0;
-        for (const { row, text } of rows) {
-            row.hidden = !text.includes(term) || Boolean(visibility?.value
-                && row.querySelector('[data-status]')?.dataset.status !== visibility.value);
-            if (row.hidden && active && row.contains(active)) closePreview();
-            if (!row.hidden) count++;
-        }
-        result.textContent = count ? count + ' of ' + rows.length : 'No matches';
+    audio.addEventListener('error', () => {
+        if (active && audio.error) error.textContent = 'Preview unavailable. Close and try again.';
+    });
+    for (const button of buttons) {
+        button.hidden = false;
+        button.parentElement.querySelector('[data-preview-fallback]').hidden = true;
+        button.addEventListener('click', () => {
+            closePreview();
+            active = button;
+            active.hidden = true;
+            error.textContent = '';
+            button.after(player);
+            audio.setAttribute('aria-label', button.getAttribute('aria-label'));
+            audio.src = button.dataset.previewUrl;
+            audio.focus();
+            // Native controls remain available when autoplay is denied.
+            audio.play().catch(() => {});
+        });
     }
-    search.parentElement.hidden = false;
-    search.addEventListener('input', filter);
-    visibility?.addEventListener('change', filter);
-    filter();
+    window.addEventListener('pagehide', () => closePreview());
 })();

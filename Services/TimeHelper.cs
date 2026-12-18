@@ -4,7 +4,7 @@ namespace IskolarTunes.Services;
 
 public static class TimeHelper
 {
-    private static readonly TimeSpan ManilaOffset = TimeSpan.FromHours(8);
+    internal static readonly TimeSpan ManilaOffset = TimeSpan.FromHours(8);
 
     public static DateTime ToManila(DateTime utc) =>
         DateTime.SpecifyKind(utc, DateTimeKind.Utc).Add(ManilaOffset);

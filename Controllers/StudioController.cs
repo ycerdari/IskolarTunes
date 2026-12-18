@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IskolarTunes.Controllers;
 
-[Authorize(Policy = "AnyArtist")]
+[Authorize(Policy = "AnyArtist"), ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class StudioController : Controller
 {
     private readonly ApplicationDbContext _context;
@@ -74,44 +74,20 @@ public class StudioController : Controller
     }
 
     [HttpGet("/studio")]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(int days = 7)
     {
-        var artistId = _userManager.GetUserId(User)!;
-        var artistName = ViewData["ArtistStageName"]?.ToString() ?? string.Empty;
-        var tracks = _context.Tracks.AsNoTracking().Where(track => track.UploaderId == artistId);
-        var model = new StudioDashboardViewModel
-        {
-            StageName = artistName,
-            TrackCount = await tracks.CountAsync(),
-            PublicTrackCount = await tracks.CountAsync(track => track.Visibility == TrackVisibility.Public),
-            TotalPlays = await tracks.SumAsync(track => (long?)track.PlayCount) ?? 0,
-            FollowerCount = await _context.Follows.CountAsync(follow => follow.ArtistProfile.UserId == artistId),
-            RecentUploads = await tracks.OrderByDescending(track => track.UploadedAt).Take(3).ToListAsync(),
-            RecentActivity = await _context.TrackPlays.AsNoTracking()
-                .Where(play => play.Track != null && play.Track.UploaderId == artistId)
-                .OrderByDescending(play => play.PlayedAt)
-                .Take(5)
-                .Select(play => new StudioActivityViewModel
-                {
-                    TrackTitle = play.Track!.Title,
-                    PlayedAt = play.PlayedAt
-                })
-                .ToListAsync()
-        };
-
-        return View(model);
+        if (!ModelState.IsValid || days is not (7 or 28)) return BadRequest();
+        var library = new StudioLibrary(_context, ArtistId);
+        return View(await library.DashboardAsync(ViewData["ArtistStageName"]?.ToString() ?? string.Empty,
+            days, DateTime.UtcNow, HttpContext.RequestAborted));
     }
 
     [HttpGet("/studio/tracks")]
-    public async Task<IActionResult> Tracks()
+    public async Task<IActionResult> Tracks(string? q = null, string? status = null, string? sort = null, int page = 1)
     {
-        var artistId = _userManager.GetUserId(User)!;
-        var tracks = await _context.Tracks.AsNoTracking()
-            .Where(track => track.UploaderId == artistId)
-            .OrderByDescending(track => track.UploadedAt)
-            .Take(60)
-            .ToListAsync();
-        return View(tracks);
+        if (!ModelState.IsValid || q?.Length > 150 || page < 1) return BadRequest();
+        return View(await new StudioLibrary(_context, ArtistId)
+            .CatalogAsync(q, status, sort, page, HttpContext.RequestAborted));
     }
 
     [HttpGet("/studio/tracks/{id:int}/campus")]
@@ -147,13 +123,12 @@ public class StudioController : Controller
     }
 
     [HttpGet("/studio/preview")]
-    public async Task<IActionResult> Preview(string? search)
+    public async Task<IActionResult> Preview(string? search, int page = 1)
     {
+        if (!ModelState.IsValid || search?.Length > 150 || page is < 1 or > 1000000) return BadRequest();
+        const int size = StudioCatalog.Size;
         var normalizedSearch = search?.Trim() ?? string.Empty;
-        var tracks = _context.Tracks.AsNoTracking().PublicTracks()
-            .Include(track => track.Uploader!)
-                .ThenInclude(user => user.ArtistProfile)
-            .AsQueryable();
+        var tracks = _context.Tracks.AsNoTracking().PublicTracks(await _userSettings.AllowsExplicitAsync(ArtistId));
 
         if (!string.IsNullOrEmpty(normalizedSearch))
         {
@@ -164,10 +139,12 @@ public class StudioController : Controller
                     || (link.CustomName != null && link.CustomName.Contains(normalizedSearch))));
         }
 
+        var rows = await tracks.OrderByDescending(t => t.UploadedAt).ThenByDescending(t => t.Id)
+            .Skip((page - 1) * size).Take(size + 1).ForDisplay(ArtistId).ToListAsync(HttpContext.RequestAborted);
         return View(new StudioPreviewViewModel
         {
-            Search = normalizedSearch,
-            Tracks = await tracks.OrderByDescending(t => t.UploadedAt).Take(60).ToListAsync()
+            Search = normalizedSearch, Page = page, HasMore = rows.Count > size,
+            Tracks = rows.Take(size).ToList()
         });
     }
 
@@ -486,20 +463,9 @@ public class StudioController : Controller
             .Take(60)
             .ToListAsync();
         var ownerId = _userManager.GetUserId(User)!;
-        model.AvailableReleases = await _context.Releases.AsNoTracking()
-            .Where(release => release.OwnerId == ownerId)
-            .OrderBy(release => release.Title)
-            .Select(release => new TrackReleaseOptionViewModel
-            {
-                Id = release.Id,
-                Title = release.Title,
-                ReleaseType = release.ReleaseType,
-                CoverTrackId = release.Tracks
-                    .Where(t => t.UploaderId == ownerId && t.CoverImagePath != null && t.Visibility == TrackVisibility.Public)
-                    .OrderBy(t => t.Id).Select(t => (int?)t.Id).FirstOrDefault()
-            })
-            .Take(60)
-            .ToListAsync();
+        // Include the saved selection even if it sorts after the first page.
+        model.AvailableReleases = await ReleaseOptions(ownerId, model.ExistingReleaseId)
+            .Take(60).ToListAsync(HttpContext.RequestAborted);
         ViewData["MaxAudioBytes"] = _maxAudioBytes;
         ViewData["MaxCoverBytes"] = MaxImageBytes;
         ViewData["ReleaseTypes"] = Enum.GetValues<ReleaseType>();
@@ -508,6 +474,40 @@ public class StudioController : Controller
             model.Visibility = TrackVisibility.Draft;
             ViewData["DraftOnly"] = true;
         }
+    }
+
+    private IQueryable<TrackReleaseOptionViewModel> ReleaseOptions(string owner, int? selected = null,
+        ReleaseType? type = null, string? term = null)
+    {
+        var releases = _context.Releases.AsNoTracking().Where(r => r.OwnerId == owner);
+        if (type.HasValue) releases = releases.Where(r => r.ReleaseType == type.Value);
+        if (!string.IsNullOrEmpty(term)) releases = releases.Where(r => r.Title.Contains(term));
+        return releases.OrderByDescending(r => r.Id == selected).ThenBy(r => r.Title).ThenBy(r => r.Id)
+            .Select(r => new TrackReleaseOptionViewModel
+            {
+                Id = r.Id, Title = r.Title, ReleaseType = r.ReleaseType,
+                CoverTrackId = r.Tracks.Where(t => t.UploaderId == owner && t.CoverImagePath != null
+                    && t.Visibility == TrackVisibility.Public).OrderBy(t => t.Id).Select(t => (int?)t.Id).FirstOrDefault()
+            });
+    }
+
+    [HttpGet("/studio/release-options")]
+    public async Task<IActionResult> Releases(ReleaseType? type, string? q, int page = 1)
+    {
+        if (!ModelState.IsValid || type == null || !Enum.IsDefined(type.Value)
+            || q?.Length > 80 || page is < 1 or > 1000000) return BadRequest();
+        const int size = 20;
+        var rows = await ReleaseOptions(ArtistId, type: type, term: q?.Trim())
+            .Skip((page - 1) * size).Take(size + 1).ToListAsync(HttpContext.RequestAborted);
+        return Json(new
+        {
+            more = rows.Count > size,
+            items = rows.Take(size).Select(r => new
+            {
+                r.Id, r.Title,
+                cover = r.CoverTrackId is int id ? Url.Action("Cover", "Media", new { id }) : null
+            })
+        });
     }
 
     private static void NormalizeUploadInput(TrackFormViewModel model)

@@ -2,7 +2,11 @@
 @model IskolarTunes.ViewModels.StudioDashboardViewModel
 @{
     ViewData["Title"] = "Dashboard";
-    var peak = Model.RecentUploads.Select(t => (long)t.PlayCount).DefaultIfEmpty(0L).Max();
+    var days = Model.Days.Count;
+    var bars = Model.Days.Chunk(days == 7 ? 1 : 7)
+        .Select(span => new { First = span[0].Date, Last = span[^1].Date, Count = span.Sum(d => d.Plays) }).ToList();
+    var peak = bars.Max(b => b.Count);
+    var plays = bars.Sum(b => b.Count);
     var pending = ViewData["DraftOnly"] is true;
     var artistId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 }
@@ -29,12 +33,86 @@
         </div>
     </div>
     <dl class="records-stats" aria-label="Artist statistics">
-        <div><dt>Tracks</dt><dd>@Model.TrackCount.ToString("N0")</dd></div>
-        <div><dt>Public</dt><dd>@Model.PublicTrackCount.ToString("N0")</dd></div>
-        <div><dt>Plays</dt><dd>@Model.TotalPlays.ToString("N0")</dd></div>
+        <div><dt><a asp-action="Tracks">Tracks</a></dt><dd>@Model.TrackCount.ToString("N0")</dd></div>
+        <div><dt><a asp-action="Tracks" asp-route-status="Public">Public</a></dt><dd>@Model.PublicTrackCount.ToString("N0")</dd></div>
+        <div><dt>Lifetime plays</dt><dd>@Model.TotalPlays.ToString("N0")</dd></div>
+        <div><dt>Likes</dt><dd>@Model.TotalLikes.ToString("N0")</dd></div>
         <div><dt>Followers</dt><dd>@Model.FollowerCount.ToString("N0")</dd></div>
     </dl>
 </header>
+
+@if (Model.ModerationNotice is string notice)
+{
+    <aside class="records-notice" aria-label="Latest unread moderation update">
+        <strong>Moderation update</strong>
+        <p>@notice</p>
+        <a asp-controller="StudioNotifications" asp-action="Index">Open notifications</a>
+        <a asp-action="Tracks" asp-route-status="TakenDown">View takedowns</a>
+    </aside>
+}
+<section class="records-performance" aria-labelledby="studioPerformance">
+    <header>
+        <div>
+            <h2 id="studioPerformance">Listening trends</h2>
+            <p>@Model.Days[0].Date.ToString("MMM d") – @Model.Days[^1].Date.ToString("MMM d, yyyy") · Manila time</p>
+        </div>
+        <nav aria-label="Listening period">
+            @foreach (var range in new[] { 7, 28 })
+            {
+                <a asp-action="Index" asp-route-days="@range" aria-current="@(days == range ? "page" : null)">@range days</a>
+            }
+        </nav>
+    </header>
+    <div class="records-insights">
+        <div>
+            <dl class="records-audience">
+                <div><dt>Plays</dt><dd>@plays.ToString("N0")</dd></div>
+                <div><dt>Unique listeners</dt><dd>@Model.UniqueListeners.ToString("N0")</dd></div>
+            </dl>
+            @if (peak == 0)
+            {
+                <p class="it-studio-empty">No recorded plays in the last @days days.</p>
+            }
+            else
+            {
+                <ol class="records-bars" aria-label="@(days == 7 ? "Daily plays" : "Weekly plays")">
+                    @foreach (var bar in bars)
+                    {
+                        var height = Math.Max(2, (int)Math.Round(100.0 * bar.Count / peak));
+                        var date = days == 7 ? bar.First.ToString("MMM d") : $"{bar.First:MMM d} – {bar.Last:MMM d}";
+                        <li>
+                            <span class="records-date">@date</span>
+                            <span class="records-column" aria-hidden="true">
+                                @if (bar.Count > 0) { <i style="--level: @(height)%" class="@(bar.Count == peak ? "is-peak" : "")"></i> }
+                            </span>
+                            <strong>@bar.Count.ToString("N0")<span class="visually-hidden"> plays</span></strong>
+                        </li>
+                    }
+                </ol>
+            }
+        </div>
+        <section class="records-ranking">
+            <h3>Top tracks</h3>
+            @if (Model.TopTracks.Count == 0)
+            {
+                <p>Tracks with plays during this period will appear here.</p>
+            }
+            else
+            {
+                <ol>
+                    @foreach (var hit in Model.TopTracks)
+                    {
+                        <li>
+                            <a asp-action="Edit" asp-route-id="@hit.Id">@hit.Title</a>
+                            <small>@hit.Plays.ToString("N0") @(hit.Plays == 1 ? "play" : "plays") · @hit.Listeners.ToString("N0") @(hit.Listeners == 1 ? "listener" : "listeners")</small>
+                        </li>
+                    }
+                </ol>
+            }
+        </section>
+    </div>
+    <p class="records-note">Trends use saved listening history through today. Clearing history can change these numbers. Lifetime plays stay on the track.</p>
+</section>
 
 <div class="it-studio-dashboard-grid">
     <section class="it-studio-card">
@@ -52,7 +130,7 @@
                 @foreach (var track in Model.RecentUploads)
                 {
                     <li>
-                        @if (!string.IsNullOrEmpty(track.CoverImagePath))
+                        @if (track.HasCover)
                         {
                             <img src="@Url.Action("Cover", "Media", new { id = track.Id })" alt="" width="48" height="48" />
                         }
@@ -68,7 +146,7 @@
                         </span>
                         <span class="records-count">
                             @track.PlayCount.ToString("N0") @(track.PlayCount == 1 ? "play" : "plays")
-                            <progress aria-hidden="true" max="@Math.Max(1L, peak)" value="@track.PlayCount"></progress>
+                            <small>@track.Likes.ToString("N0") @(track.Likes == 1 ? "like" : "likes")</small>
                         </span>
                         <span class="it-studio-visibility" data-status="@track.Visibility">@track.Visibility</span>
                         <partial name="_RecordActions" model="track" />

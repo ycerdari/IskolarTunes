@@ -1,0 +1,8 @@
+@model (int Id, string Title)
+@{
+    var url = Url.Action("Audio", "Media", new { id = Model.Id });
+}
+<div class="records-preview">
+    <button type="button" class="it-pill it-pill-ghost" data-preview-url="@url" aria-label="Preview @Model.Title" hidden>Preview</button>
+    <a href="@url" class="records-link" data-preview-fallback>Open audio</a>
+</div>

@@ -372,3 +372,43 @@ if os.environ.get("ISKOLARTUNES_LAUNCH_FIXTURE") == "isolated-docker":
     assert "request was approved" in inbox and private_note not in inbox
     assert "Approved artist" in request("/studio")
     print("PASS stale decision blocked, current application approved, artist access and private audit record")
+
+    # Use the newly approved artist and a generated one-second silent WAV in this disposable app.
+    import io
+    import wave
+    upload = request("/studio/upload")
+    genre = re.search(r'name="GenreIds"[^>]*value="(\d+)"', upload).group(1)
+    data = io.BytesIO()
+    with wave.open(data, "wb") as wav:
+        wav.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+        wav.writeframes(bytes(16000))
+    boundary = "Studio" + secrets.token_hex(10)
+    fields = {"__RequestVerificationToken": Form(upload).token, "GenreIds": genre, "Title": "Studio QA",
+              "Visibility": "Draft", "ReleaseTitle": "Launch EP", "ReleaseType": "EP", "RightsConfirmed": "true"}
+    payload = b"".join(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+                       for k, v in fields.items())
+    payload += (f'--{boundary}\r\nContent-Disposition: form-data; name="AudioFile"; filename="qa.wav"\r\n'
+                'Content-Type: audio/wav\r\n\r\n').encode() + data.getvalue() + f"\r\n--{boundary}--\r\n".encode()
+    with client.open(urllib.request.Request(BASE + "/studio/upload", data=payload, headers={
+            "Content-Type": "multipart/form-data; boundary=" + boundary, "X-Studio-Upload": "1"}), timeout=30) as response:
+        assert json.load(response)["redirect"].lower() == "/studio/tracks"
+    catalog = request("/studio/tracks?q=Launch&status=Draft&sort=likes")
+    assert "Studio QA" in catalog and "data-preview-url" in catalog and "<audio" not in catalog
+    assert "Studio QA" not in request("/studio/tracks?status=Public")
+    assert "No active takedowns" in request("/studio/tracks?status=TakenDown")
+    assert "Studio QA" in request("/studio?days=28") and "Listening trends" in request("/studio")
+    assert "data-preview-url" in request("/studio/preview") and "Studio QA" not in request("/studio/preview?search=Studio%20QA")
+    options = json.loads(request("/studio/release-options?type=EP&q=Launch"))
+    assert [item["title"] for item in options["items"]] == ["Launch EP"]
+    assert not json.loads(request("/studio/release-options?type=Single"))["items"]
+    track_id = re.search(r'/studio/tracks/(\d+)/edit', catalog, re.I).group(1)
+    assert "Launch EP" in request("/studio/tracks/" + track_id + "/edit")
+    result = request("/studio/delete", {"id": track_id, "__RequestVerificationToken": Form(catalog).token})
+    assert "Moved to Trash" in result and "data-preview-url" not in result
+    trash = request("/studio/trash")
+    assert "Studio QA" in trash and "Protected until" in trash
+    restore = Form(trash)
+    restored = request("/studio/trash/restore", {"id": track_id, "version": restore.fields["version"],
+                                                 "__RequestVerificationToken": restore.token})
+    assert "Track restored as a draft" in restored and 'data-status="Draft"' in restored
+    print("PASS Artist Studio WAV upload, analytics, status, release search, previews, Trash and restore")

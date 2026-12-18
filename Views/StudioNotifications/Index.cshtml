@@ -25,7 +25,7 @@
     </nav>
     @if (Model.Items.Count == 0)
     {
-        <p class="studio-empty">@(Model.Tab == "unread" ? "You’re all caught up." : "New followers and artist review updates will appear here.")</p>
+        <p class="studio-empty">@(Model.Tab == "unread" ? "You’re all caught up." : "Followers, moderation notices and artist review updates will appear here.")</p>
     }
     @foreach (var note in Model.Items)
     {
