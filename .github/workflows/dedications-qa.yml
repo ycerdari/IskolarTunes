@@ -2,6 +2,7 @@ name: Dedications QA
 on:
   push:
     branches:
+      - fix/moderation-integrity
       - feature/dedications-scrapbook-board
       - feature/dedications-y2k-classroom
   workflow_dispatch:

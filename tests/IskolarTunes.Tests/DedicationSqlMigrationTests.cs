@@ -39,7 +39,7 @@ public class DedicationSqlMigrationTests
             INSERT INTO Dedications (FromName, IsAnonymous, ToName, Message, IsHidden, CreatedAt)
             VALUES (N'Original sender', 0, N'Original recipient', N'Legacy note', 0, SYSUTCDATETIME())
             """);
-        await migrator.MigrateAsync(scrapbook);
+        await migrator.MigrateAsync();
         var legacy = await db.Dedications.IgnoreQueryFilters().SingleAsync(d => d.Message == "Legacy note");
         Assert.Equal("Public", legacy.Privacy);
         Assert.Equal("notebook", legacy.PaperTemplate);
@@ -73,8 +73,19 @@ public class DedicationSqlMigrationTests
             d.FromUserId == poster.Id && d.TrackId == null && d.IsHidden && d.OwnerDeletedAt != null));
         await db.Tracks.Where(t => t.Id == track.Id).ExecuteDeleteAsync();
 
-        await migrator.MigrateAsync(baseline);
+        // Simulate a track that was returned to public after a legacy takedown.
+        var legacySong = new Track { Title = "Legacy", UploaderId = artist.Id, FileFormat = "mp3", AudioFilePath = "legacy.mp3" };
+        db.TakedownReports.Add(new TakedownReport { Track = legacySong, Status = ModerationReportStatus.ActionTaken, Reason = "Legacy decision" });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
         await migrator.MigrateAsync(scrapbook);
+        await migrator.MigrateAsync();
+        Assert.False(await db.Tracks.AnyAsync(t => t.Id == legacySong.Id));
+        var locked = await db.Tracks.IgnoreQueryFilters().SingleAsync(t => t.Id == legacySong.Id);
+        Assert.Equal(TrackVisibility.Draft, locked.Visibility);
+        Assert.NotNull(locked.ActiveTakedownReportId);
+        await migrator.MigrateAsync(baseline);
+        await migrator.MigrateAsync();
         Assert.Contains(scrapbook, await db.Database.GetAppliedMigrationsAsync());
         Assert.False(db.Database.HasPendingModelChanges());
         Assert.Equal(1, await db.Dedications.IgnoreQueryFilters().CountAsync(d => d.Message == "Legacy note"));

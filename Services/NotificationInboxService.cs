@@ -19,6 +19,7 @@ public sealed class NotificationInboxService(ApplicationDbContext db, FollowServ
         var studio = scope == InboxScope.Studio;
         return db.Notifications.Where(n => n.UserId == userId && !n.IsDeleted &&
             (n.Type == NotificationType.Follow || n.Type == NotificationType.ArtistReview ||
+                n.Type == NotificationType.TrackModeration ||
                 (n.Type == NotificationType.System && n.ActorName == "IskolarTunes" &&
                     n.Text.StartsWith("Your artist request was "))) == studio);
     }

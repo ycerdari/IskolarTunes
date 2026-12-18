@@ -182,16 +182,23 @@ public sealed class AdminController : Controller
     }
 
     [HttpGet("reports")]
-    public async Task<IActionResult> Reports()
+    public async Task<IActionResult> Reports(int trackPage = 1)
     {
+        var page = Math.Clamp(trackPage, 1, 1000000);
+        ViewData["TrackPage"] = page;
         var takedownReports = await _db.TakedownReports.AsNoTracking().IgnoreQueryFilters()
             .Include(report => report.Track)
                 .ThenInclude(track => track!.Uploader)
                     .ThenInclude(user => user!.ArtistProfile)
             .Include(report => report.Reporter)
-            .OrderByDescending(report => report.CreatedAt)
-            .Take(200)
+            .OrderByDescending(report => report.Status == ModerationReportStatus.Open)
+            .ThenByDescending(report => report.CreatedAt)
+            .ThenByDescending(report => report.Id)
+            .Skip((page - 1) * 50).Take(51)
             .ToListAsync();
+
+        ViewData["MoreTracks"] = takedownReports.Count > 50;
+        if (takedownReports.Count > 50) takedownReports.RemoveAt(50);
 
         var dedicationReports = await _db.DedicationReports.AsNoTracking().IgnoreQueryFilters()
             .Include(report => report.Dedication)
@@ -209,7 +216,7 @@ public sealed class AdminController : Controller
     }
 
     [HttpPost("resolvereport"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> ResolveReport(string? reportType, int id, string? resolution)
+    public async Task<IActionResult> ResolveReport(string? reportType, int id, string? resolution, string? note = null)
     {
         if (resolution is not ("take-down" or "dismiss"))
         {
@@ -238,7 +245,28 @@ public sealed class AdminController : Controller
                 return RedirectToAction(nameof(Reports));
             }
 
-            if (takeDown) report.Track!.Visibility = TrackVisibility.Draft;
+            var admin = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(admin)) return Forbid();
+            note = note?.Trim();
+            if (takeDown && (string.IsNullOrEmpty(note) || note.Length > 120))
+            {
+                TempData["Error"] = "Give the artist a reason in 1–120 characters.";
+                return RedirectToAction(nameof(Reports));
+            }
+            if (takeDown && report.Track!.ActiveTakedownReportId != null)
+            {
+                TempData["Error"] = "Already taken down. Review this report as a possible duplicate.";
+                return RedirectToAction(nameof(Reports));
+            }
+            if (takeDown)
+            {
+                report.Track!.ActiveTakedownReportId = report.Id;
+                report.Track.Visibility = TrackVisibility.Draft;
+                report.DecisionNote = note;
+                NotifyOwner(report.Track, "Taken down", note!);
+            }
+            report.ResolvedById = admin;
+            report.ResolvedAt = DateTime.UtcNow;
             report.Status = status;
         }
         else if (reportType == "dedication")
@@ -275,5 +303,44 @@ public sealed class AdminController : Controller
                 ? "The dedication was hidden and the report marked as actioned."
                 : "The track was taken down and the report marked as actioned.";
         return RedirectToAction(nameof(Reports));
+    }
+
+    [HttpPost("restoretrack"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> RestoreTrack(int id, string? note)
+    {
+        var admin = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(admin)) return Forbid();
+        note = note?.Trim();
+        if (string.IsNullOrEmpty(note) || note.Length > 120)
+        {
+            TempData["Error"] = "Give a restoration reason in 1–120 characters.";
+            return RedirectToAction(nameof(Reports));
+        }
+
+        await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var report = await _db.TakedownReports.IgnoreQueryFilters().Include(r => r.Track)
+            .SingleOrDefaultAsync(r => r.Id == id);
+        if (report?.Track is not { } track || report.Status != ModerationReportStatus.ActionTaken
+            || track.ActiveTakedownReportId != id || report.RestoredAt != null) return NotFound();
+
+        track.ActiveTakedownReportId = null;
+        track.Visibility = TrackVisibility.Draft;
+        report.RestoredAt = DateTime.UtcNow;
+        report.RestoredById = admin;
+        report.RestorationNote = note;
+        NotifyOwner(track, "Restored to drafts", note);
+        await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        TempData["Success"] = "Takedown lifted. The track remains a draft.";
+        return RedirectToAction(nameof(Reports));
+    }
+
+    private void NotifyOwner(Track track, string action, string note)
+    {
+        _db.Notifications.Add(new Notification
+        {
+            UserId = track.UploaderId, Type = NotificationType.TrackModeration,
+            ActorName = "IskolarTunes moderation", Text = $"{action} • {track.Title} — {note}"
+        });
     }
 }

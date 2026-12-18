@@ -138,6 +138,7 @@ public sealed class AdminContentService
             case "tracks":
                 var track = await _db.Tracks.IgnoreQueryFilters().SingleOrDefaultAsync(item => item.Id == input.Id, cancellationToken);
                 if (track == null) return "That track could not be found.";
+                if (track.ActiveTakedownReportId != null) return "Restore this track in Reports before editing it.";
                 if (string.IsNullOrWhiteSpace(input.Title)) return "A track title is required.";
                 track.Title = input.Title.Trim();
                 track.Description = Normalize(input.Description);

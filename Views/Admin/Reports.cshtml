@@ -1,6 +1,7 @@
 @using IskolarTunes.Models
 @model IskolarTunes.ViewModels.AdminReportsViewModel
 @{
+    var trackPage = (int?)ViewData["TrackPage"] ?? 1;
     ViewData["Title"] = "Content reports";
 }
 
@@ -42,7 +43,14 @@
                                 <td>
                                     @if (report.Track is { } track)
                                     {
-                                        <a asp-controller="Tracks" asp-action="Details" asp-route-id="@track.Id">@track.Title</a>
+                                        @if (track.ActiveTakedownReportId != null)
+                                        {
+                                            <strong>@track.Title</strong> <span>Taken down</span>
+                                        }
+                                        else
+                                        {
+                                            <a asp-controller="Tracks" asp-action="Details" asp-route-id="@track.Id">@track.Title</a>
+                                        }
                                         <div class="small text-secondary">@track.Uploader?.ArtistProfile?.StageName</div>
                                     }
                                     else
@@ -52,17 +60,37 @@
                                 </td>
                                 <td class="text-break">@report.Reason</td>
                                 <td><time datetime="@report.CreatedAt.ToString("O")">@TimeHelper.ToManila(report.CreatedAt).ToString("g")</time></td>
-                                <td>@report.Status</td>
                                 <td>
+                                    @report.Status
+                                    <div>@report.DecisionNote</div>
+                                    @if (report.RestoredAt != null)
+                                    {
+                                        <div>Restored to drafts · @report.RestorationNote</div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (report.Track?.ActiveTakedownReportId == report.Id)
+                                    {
+                                        <form asp-action="RestoreTrack" method="post">
+                                            <input type="hidden" name="id" value="@report.Id" />
+                                            <label>Reason shown to artist
+                                                <input name="note" maxlength="120" required />
+                                            </label>
+                                            <button type="submit" class="it-pill">Restore to drafts</button>
+                                        </form>
+                                    }
                                     @if (report.Status == ModerationReportStatus.Open)
                                     {
                                         <div class="d-flex flex-wrap gap-2">
-                                            @if (report.Track != null)
+                                            @if (report.Track is { ActiveTakedownReportId: null })
                                             {
                                                 <form asp-controller="Admin" asp-action="ResolveReport" method="post">
                                                     <input type="hidden" name="reportType" value="track" />
                                                     <input type="hidden" name="id" value="@report.Id" />
                                                     <input type="hidden" name="resolution" value="take-down" />
+                                                    <label>Reason shown to artist
+                                                        <input name="note" maxlength="120" required />
+                                                    </label>
                                                     <button type="submit" class="it-pill">Take down</button>
                                                 </form>
                                             }
@@ -80,6 +108,14 @@
                     </tbody>
                 </table>
             </div>
+        }
+        @if (trackPage > 1)
+        {
+            <a asp-action="Reports" asp-route-trackPage="@(trackPage - 1)">Previous track reports</a>
+        }
+        @if (ViewData["MoreTracks"] is true)
+        {
+            <a asp-action="Reports" asp-route-trackPage="@(trackPage + 1)">More track reports</a>
         }
     </section>
 

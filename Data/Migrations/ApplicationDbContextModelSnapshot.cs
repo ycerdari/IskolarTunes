@@ -1034,6 +1034,28 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("IskolarTunes.Models.TakedownReport", b =>
             {
+                b.Property<DateTime?>("ResolvedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("ResolvedById")
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("DecisionNote")
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)");
+
+                b.Property<DateTime?>("RestoredAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("RestoredById")
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("RestorationNote")
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)");
+
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("int");
@@ -1072,6 +1094,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("IskolarTunes.Models.Track", b =>
             {
+                b.Property<int?>("ActiveTakedownReportId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int");
+
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("int");
