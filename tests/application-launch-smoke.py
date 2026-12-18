@@ -68,15 +68,16 @@ def sign_in(email, password):
     })
 
 for route in ["Register", "ArtistRegister"]:
+    register_path = "/Account/ArtistRegister" if route == "ArtistRegister" else account + route
     address = secrets.token_hex(6) + "@example.invalid"
     password = "Aa1!" + secrets.token_hex(14)
     fields = {"Input.FullName": "Local tester", "Input.Email": address,
               "Input.Password": password, "Input.ConfirmPassword": password,
-              "__RequestVerificationToken": Form(request(account + route)).token}
+              "__RequestVerificationToken": Form(request(register_path)).token}
     if route == "ArtistRegister":
         fields.update({"Input.College": "CCIS", "Input.StageName": "Artist" + secrets.token_hex(4),
                        "Input.RightsConfirmed": "true"})
-    notice = request(account + route, fields)
+    notice = request(register_path, fields)
     assert "Check your email" in notice and "confirm-link" not in notice, route
     assert "Input.Password" in request("/admin/audit")
     assert "Invalid login attempt" in sign_in(address, password)
