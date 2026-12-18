@@ -25,11 +25,11 @@ public sealed class NotificationEventTests
         await service.AddDedicationAsync(note);
         await db.SaveChangesAsync();
         Assert.Empty(await db.Notifications.ToListAsync());
-        other.AdminArchivedAt = DateTime.UtcNow;
+        note.RecipientUserId = recipient.Id; // Identical names cannot redirect the alert.
         var receive = new UserSetting { UserId = recipient.Id, Key = "recv", Value = "0" };
         db.UserSettings.Add(receive);
         await db.SaveChangesAsync();
-        Assert.False(await service.CanReceiveDedicationAsync(note.ToName));
+        Assert.False(await service.CanReceiveDedicationAsync(recipient.Id));
         await service.AddDedicationAsync(note);
         await db.SaveChangesAsync();
         Assert.Empty(await db.Notifications.ToListAsync());
@@ -38,7 +38,7 @@ public sealed class NotificationEventTests
         var alerts = new UserSetting { UserId = recipient.Id, Key = "nded", Value = "0" };
         db.UserSettings.Add(alerts);
         await db.SaveChangesAsync();
-        Assert.True(await service.CanReceiveDedicationAsync(note.ToName));
+        Assert.True(await service.CanReceiveDedicationAsync(recipient.Id));
         await service.AddDedicationAsync(note);
         await db.SaveChangesAsync();
         Assert.Empty(await db.Notifications.ToListAsync());

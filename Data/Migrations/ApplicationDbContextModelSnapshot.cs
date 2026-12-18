@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218080000_AddArtistVerification";
+    public override string LastMigrationId => "20261218090000_DedicationIntegrity";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,56 +26,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
-
-        modelBuilder.Entity("IskolarTunes.Models.AdminAuditEntry", b =>
-            {
-                b.Property<long>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("bigint");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                b.Property<DateTime>("OccurredUtc")
-                    .HasColumnType("datetime2");
-
-                b.Property<string>("Action")
-                    .IsRequired()
-                    .HasMaxLength(64)
-                    .HasColumnType("nvarchar(64)");
-
-                b.Property<string>("ActorId")
-                    .IsRequired()
-                    .HasMaxLength(450)
-                    .HasColumnType("nvarchar(450)");
-
-                b.Property<string>("Reason")
-                    .HasMaxLength(300)
-                    .HasColumnType("nvarchar(300)");
-
-                b.Property<string>("RelatedId")
-                    .HasMaxLength(450)
-                    .HasColumnType("nvarchar(450)");
-
-                b.Property<string>("TargetId")
-                    .IsRequired()
-                    .HasMaxLength(450)
-                    .HasColumnType("nvarchar(450)");
-
-                b.Property<string>("TargetType")
-                    .IsRequired()
-                    .HasMaxLength(40)
-                    .HasColumnType("nvarchar(40)");
-
-                b.HasKey("Id");
-
-                b.HasIndex("ActorId");
-
-                b.HasIndex("Action");
-
-                b.HasIndex("OccurredUtc", "Id");
-
-                b.ToTable("AdminAuditEntries");
-            });
 
         modelBuilder.Entity("IskolarTunes.Models.AdminAccountTransfer", b =>
             {
@@ -116,6 +66,56 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("AdminAccountTransfers");
             });
 
+        modelBuilder.Entity("IskolarTunes.Models.AdminAuditEntry", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("nvarchar(64)");
+
+                b.Property<string>("ActorId")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<DateTime>("OccurredUtc")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("RelatedId")
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("TargetId")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("TargetType")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Action");
+
+                b.HasIndex("ActorId");
+
+                b.HasIndex("OccurredUtc", "Id");
+
+                b.ToTable("AdminAuditEntries");
+            });
+
         modelBuilder.Entity("IskolarTunes.Models.ApplicationUser", b =>
             {
                 b.Property<string>("Id")
@@ -147,6 +147,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime2");
+
+                b.Property<Guid>("DedicationCode")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier")
+                    .HasDefaultValueSql("NEWID()");
 
                 b.Property<string>("Email")
                     .HasMaxLength(256)
@@ -215,6 +220,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("DedicationCode")
+                    .IsUnique();
+
                 b.HasIndex("NormalizedEmail")
                     .HasDatabaseName("EmailIndex");
 
@@ -234,28 +242,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
-                b.Property<string>("Contribution")
-                    .HasMaxLength(500)
-                    .HasColumnType("nvarchar(500)");
-
-                b.Property<DateTime?>("ReviewedAt")
-                    .HasColumnType("datetime2");
-
-                b.Property<string>("ReviewedById")
-                    .HasMaxLength(450)
-                    .HasColumnType("nvarchar(450)");
-
-                b.Property<string>("SampleUrl")
-                    .HasMaxLength(1000)
-                    .HasColumnType("nvarchar(1000)");
-
-                b.Property<Guid?>("SubmissionId")
-                    .IsConcurrencyToken()
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<DateTime?>("SubmittedAt")
-                    .HasColumnType("datetime2");
-
                 b.Property<string>("Bio")
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
@@ -263,6 +249,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("College")
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("Contribution")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
 
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime2");
@@ -284,6 +274,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(300)
                     .HasColumnType("nvarchar(300)");
 
+                b.Property<DateTime?>("ReviewedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("ReviewedById")
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("SampleUrl")
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
+
                 b.Property<string>("StageName")
                     .IsRequired()
                     .HasMaxLength(60)
@@ -292,6 +293,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("Status")
                     .HasColumnType("int");
+
+                b.Property<Guid?>("SubmissionId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime?>("SubmittedAt")
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("UserId")
                     .IsRequired()
@@ -420,13 +428,35 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime2");
 
+                b.Property<string>("FromName")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)");
+
+                b.Property<string>("FromUserId")
+                    .HasColumnType("nvarchar(450)");
+
                 b.Property<string>("Handwriting")
                     .IsRequired()
                     .HasMaxLength(24)
                     .HasColumnType("nvarchar(24)");
 
+                b.Property<bool>("IsAnonymous")
+                    .HasColumnType("bit");
+
                 b.Property<bool>("IsArchived")
                     .HasColumnType("bit");
+
+                b.Property<bool>("IsHidden")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Message")
+                    .IsRequired()
+                    .HasMaxLength(140)
+                    .HasColumnType("nvarchar(140)");
+
+                b.Property<DateTime?>("OwnerDeletedAt")
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("PaperColor")
                     .IsRequired()
@@ -443,6 +473,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(12)
                     .HasColumnType("nvarchar(12)");
 
+                b.Property<string>("RecipientUserId")
+                    .HasColumnType("nvarchar(450)");
+
                 b.Property<string>("ShareToken")
                     .HasMaxLength(32)
                     .HasColumnType("nvarchar(32)");
@@ -452,31 +485,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(24)
                     .HasColumnType("nvarchar(24)");
 
-                b.Property<DateTime?>("OwnerDeletedAt")
-                    .HasColumnType("datetime2");
-
-                b.Property<DateTime?>("UpdatedAt")
-                    .HasColumnType("datetime2");
-
-                b.Property<string>("FromName")
-                    .IsRequired()
-                    .HasMaxLength(40)
-                    .HasColumnType("nvarchar(40)");
-
-                b.Property<string>("FromUserId")
-                    .HasColumnType("nvarchar(450)");
-
-                b.Property<bool>("IsAnonymous")
-                    .HasColumnType("bit");
-
-                b.Property<bool>("IsHidden")
-                    .HasColumnType("bit");
-
-                b.Property<string>("Message")
-                    .IsRequired()
-                    .HasMaxLength(140)
-                    .HasColumnType("nvarchar(140)");
-
                 b.Property<string>("ToName")
                     .IsRequired()
                     .HasMaxLength(40)
@@ -485,11 +493,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("TrackId")
                     .HasColumnType("int");
 
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
                 b.HasKey("Id");
 
                 b.HasIndex("TrackId");
 
                 b.HasIndex("FromUserId", "CreatedAt");
+
+                b.HasIndex("RecipientUserId", "CreatedAt");
 
                 b.ToTable("Dedications");
             });
@@ -531,6 +544,38 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("OwnerId", "UnlockOnManila", "Id");
 
                 b.ToTable("DedicationCapsules");
+            });
+
+        modelBuilder.Entity("IskolarTunes.Models.DedicationPreference", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<bool>("Blocked")
+                    .HasColumnType("bit");
+
+                b.Property<string>("SenderId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<int>("SourceNoteId")
+                    .HasColumnType("int");
+
+                b.Property<string>("ViewerId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(450)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("SenderId");
+
+                b.HasIndex("ViewerId", "SenderId")
+                    .IsUnique();
+
+                b.ToTable("DedicationPreferences");
             });
 
         modelBuilder.Entity("IskolarTunes.Models.DedicationReport", b =>
@@ -1106,28 +1151,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("IskolarTunes.Models.TakedownReport", b =>
             {
-                b.Property<DateTime?>("ResolvedAt")
-                    .HasColumnType("datetime2");
-
-                b.Property<string>("ResolvedById")
-                    .HasMaxLength(450)
-                    .HasColumnType("nvarchar(450)");
-
-                b.Property<string>("DecisionNote")
-                    .HasMaxLength(120)
-                    .HasColumnType("nvarchar(120)");
-
-                b.Property<DateTime?>("RestoredAt")
-                    .HasColumnType("datetime2");
-
-                b.Property<string>("RestoredById")
-                    .HasMaxLength(450)
-                    .HasColumnType("nvarchar(450)");
-
-                b.Property<string>("RestorationNote")
-                    .HasMaxLength(120)
-                    .HasColumnType("nvarchar(120)");
-
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("int");
@@ -1137,12 +1160,34 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime2");
 
+                b.Property<string>("DecisionNote")
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)");
+
                 b.Property<string>("Reason")
                     .IsRequired()
                     .HasMaxLength(300)
                     .HasColumnType("nvarchar(300)");
 
                 b.Property<string>("ReporterUserId")
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<DateTime?>("ResolvedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("ResolvedById")
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("RestorationNote")
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)");
+
+                b.Property<DateTime?>("RestoredAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("RestoredById")
+                    .HasMaxLength(450)
                     .HasColumnType("nvarchar(450)");
 
                 b.Property<int>("Status")
@@ -1166,19 +1211,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("IskolarTunes.Models.Track", b =>
             {
-                b.Property<int?>("ActiveTakedownReportId")
-                    .IsConcurrencyToken()
-                    .HasColumnType("int");
-
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("int");
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
-                b.Property<DateTime?>("OwnerDeletedAt")
+                b.Property<int?>("ActiveTakedownReportId")
                     .IsConcurrencyToken()
-                    .HasColumnType("datetime2");
+                    .HasColumnType("int");
 
                 b.Property<DateTime?>("AdminDeletedAt")
                     .IsConcurrencyToken()
@@ -1239,6 +1280,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("OriginalFileName")
                     .HasMaxLength(255)
                     .HasColumnType("nvarchar(255)");
+
+                b.Property<DateTime?>("OwnerDeletedAt")
+                    .IsConcurrencyToken()
+                    .HasColumnType("datetime2");
 
                 b.Property<int>("PlayCount")
                     .HasColumnType("int");
@@ -1370,11 +1415,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("IskolarTunes.Models.TrackMediaRemoval", b =>
             {
-                b.Property<int>("Id")
+                var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("int");
 
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
                 b.Property<string>("AudioName")
                     .IsRequired()
@@ -1684,6 +1729,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("FromUserId")
                     .OnDelete(DeleteBehavior.SetNull);
 
+                b.HasOne("IskolarTunes.Models.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("RecipientUserId")
+                    .OnDelete(DeleteBehavior.NoAction);
+
                 b.HasOne("IskolarTunes.Models.Track", "Track")
                     .WithMany("Dedications")
                     .HasForeignKey("TrackId")
@@ -1703,6 +1753,21 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Owner");
+            });
+
+        modelBuilder.Entity("IskolarTunes.Models.DedicationPreference", b =>
+            {
+                b.HasOne("IskolarTunes.Models.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("SenderId")
+                    .OnDelete(DeleteBehavior.NoAction)
+                    .IsRequired();
+
+                b.HasOne("IskolarTunes.Models.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("ViewerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("IskolarTunes.Models.DedicationReport", b =>

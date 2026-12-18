@@ -55,7 +55,7 @@ public class DedicationService
     }
 
     public async Task<IReadOnlyList<DedicationNoteViewModel>> GetWallAsync(
-        string? viewerId = null, string filter = "for-you", string? search = null, string sort = "recent", int take = 42)
+        string? viewerId = null, string filter = "public", string? search = null, string sort = "recent", int take = 42, int offset = 0)
     {
         take = Math.Clamp(take, 1, 60);
         var notes = Visible();
@@ -67,8 +67,15 @@ public class DedicationService
         }
         else
         {
-            notes = notes.Where(d => d.Privacy == "Public" || d.Privacy == null
-                || (filter == "for-you" && viewerId != null && d.FromUserId == viewerId));
+            notes = notes.Where(d => d.Privacy == "Public");
+            if (filter == "for-you")
+            {
+                if (viewerId == null) return [];
+                notes = notes.Where(d => d.RecipientUserId == viewerId);
+            }
+            if (viewerId != null)
+                notes = notes.Where(d => !_db.DedicationPreferences.Any(p => p.ViewerId == viewerId && p.SenderId == d.FromUserId)
+                    && (!d.Track!.IsExplicit || !_db.UserSettings.Any(u => u.UserId == viewerId && u.Key == "expl" && u.Value == "0")));
         }
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -76,18 +83,21 @@ public class DedicationService
             var term = search.Trim();
             if (term.Length > 80) term = term[..80];
             notes = notes.Where(d => d.ToName.Contains(term) || d.Message.Contains(term)
-                || d.FromName.Contains(term) || (d.Track != null && d.Track.Title.Contains(term)));
+                || (!d.IsAnonymous && d.FromUser != null && (d.FromUser.PublicFields & ProfileField.FullName) != 0
+                    && d.FromUser.FullName.Contains(term)) || (d.Track != null && d.Track.Title.Contains(term)));
         }
 
         notes = sort == "oldest"
             ? notes.OrderBy(d => d.CreatedAt).ThenBy(d => d.Id)
             : notes.OrderByDescending(d => d.CreatedAt).ThenByDescending(d => d.Id);
 
-        var list = await notes.Take(take)
+        var list = await notes.Skip(Math.Max(offset, 0)).Take(take)
             .Select(d => new DedicationNoteViewModel
             {
                 Id = d.Id, ToName = d.ToName, Message = d.Message,
-                FromDisplay = d.FromName, FromUserId = d.FromUserId,
+                FromDisplay = d.IsAnonymous ? "Anonymous" :
+                d.FromUser != null && (d.FromUser.PublicFields & ProfileField.FullName) != 0 && d.FromUser.FullName != ""
+                    ? d.FromUser.FullName : "A fellow iskolar", FromUserId = d.FromUserId,
                 TrackTitle = d.Track != null ? d.Track.Title : "Song unavailable",
                 PaperTemplate = d.PaperTemplate, PaperColor = d.PaperColor,
                 Handwriting = d.Handwriting, Sticker = d.Sticker,
@@ -108,12 +118,16 @@ public class DedicationService
             notes = notes.Where(d => !d.IsArchived && (d.Privacy == "Public" ||
                 (d.Privacy == "Unlisted" && accessKey != null && d.ShareToken == accessKey)));
         else
-            notes = notes.Where(d => d.FromUserId == viewerId || (!d.IsArchived && (d.Privacy == "Public" ||
+            notes = notes.Where(d => d.FromUserId == viewerId || (!d.IsArchived
+                && !_db.DedicationPreferences.Any(p => p.ViewerId == viewerId && p.SenderId == d.FromUserId && p.Blocked)
+                && (!d.Track!.IsExplicit || !_db.UserSettings.Any(u => u.UserId == viewerId && u.Key == "expl" && u.Value == "0")) && (d.Privacy == "Public" ||
                 (d.Privacy == "Unlisted" && accessKey != null && d.ShareToken == accessKey))));
 
         var details = await notes.Select(d => new DedicationDetailsViewModel
         {
-            Id = d.Id, ToName = d.ToName, Message = d.Message, FromDisplay = d.FromName,
+            Id = d.Id, ToName = d.ToName, Message = d.Message, FromDisplay = d.IsAnonymous ? "Anonymous" :
+                d.FromUser != null && (d.FromUser.PublicFields & ProfileField.FullName) != 0 && d.FromUser.FullName != ""
+                    ? d.FromUser.FullName : "A fellow iskolar",
             TrackId = d.TrackId ?? 0,
             TrackTitle = d.Track != null ? d.Track.Title : "Song unavailable",
             College = d.Track != null ? d.Track.College : null,
@@ -143,18 +157,22 @@ public class DedicationService
             IsAnonymous = note.IsAnonymous, AnonymousByDefault = note.IsAnonymous,
             PaperTemplate = note.PaperTemplate, PaperColor = note.PaperColor,
             Handwriting = note.Handwriting, Sticker = note.Sticker, Privacy = note.Privacy,
-            Tracks = (await GetComposeOptionsAsync()).ToList()
+            Tracks = (await GetComposeOptionsAsync(!await _db.UserSettings.AnyAsync(u =>
+                u.UserId == userId && u.Key == "expl" && u.Value == "0"), selectedId: note.TrackId)).ToList()
         };
     }
 
-    public async Task<IReadOnlyList<DedicationTrackOption>> GetComposeOptionsAsync(bool allowExplicit = true)
+    public async Task<IReadOnlyList<DedicationTrackOption>> GetComposeOptionsAsync(bool allowExplicit = true, string? search = null, int page = 1, int? selectedId = null)
     {
+        var term = search?.Trim() ?? "";
+        if (term.Length > 80) term = term[..80];
         return await _db.Tracks.AsNoTracking().PublicTracks(allowExplicit)
+            .Where(t => term == "" || t.Title.Contains(term) || t.Uploader!.ArtistProfile!.StageName.Contains(term))
             .Where(track => !_db.UserSettings.Any(setting => setting.UserId == track.UploaderId
                 && setting.Key == "allowded" && setting.Value == "0"))
-            .OrderBy(t => t.Title)
+            .OrderByDescending(t => t.Id == selectedId).ThenBy(t => t.Title)
             .ThenBy(t => t.Id)
-            .Take(60)
+            .Skip((Math.Clamp(page, 1, 1000000) - 1) * 30).Take(31)
             .Select(t => new DedicationTrackOption
             {
                 Id = t.Id,
@@ -167,16 +185,15 @@ public class DedicationService
     public async Task<DedicationOperationResult> CreateAsync(
         string posterUserId, string? toName, int trackId, string? message, string? fromName, bool anonymous,
         string? paperTemplate = null, string? paperColor = null, string? handwriting = null,
-        string? sticker = null, string? privacy = null)
+        string? sticker = null, string? privacy = null, string? recipientCode = null)
     {
         toName = (toName ?? string.Empty).Trim();
         message = (message ?? string.Empty).Trim();
-        fromName = string.IsNullOrWhiteSpace(fromName) ? null : fromName.Trim();
 
         if (toName.Length == 0 || message.Length == 0)
             return DedicationOperationResult.Fail("Add who it's for and a message first.");
 
-        if (toName.Length > 40 || message.Length > 140 || (fromName != null && fromName.Length > 40))
+        if (toName.Length > 40 || message.Length > 140)
             return DedicationOperationResult.Fail("Too long.");
 
         // The serializable transaction protects the track check and hourly limit through insert.
@@ -204,14 +221,24 @@ public class DedicationService
         if (LinkPattern.IsMatch(message) || BlockedWordPattern.IsMatch(message))
             return DedicationOperationResult.Fail("Please rephrase your message.");
 
-        var selectedPrivacy = Pick(privacy, PrivacyOptions, "Public");
-        if (selectedPrivacy == "Public" && !await _notifications.CanReceiveDedicationAsync(toName))
-            return DedicationOperationResult.Fail("This dedication could not be sent.");
+        var selectedPrivacy = privacy ?? "Public";
+        if (!PrivacyOptions.Contains(selectedPrivacy))
+            return DedicationOperationResult.Fail("Choose a valid privacy option.");
+        string? recipient = null;
+        if (!string.IsNullOrWhiteSpace(recipientCode))
+        {
+            if (selectedPrivacy != "Public") return DedicationOperationResult.Fail("Remove the recipient code for private or link-only notes.");
+            if (Guid.TryParseExact(recipientCode.Trim(), "N", out var code))
+                recipient = await _db.Users.Where(u => u.DedicationCode == code).Select(u => u.Id).SingleOrDefaultAsync();
+            if (recipient == null || !await _notifications.CanReceiveDedicationAsync(recipient, posterUserId))
+                return DedicationOperationResult.Fail("This dedication could not be delivered. Check the recipient code.");
+        }
 
         var dedication = new Dedication
         {
             FromUserId = posterUserId,
-            FromName = anonymous ? "Anonymous" : fromName ?? "A fellow iskolar",
+            RecipientUserId = recipient,
+            FromName = await SignatureAsync(posterUserId, anonymous),
             IsAnonymous = anonymous,
             ToName = toName,
             TrackId = trackId,
@@ -245,31 +272,34 @@ public class DedicationService
         if (note == null) return DedicationOperationResult.Fail("Dedication not found.", 404);
         toName = (toName ?? "").Trim();
         message = (message ?? "").Trim();
-        fromName = (fromName ?? "").Trim();
+
         if (toName.Length == 0 || message.Length == 0 || toName.Length > 40
-            || message.Length > 140 || fromName.Length > 40)
+            || message.Length > 140)
             return DedicationOperationResult.Fail("Check the recipient and message length.");
         if (LinkPattern.IsMatch(message) || BlockedWordPattern.IsMatch(message))
             return DedicationOperationResult.Fail("Please rephrase your message.");
-        if (Pick(privacy, PrivacyOptions, "Public") == "Public" &&
-            !await _notifications.CanReceiveDedicationAsync(toName))
-            return DedicationOperationResult.Fail("This dedication could not be sent.");
+        if (privacy == null || !PrivacyOptions.Contains(privacy))
+            return DedicationOperationResult.Fail("Choose a valid privacy option.");
+        if (privacy == "Public" && note.RecipientUserId is string recipient
+            && !await _notifications.CanReceiveDedicationAsync(recipient, userId))
+            return DedicationOperationResult.Fail("This dedication could not be updated.");
         var allowExplicit = !await _db.UserSettings.AnyAsync(s =>
             s.UserId == userId && s.Key == "expl" && s.Value == "0");
         var validTrack = await _db.Tracks.PublicTracks(allowExplicit)
             .AnyAsync(t => t.Id == trackId && !_db.UserSettings.Any(s =>
                 s.UserId == t.UploaderId && s.Key == "allowded" && s.Value == "0"));
         if (!validTrack) return DedicationOperationResult.Fail("Choose an available song.", 400);
+        if (privacy != "Public") note.RecipientUserId = null;
         note.ToName = toName;
         note.Message = message;
         note.TrackId = trackId;
-        note.FromName = anonymous ? "Anonymous" : (fromName.Length == 0 ? "A fellow iskolar" : fromName);
+        note.FromName = await SignatureAsync(userId, anonymous);
         note.IsAnonymous = anonymous;
         note.PaperTemplate = Pick(paperTemplate, Templates, "notebook");
         note.PaperColor = Pick(paperColor, Colors, "cream");
         note.Handwriting = Pick(handwriting, Fonts, "diary");
         note.Sticker = Pick(sticker, Stickers, "heart");
-        note.Privacy = Pick(privacy, PrivacyOptions, "Public");
+        note.Privacy = privacy;
         note.ShareToken = note.Privacy == "Unlisted" ? note.ShareToken ?? Guid.NewGuid().ToString("N") : null;
         note.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
@@ -350,6 +380,41 @@ public class DedicationService
             .ExecuteUpdateAsync(s => s
                 .SetProperty(d => d.IsHidden, true)
                 .SetProperty(d => d.TrackId, (int?)null));
+
+    private async Task<string> SignatureAsync(string userId, bool anonymous)
+    {
+        if (anonymous) return "Anonymous";
+        var name = await _db.Users.Where(u => u.Id == userId && (u.PublicFields & ProfileField.FullName) != 0)
+            .Select(u => u.FullName).SingleOrDefaultAsync();
+        return string.IsNullOrWhiteSpace(name) || name.Length > 40 ? "A fellow iskolar" : name;
+    }
+
+    public Task<Guid> CodeAsync(string viewer) =>
+        _db.Users.Where(u => u.Id == viewer).Select(u => u.DedicationCode).SingleAsync();
+
+    public Task<List<DedicationControl>> ControlsAsync(string viewer) =>
+        _db.DedicationPreferences.Where(p => p.ViewerId == viewer)
+            .Select(p => new DedicationControl(p.Id, p.SourceNoteId, p.Blocked)).ToListAsync();
+
+    public async Task<bool> SetControlAsync(string viewer, int id, string mode, string? key)
+    {
+        if (mode == "undo")
+            return await _db.DedicationPreferences.Where(p => p.ViewerId == viewer && p.Id == id).ExecuteDeleteAsync() == 1;
+        if (mode is not ("block" or "mute") || await GetDetailsAsync(id, viewer, key) == null) return false;
+        var sender = await _db.Dedications.Where(d => d.Id == id).Select(d => d.FromUserId).SingleOrDefaultAsync();
+        if (sender == null || sender == viewer) return false;
+        var rule = await _db.DedicationPreferences.SingleOrDefaultAsync(p => p.ViewerId == viewer && p.SenderId == sender);
+        if (rule == null)
+        {
+            rule = new DedicationPreference { ViewerId = viewer, SenderId = sender, SourceNoteId = id };
+            _db.DedicationPreferences.Add(rule);
+        }
+        rule.Blocked = mode == "block";
+        try { await _db.SaveChangesAsync(); }
+        catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+        { return false; }
+        return true;
+    }
 
     private static double Rotation(int id) => ((id * 37) % 31 - 15) / 10.0;
 }

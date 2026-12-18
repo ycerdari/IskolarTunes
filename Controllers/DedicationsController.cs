@@ -20,15 +20,43 @@ public class DedicationsController : Controller
     }
 
     [HttpGet("")]
-    public IActionResult Index() => View();
+    public Task<IActionResult> Index(string filter = "public", int page = 1) =>
+        Board(filter, null, "recent", page, false);
 
     [HttpGet("wall")]
-    public async Task<IActionResult> Wall(string filter = "for-you", string? search = null, string sort = "recent")
+    public Task<IActionResult> Wall(string filter = "public", string? search = null, string sort = "recent", int page = 1) =>
+        Board(filter, search, sort, page, true);
+
+    private async Task<IActionResult> Board(string filter, string? search, string sort, int page, bool partial)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (userId == null) return Challenge();
-        var notes = await _dedications.GetWallAsync(userId, filter, search, sort);
-        return PartialView("_Wall", notes);
+        if (User.FindFirstValue(ClaimTypes.NameIdentifier) is not string viewer) return Challenge();
+        page = Math.Clamp(page, 1, 1000000);
+        if (filter is not ("mine" or "for-you" or "archived")) filter = "public";
+        var notes = await _dedications.GetWallAsync(viewer, filter, search, sort, 43, (page - 1) * 42);
+        ViewData["More"] = notes.Count > 42;
+        ViewData["BoardPage"] = page;
+        ViewData["Filter"] = filter;
+        ViewData["Code"] = (await _dedications.CodeAsync(viewer)).ToString("N");
+        ViewData["Controls"] = await _dedications.ControlsAsync(viewer);
+        var model = notes.Take(42).ToList();
+        return partial ? PartialView("_Wall", model) : View("Index", model);
+    }
+
+    [HttpPost("control"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Control(int id, string mode, string? key)
+    {
+        if (User.FindFirstValue(ClaimTypes.NameIdentifier) is not string viewer) return Challenge();
+        if (!await _dedications.SetControlAsync(viewer, id, mode, key))
+            return NotFound(new { ok = false, message = "This action is unavailable." });
+        return Ok(new { ok = true, message = "Dedication preferences updated." });
+    }
+
+    [HttpGet("songs")]
+    public async Task<IActionResult> Songs(string? search = null, int page = 1)
+    {
+        if (User.FindFirstValue(ClaimTypes.NameIdentifier) is not string viewer) return Challenge();
+        var tracks = await _dedications.GetComposeOptionsAsync(await _settings.AllowsExplicitAsync(viewer), search, page);
+        return Json(new { tracks = tracks.Take(30), more = tracks.Count > 30 });
     }
 
     [HttpGet("compose")]
@@ -39,7 +67,7 @@ public class DedicationsController : Controller
 
         var vm = new DedicationComposeViewModel
         {
-            Tracks = (await _dedications.GetComposeOptionsAsync()).ToList(),
+            Tracks = (await _dedications.GetComposeOptionsAsync(await _settings.AllowsExplicitAsync(userId))).ToList(),
             AnonymousByDefault = prefs["anon"] == "1"
         };
         return PartialView("_Composer", vm);
@@ -105,12 +133,12 @@ public class DedicationsController : Controller
 
     [HttpPost("create"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(string? toName, int trackId, string? message, string? fromName, bool sendAnonymously, string? paperTemplate, string? paperColor,
-        string? handwriting, string? sticker, string? privacy)
+        string? handwriting, string? sticker, string? privacy, string? recipientCode = null)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId == null) return Challenge();
 
-        var result = await _dedications.CreateAsync(userId, toName, trackId, message, fromName, sendAnonymously, paperTemplate, paperColor, handwriting, sticker, privacy);
+        var result = await _dedications.CreateAsync(userId, toName, trackId, message, null, sendAnonymously, paperTemplate, paperColor, handwriting, sticker, privacy, recipientCode);
         return StatusCode(result.StatusCode, new
         {
             ok = result.Ok,

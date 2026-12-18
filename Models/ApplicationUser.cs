@@ -5,6 +5,7 @@ namespace IskolarTunes.Models;
 
 public class ApplicationUser : IdentityUser
 {
+    public Guid DedicationCode { get; set; } = Guid.NewGuid();
     public string FullName { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? AdminSuspendedAt { get; set; }

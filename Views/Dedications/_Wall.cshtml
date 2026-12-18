@@ -1,5 +1,8 @@
 @model IReadOnlyList<IskolarTunes.ViewModels.DedicationNoteViewModel>
-@{ var culture = System.Globalization.CultureInfo.InvariantCulture; }
+@{
+    var boardPage = (int?)ViewData["BoardPage"] ?? 1;
+    var filter = (string?)ViewData["Filter"] ?? "public";
+    var culture = System.Globalization.CultureInfo.InvariantCulture; }
 
 <section class="it-ded-wall it-ded-scrapbook" aria-labelledby="dedicationsTitle">
     @Html.AntiForgeryToken()
@@ -7,16 +10,28 @@
         <h2 class="visually-hidden" id="dedicationsTitle">Dedications</h2>
         <p class="visually-hidden">Share a song, a message, and a little love.</p>
     </div>
+    <details class="mb-3 ded-preferences">
+        <summary>My dedication code and sender controls</summary>
+        <p>Share this code with someone you want to hear from. Their public note will also appear in For You. A recipient label alone sends no alert.</p>
+        <input class="form-control" readonly aria-label="My dedication code" value="@ViewData["Code"]" />
+        <p>For a scheduled message, use Musical Time Capsule. Dedications post immediately.</p>
+        @foreach (var rule in (List<IskolarTunes.ViewModels.DedicationControl>)ViewData["Controls"]!)
+        {
+            <p>Sender of note #@rule.SourceNoteId · @(rule.Blocked ? "Blocked" : "Muted")
+                <button type="button" class="it-pill" data-sender-control="undo" data-note="@rule.Id">Undo</button>
+            </p>
+        }
+    </details>
     <div class="ded-toolbar">
         <div class="ded-tabs" role="group" aria-label="Choose dedication collection">
-            <button type="button" data-ded-filter="for-you" aria-pressed="true">✧ For You</button>
-            <button type="button" data-ded-filter="mine" aria-pressed="false">♙ My Dedications</button>
-            <button type="button" data-ded-filter="public" aria-pressed="false">♧ Public Board</button>
-            <button type="button" data-ded-filter="archived" aria-pressed="false">▣ Archived</button>
+            <button type="button" data-ded-filter="for-you" aria-pressed="@(filter == "for-you" ? "true" : "false")">✧ For You</button>
+            <button type="button" data-ded-filter="mine" aria-pressed="@(filter == "mine" ? "true" : "false")">♙ My Dedications</button>
+            <button type="button" data-ded-filter="public" aria-pressed="@(filter == "public" ? "true" : "false")">♧ Public Board</button>
+            <button type="button" data-ded-filter="archived" aria-pressed="@(filter == "archived" ? "true" : "false")">▣ Archived</button>
         </div>
         <button type="button" id="dedicateBtn">＋ Create dedication</button>
     </div>
-    <div id="dedBoardStatus" aria-live="polite">✧　For You — Pick a note to read or play its song.</div>
+    <div id="dedBoardStatus" aria-live="polite">@(filter == "for-you" ? "For You · Public notes sent with your code" : filter == "public" ? "Public Board · Notes shared with everyone" : "Your dedications")</div>
     <div class="ded-board-search">
         <label><span class="visually-hidden">Search dedications</span>
             <input type="search" id="dedSearch" maxlength="80" placeholder="Search dedications (message, recipient, song, or sender)" autocomplete="off" />
@@ -27,7 +42,7 @@
     {
         <div class="ded-empty">
             <span aria-hidden="true">♡ ✧ ♫</span>
-            <p>No notes on this board yet. Leave the first one!</p>
+            <p>@(filter == "for-you" ? "No notes yet. Share your dedication code to receive one." : "No notes found.")</p>
             <button type="button" class="it-pill" data-ded-compose>Write a note</button>
         </div>
     }
@@ -72,4 +87,15 @@
             }
         </div>
     }
+    <nav class="d-flex gap-3 align-items-center mt-3" aria-label="Dedication pages">
+        @if (boardPage > 1)
+        {
+            <a class="it-pill" asp-action="Index" asp-route-filter="@filter" asp-route-page="@(boardPage-1)" data-board-page="@(boardPage-1)">Previous</a>
+        }
+        @if (boardPage > 1 || ViewData["More"] is true) { <span>Page @boardPage</span> }
+        @if (ViewData["More"] is true)
+        {
+            <a class="it-pill" asp-action="Index" asp-route-filter="@filter" asp-route-page="@(boardPage+1)" data-board-page="@(boardPage+1)">Next</a>
+        }
+    </nav>
 </section>

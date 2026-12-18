@@ -262,3 +262,18 @@
 [data-sticker="sparkle"] {--sticker:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='none' stroke='black' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.8' d='M12 1Q12 12 1 12Q12 12 12 23Q12 12 23 12Q12 12 12 1Z'/></svg>")}
 [data-sticker="flower"] {--sticker:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='none' stroke='black' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.8' d='M9 8C6 0 18 0 15 8C23 4 25 16 17 14C24 21 12 25 12 17C12 25 0 21 7 14C-1 16 1 4 9 8ZM14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0'/></svg>")}
 [data-sticker="none"] {--sticker:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='none' stroke='black' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.8' d='M6 6l12 12M6 18L18 6'/></svg>")}
+
+/* Keep mobile posting controls above the persistent player. */
+#dedDock #dedicationComposer:modal {
+    position:fixed; inset:0; margin:auto; width:min(440px,96vw); height:fit-content;
+    max-height:94dvh; overscroll-behavior:contain;
+}
+#dedDock #dedicationComposer::backdrop {background:#150d15aa}
+#dedDock .it-field :is(input[type=search],input[name=recipientCode]) {
+    width:100%; min-width:0; padding:8px; color:#331720; border:1px solid #69352555;
+    background:#fff9ed; border-radius:8px; font:500 13px/1.4 Arial,sans-serif;
+}
+#dedDock [data-song-step] {padding:6px 9px; border-radius:20px; background:var(--wine); color:#fff4df}
+#dedicationsWall .ded-preferences {margin:0 5% 1.5rem; font:500 14px/1.5 Arial,sans-serif; color:#fff4df}
+.ded-preferences summary {cursor:pointer}
+.ded-preferences input {max-width:24rem; font:13px monospace; margin-bottom:8px}

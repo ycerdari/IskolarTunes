@@ -6,6 +6,7 @@ public class Dedication
 {
     public int Id { get; set; }
 
+    public string? RecipientUserId { get; set; }
     public string? FromUserId { get; set; }
     public ApplicationUser? FromUser { get; set; }
 

@@ -35,6 +35,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<UserSetting> UserSettings => Set<UserSetting>();
     public DbSet<UserSocialLink> UserSocialLinks => Set<UserSocialLink>();
     public DbSet<DedicationCapsule> DedicationCapsules => Set<DedicationCapsule>();
+    public DbSet<DedicationPreference> DedicationPreferences => Set<DedicationPreference>();
     public DbSet<Dedication> Dedications => Set<Dedication>();
     public DbSet<DedicationReport> DedicationReports => Set<DedicationReport>();
     public DbSet<TakedownReport> TakedownReports => Set<TakedownReport>();
@@ -425,8 +426,18 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .OnDelete(DeleteBehavior.NoAction);
         });
 
+        builder.Entity<ApplicationUser>().Property(u => u.DedicationCode).HasDefaultValueSql("NEWID()");
+        builder.Entity<ApplicationUser>().HasIndex(u => u.DedicationCode).IsUnique();
+        builder.Entity<DedicationPreference>(e =>
+        {
+            e.HasIndex(p => new { p.ViewerId, p.SenderId }).IsUnique();
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(p => p.ViewerId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(p => p.SenderId).OnDelete(DeleteBehavior.NoAction);
+        });
         builder.Entity<Dedication>(e =>
         {
+            e.HasIndex(d => new { d.RecipientUserId, d.CreatedAt });
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(d => d.RecipientUserId).OnDelete(DeleteBehavior.NoAction);
             e.HasQueryFilter(dedication => dedication.OwnerDeletedAt == null && dedication.AdminDeletedAt == null
                 && (dedication.FromUser == null
                     || (dedication.FromUser.AdminSuspendedAt == null && dedication.FromUser.AdminArchivedAt == null))

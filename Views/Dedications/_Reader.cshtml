@@ -57,6 +57,9 @@
         }
         else
         {
+            <p>Mute hides notes and silences alerts. Block also stops delivery to your code.</p>
+            <button type="button" data-sender-control="mute" data-note="@Model.Id" data-key="@Model.ShareToken">Mute sender</button>
+            <button type="button" data-sender-control="block" data-note="@Model.Id" data-key="@Model.ShareToken">Block sender</button>
             <button type="button" data-report="@Model.Id" data-report-key="@Model.ShareToken">Report note</button>
         }
     </div>

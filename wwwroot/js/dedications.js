@@ -14,7 +14,8 @@
 
     function dialogsRoot() { return document.getElementById('dedicationDialogs'); }
 
-    var activeFilter = 'for-you';
+    var activeFilter = 'public';
+    var boardPage = 1;
     var boardSearch = '';
     var boardSort = 'recent';
     var boardSearchTimer = null;
@@ -50,7 +51,8 @@
                 if (opener && opener.isConnected) opener.focus();
             });
             dock.hidden = false;
-            dialog.setAttribute('open', '');
+            if (window.matchMedia('(max-width: 999px)').matches) dialog.showModal();
+            else dialog.setAttribute('open', '');
             setupPreview(dialog);
             if (opener) {
                 dialog.scrollIntoView({block:'nearest'});
@@ -125,7 +127,8 @@
 
     async function loadWall() {
         var host = document.getElementById('dedicationsWall');
-        if (!host || host.dataset.loading === 'true') return;
+        if (!host) return;
+        if (host.dataset.loading === 'true') { host.dataset.reload = 'true'; return; }
 
         if (!host.closest('.ded-workspace')) {
             var workspace = document.createElement('div');
@@ -154,7 +157,7 @@
         }
 
         var url = host.getAttribute('data-wall-url');
-        if (url) url += '?filter=' + encodeURIComponent(activeFilter) + '&search=' + encodeURIComponent(boardSearch) + '&sort=' + encodeURIComponent(boardSort);
+        if (url) url += '?filter=' + encodeURIComponent(activeFilter) + '&search=' + encodeURIComponent(boardSearch) + '&sort=' + encodeURIComponent(boardSort) + '&page=' + boardPage;
         if (!url) { showLoadError(); return; }
 
         var controller = new AbortController();
@@ -190,6 +193,7 @@
             window.clearTimeout(timeout);
             host.dataset.loading = 'false';
             host.removeAttribute('aria-busy');
+            if (host.dataset.reload === 'true') { host.dataset.reload = 'false'; loadWall(); }
         }
     }
 
@@ -252,8 +256,28 @@
             return;
         }
 
+        var control = target.closest('[data-sender-control]');
+        if (control) {
+            manageOwn('/dedications/control', {id: control.dataset.note, mode: control.dataset.senderControl,
+                key: control.dataset.key || ''}, control);
+            return;
+        }
+        var pager = target.closest('[data-board-page]');
+        if (pager) {
+            e.preventDefault();
+            boardPage = Number(pager.dataset.boardPage);
+            loadWall();
+            return;
+        }
+        var step = target.closest('[data-song-step]');
+        if (step) {
+            var songForm = step.closest('form');
+            findSongs(songForm, Number(songForm.dataset.songPage || 1) + Number(step.dataset.songStep));
+            return;
+        }
         var filterBtn = target.closest('[data-ded-filter]');
         if (filterBtn) {
+            boardPage = 1;
             activeFilter = filterBtn.getAttribute('data-ded-filter') || 'public';
             loadWall();
             return;
@@ -361,6 +385,7 @@
         var target = e.target;
         if (!target) return;
         if (target.id === 'dedSort') {
+            boardPage = 1;
             boardSort = target.value;
             loadWall();
         } else if (target.closest && target.closest('#dedicationComposer')) {
@@ -370,6 +395,7 @@
 
     document.addEventListener('input', function (e) {
         if (e.target && e.target.id === 'dedSearch') {
+            boardPage = 1;
             boardSearch = e.target.value;
             if (boardSearchTimer) window.clearTimeout(boardSearchTimer);
             boardSearchTimer = window.setTimeout(loadWall, 350);
@@ -413,6 +439,46 @@
         var counter = dialog.querySelector('#dedicationCounter');
         if (counter && message) counter.textContent = message.value.length + ' / 140';
     }
+
+    async function findSongs(form, page) {
+        if (form.songRequest) form.songRequest.abort();
+        var controller = new AbortController();
+        form.songRequest = controller;
+        var status = form.querySelector('[data-song-status]');
+        var select = form.querySelector('[name=trackId]');
+        var term = form.querySelector('[data-song-search]').value.trim();
+        status.textContent = 'Finding songs…';
+        try {
+            var res = await fetch('/dedications/songs?' + new URLSearchParams({search:term,page:page}),
+                {signal:controller.signal,redirect:'manual'});
+            if (handleSessionExpiry(res)) return;
+            if (!res.ok) throw new Error();
+            var data = await res.json();
+            if (controller.signal.aborted) return;
+            var chosen = select.value ? select.selectedOptions[0] : null;
+            select.replaceChildren(new Option('Choose a song…', ''));
+            if (chosen) select.add(chosen);
+            data.tracks.forEach(function (song) {
+                if (!chosen || String(song.id) !== chosen.value)
+                    select.add(new Option(song.title + ' · ' + song.artistName, song.id));
+            });
+            select.value = chosen ? chosen.value : '';
+            form.dataset.songPage = String(page);
+            form.querySelector('[data-song-step="-1"]').hidden = page <= 1;
+            form.querySelector('[data-song-step="1"]').hidden = !data.more;
+            status.textContent = data.tracks.length ? 'Song page ' + page : 'No matches';
+        } catch (err) {
+            if (!controller.signal.aborted) status.textContent = 'Search unavailable. Try again.';
+        }
+    }
+
+    document.addEventListener('input', function (event) {
+        if (!event.target.matches('[data-song-search]')) return;
+        var form = event.target.form;
+        clearTimeout(form.songTimer);
+        if (form.songRequest) form.songRequest.abort();
+        form.songTimer = setTimeout(function () { findSongs(form, 1); }, 250);
+    });
 
     async function manageOwn(url, payload, button) {
         var wall = document.getElementById('dedicationsWall');
@@ -479,6 +545,9 @@
                     var counter = document.getElementById('dedicationCounter');
                     if (counter) counter.textContent = '0 / 140';
                     if (errorEl) { errorEl.hidden = true; errorEl.textContent = ''; }
+                    activeFilter = 'mine';
+                    boardPage = 1;
+                    boardSearch = '';
                     loadWall();
                     announce('Dedication saved.');
                 } else if (errorEl) {

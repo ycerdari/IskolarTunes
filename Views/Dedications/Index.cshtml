@@ -1,8 +1,15 @@
+@model IReadOnlyList<IskolarTunes.ViewModels.DedicationNoteViewModel>
 @{
     ViewData["Title"] = "Dedications · IskolarTunes";
 }
 <div class="ded-standalone-page">
     <div id="dedicationsWall" data-wall-url="@Url.Action("Wall", "Dedications")">
-        <p class="it-muted" role="status">Opening the IskolarTunes dedication board…</p>
+        <partial name="_Wall" model="Model" />
+        <noscript>
+            <p>Choose a board to read notes. Turn on JavaScript to compose, play or manage a note.</p>
+            <a asp-action="Index" asp-route-filter="public">Public Board</a> ·
+            <a asp-action="Index" asp-route-filter="for-you">For You</a> ·
+            <a asp-action="Index" asp-route-filter="mine">My Dedications</a>
+        </noscript>
     </div>
 </div>

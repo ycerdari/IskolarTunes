@@ -51,6 +51,7 @@ public class DedicationSqlMigrationTests
         Assert.Null(legacy.ShareToken);
         Assert.Null(legacy.OwnerDeletedAt);
         Assert.Null(legacy.UpdatedAt);
+        Assert.Null(legacy.RecipientUserId);
 
         var poster = new ApplicationUser { Id = "migration-test-poster" };
         var artist = new ApplicationUser { Id = "migration-test-artist" };
@@ -70,6 +71,20 @@ public class DedicationSqlMigrationTests
         Assert.True(await db.Tracks.AnyAsync(t => t.Id == track.Id));
         Assert.False(await db.AdminAuditEntries.AnyAsync(e => e.Reason == "Rollback check"));
         var service = new DedicationService(db, new NotificationService(db));
+        Assert.NotEqual(await service.CodeAsync(artist.Id), await service.CodeAsync(poster.Id));
+        var addressed = await service.CreateAsync(artist.Id, "Campus", track.Id, "Welcome", null, true,
+            recipientCode: (await service.CodeAsync(poster.Id)).ToString("N"));
+        Assert.True(addressed.Ok, addressed.Message);
+        var delivered = Assert.Single(await service.GetWallAsync(poster.Id, "for-you"));
+        Assert.True(await service.SetControlAsync(poster.Id, delivered.Id, "block", null));
+        Assert.Empty(await service.GetWallAsync(poster.Id, "for-you"));
+        var rule = Assert.Single(await service.ControlsAsync(poster.Id));
+        Assert.False(await service.SetControlAsync(artist.Id, rule.Id, "undo", null));
+        Assert.True(await service.SetControlAsync(poster.Id, rule.Id, "undo", null));
+        Assert.Single(await service.GetWallAsync(poster.Id, "for-you"));
+        // Remove only the added fixture before exercising the existing downgrade tests.
+        await db.Dedications.Where(d => d.Id == delivered.Id).ExecuteDeleteAsync();
+        db.ChangeTracker.Clear();
         for (var i = 0; i < 5; i++)
         {
             var created = await service.CreateAsync(poster.Id, "Test recipient", track.Id, "Test message", null, false, privacy: "Private");

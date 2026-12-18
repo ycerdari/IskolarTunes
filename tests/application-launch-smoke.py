@@ -172,6 +172,21 @@ reports = request("/admin/reports")
 assert inquiry in reports and reports.count(report_marker) == 1 and "/preview" in reports
 print("PASS direct reports, duplicate prevention and administrator review")
 
+# A public label alone must not address an account.
+assert 'data-dedication-url' in page
+code = re.search(r'aria-label="My dedication code" value="([a-f0-9]{32})"', wall).group(1)
+assert json.loads(request("/dedications/songs?page=1"))["tracks"]
+directed = "Delivered " + secrets.token_hex(6)
+created = json.loads(request("/dedications/create", {
+    "toName": "QA", "trackId": form.tracks[0], "message": directed,
+    "fromName": "ForgedSignature", "recipientCode": code, "privacy": "Public",
+}, form.token))
+assert created["ok"]
+personal = request("/dedications/wall?filter=for-you")
+assert directed in personal and "ForgedSignature" not in personal and "data-ded-delete" in personal
+assert directed not in request("/dedications/wall?filter=for-you&page=2")
+print("PASS server-rendered board, searchable songs, signature protection and directed delivery")
+
 message = "Launch smoke note " + secrets.token_hex(5)
 created = json.loads(request("/dedications/create", {
     "toName": "Launch QA", "trackId": form.tracks[0], "message": message,

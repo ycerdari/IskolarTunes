@@ -328,6 +328,9 @@ public class SettingsController : Controller
                 await _db.CollaborationApplications.Where(a => a.ApplicantId == user.Id).ExecuteDeleteAsync();
                 // Owned requests and their applications are removed by cascade.
 
+                await _db.DedicationPreferences.Where(p => p.SenderId == user.Id || p.ViewerId == user.Id).ExecuteDeleteAsync();
+                await _db.Dedications.IgnoreQueryFilters().Where(d => d.RecipientUserId == user.Id)
+                    .ExecuteUpdateAsync(set => set.SetProperty(d => d.RecipientUserId, (string?)null));
                 var result = await _userManager.DeleteAsync(user);
                 if (!result.Succeeded)
                 {

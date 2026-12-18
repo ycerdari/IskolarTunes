@@ -63,3 +63,5 @@ public class DedicationComposeViewModel
     public string Sticker { get; set; } = "heart";
     public string Privacy { get; set; } = "Public";
 }
+
+public record DedicationControl(int Id, int SourceNoteId, bool Blocked);

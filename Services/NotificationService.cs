@@ -52,15 +52,21 @@ public sealed class NotificationService(ApplicationDbContext db)
                 NotificationTargetType.Track, trackId.ToString(CultureInfo.InvariantCulture));
     }
 
-    public async Task<bool> CanReceiveDedicationAsync(string toName, CancellationToken cancellationToken = default)
-        => (await FindDedicationRecipientAsync(toName, cancellationToken))?.AllowsDedications != false;
+    public async Task<bool> CanReceiveDedicationAsync(string userId, string? senderId = null)
+        => await db.Users.AnyAsync(u => u.Id == userId && u.AdminArchivedAt == null && u.AdminSuspendedAt == null
+            && !db.UserSettings.Any(s => s.UserId == userId && s.Key == "recv" && s.Value == "0")
+            && !db.DedicationPreferences.Any(p => p.ViewerId == userId && p.SenderId == senderId && p.Blocked));
 
     public async Task AddDedicationAsync(Dedication dedication, CancellationToken cancellationToken = default)
     {
-        var recipient = await FindDedicationRecipientAsync(dedication.ToName, cancellationToken);
-        if (recipient is not { AllowsDedications: true, WantsAlerts: true }) return;
+        if (dedication.RecipientUserId is not string recipientId || dedication.Privacy != "Public"
+            || dedication.IsHidden || dedication.IsArchived || dedication.OwnerDeletedAt != null || dedication.AdminDeletedAt != null
+            || !await CanReceiveDedicationAsync(recipientId, dedication.FromUserId)
+            || await db.UserSettings.AnyAsync(s => s.UserId == recipientId && s.Key == "nded" && s.Value == "0", cancellationToken)
+            || await db.DedicationPreferences.AnyAsync(p => p.ViewerId == recipientId && p.SenderId == dedication.FromUserId, cancellationToken))
+            return;
 
-        Add(recipient.UserId, NotificationType.Dedication, dedication.IsAnonymous ? "Anonymous" : dedication.FromName,
+        Add(recipientId, NotificationType.Dedication, dedication.IsAnonymous ? "Anonymous" : dedication.FromName,
             "dedicated a song to you.", NotificationTargetType.Dedication,
             dedication.Id.ToString(CultureInfo.InvariantCulture));
     }
@@ -128,20 +134,6 @@ public sealed class NotificationService(ApplicationDbContext db)
         db.Follows.Where(follow => follow.ArtistProfile.UserId == artistUserId &&
             !db.UserSettings.Any(setting => setting.UserId == follow.UserId && setting.Key == settingKey && setting.Value == "0"))
             .Select(follow => follow.UserId);
-
-    private sealed record DedicationRecipient(string UserId, bool AllowsDedications, bool WantsAlerts);
-
-    private async Task<DedicationRecipient?> FindDedicationRecipientAsync(string toName, CancellationToken cancellationToken)
-    {
-        var name = toName.Trim();
-        if (name.Length == 0) return null;
-        var matches = await db.Users.AsNoTracking().Where(user => user.FullName == name)
-            .Select(user => new DedicationRecipient(user.Id,
-                !db.UserSettings.Any(setting => setting.UserId == user.Id && setting.Key == "recv" && setting.Value == "0"),
-                !db.UserSettings.Any(setting => setting.UserId == user.Id && setting.Key == "nded" && setting.Value == "0")))
-            .Take(2).ToListAsync(cancellationToken);
-        return matches.Count == 1 ? matches[0] : null;
-    }
 
     private Notification Add(string recipient, NotificationType type, string actor, string text,
         NotificationTargetType target = NotificationTargetType.None, string? targetId = null)
