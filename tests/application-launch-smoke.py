@@ -63,8 +63,8 @@ print("PASS guest redirected away from audit history")
 
 # Disposable local accounts only. Do not print the setup key, passwords or recovery codes.
 account = "/Identity/Account/"
-def sign_in(email, password):
-    token = Form(request(account + "Login")).token
+def sign_in(email, password, login_page=None):
+    token = Form(login_page or request(account + "Login")).token
     assert token, "Login antiforgery token missing"
     return request(account + "Login", {
         "Input.Email": email, "Input.Password": password, "Input.RememberMe": "false",
@@ -91,8 +91,10 @@ for route in ["Register", "ArtistRegister"]:
         print("PASS incomplete artist applications are blocked before user creation")
     notice = request(register_path, fields)
     assert "Check your email" in notice and "confirm-link" not in notice, route
-    assert "Input.Password" in request("/admin/audit")
-    assert "Invalid login attempt" in sign_in(address, password)
+    # Use the sign-in form returned by the redirect. Avoid redundant requests in the auth rate window.
+    login_page = request("/admin/audit")
+    assert "Input.Password" in login_page
+    assert "Invalid login attempt" in sign_in(address, password, login_page)
     print("PASS", route, "requires email confirmation before access")
 
 assert os.environ["App__AdminEmail"] == "launch-qa@example.invalid"
