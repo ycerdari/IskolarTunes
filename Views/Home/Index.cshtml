@@ -309,10 +309,14 @@
 
     @if (signedIn)
     {
-        <div id="dedicationsWall" data-wall-url="@Url.Action("Wall", "Dedications")">
-            <p class="it-muted">Loading dedications&hellip;</p>
-        </div>
-
+        <section class="ac-dedications" aria-labelledby="discoverDedicationsTitle">
+            <div class="it-section-head">
+                <h2 class="it-h2" id="discoverDedicationsTitle">Dedications &middot; Para kay...</h2>
+            </div>
+            <div id="dedicationsWall" data-wall-url="@Url.Action("Wall", "Dedications")">
+                <p class="it-muted">Loading dedications&hellip;</p>
+            </div>
+        </section>
     }
 </div>
 
