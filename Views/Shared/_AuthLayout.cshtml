@@ -1,5 +1,5 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -32,7 +32,7 @@
                 <div class="ac-entry-route"><i></i><i></i><i></i><i></i><i></i></div>
             </div>
         </div>
-        <button type="button" id="themeToggle" class="it-auth-toggle" aria-label="Switch to dark mode" title="Switch to dark mode">
+        <button type="button" id="themeToggle" class="it-auth-toggle" aria-label="Switch to light mode" title="Switch to light mode">
             <svg class="it-icon it-theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8"></path></svg>
             <svg class="it-icon it-theme-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"></path></svg>
         </button>
@@ -43,8 +43,7 @@
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/session.js" asp-append-version="true"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/prefs.js" asp-append-version="true"></script>
     <script src="~/js/after-class-entry.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

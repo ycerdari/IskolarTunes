@@ -36,6 +36,13 @@
 
 /* After Class • shared palette and type across listener, account and Studio. */
 :root, [data-bs-theme] {
+    color-scheme: light;
+    --bs-emphasis-color-rgb: var(--bs-body-color-rgb);
+    --bs-secondary-color-rgb: 114,91,96;
+    --bs-secondary-bg-rgb: 244,231,228;
+    --bs-tertiary-bg-rgb: var(--bs-secondary-bg-rgb);
+    --bs-link-hover-color: var(--it-ac);
+    --bs-link-hover-color-rgb: var(--bs-link-color-rgb);
     --it-font-display: var(--it-font-body);
     --ac-serif: "Bodoni Moda", Georgia, "Times New Roman", serif;
     --it-page-w: 1560px;
@@ -70,6 +77,9 @@
     --bs-link-color-rgb: 139,23,54;
 }
 [data-bs-theme="dark"] {
+    color-scheme: dark;
+    --bs-secondary-color-rgb: 201,187,191;
+    --bs-secondary-bg-rgb: 51,37,43;
     --it-bg: #10090c;
     --it-sf: #1c1519;
     --it-hl: #33252b;
@@ -84,6 +94,11 @@
     --bs-primary-rgb: 255,218,84;
     --bs-link-color-rgb: 255,218,84;
 }
+html { background-color: var(--it-bg); }
+body { color: var(--it-tx); }
+:where(input, textarea, select) { accent-color: var(--it-ac); caret-color: currentColor; }
+:where(input, textarea, select) option { color: var(--it-tx); background: var(--it-sf); }
+::selection { background: var(--it-pb); color: var(--it-pt); }
 body { background: radial-gradient(ellipse at 15% 0, var(--ac-haze), transparent 70%) 0 0 / 100% 85vh no-repeat var(--it-bg); }
 .it-header.it-header-persistent, .st-header, .it-player-bar, .it-bottom-nav {
     background: var(--ac-bar);

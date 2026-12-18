@@ -112,13 +112,9 @@
             .then(function (p) {
                 if (!p) return;
                 try { sessionStorage.setItem('it-prefs-synced' + scope, '1'); } catch (e) { }
-                try {
-                    if (p.theme !== undefined && !localStorage.getItem('it-theme')) {
-                        var t = p.theme === '1' ? 'light' : 'dark';
-                        localStorage.setItem('it-theme', t);
-                        root.setAttribute('data-bs-theme', t);
-                    }
-                } catch (e) { }
+                if (p.theme !== undefined && !window.itTheme.read()) {
+                    window.itTheme.set(String(p.theme) === '1' ? 'light' : 'dark');
+                }
                 delete p.theme;
                 merge(p);
             })

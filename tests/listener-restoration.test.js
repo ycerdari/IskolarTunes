@@ -58,7 +58,7 @@ function navigation(fetch, parsed, elements = {}) {
         itFeedback: { startLoading() {}, notify(message) { throw Error(message); } }
     };
     app.window = app;
-    vm.runInNewContext(read('wwwroot/js/site.js').split('// ===== Theme toggle')[0], app);
+    vm.runInNewContext(read('wwwroot/js/site.js'), app);
     return { app, visits, events, location, form: new HTMLFormElement() };
 }
 

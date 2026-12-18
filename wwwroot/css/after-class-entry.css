@@ -94,6 +94,9 @@
     place-items: center;
     padding: 0;
     width: 44px;
+    height: 44px;
+    z-index: 1;
+    border-color: var(--ac-field-edge);
     background: var(--it-sf);
     color: var(--it-tx);
 }
@@ -220,6 +223,8 @@
     .ac-entry-route, .ac-entry-place { display: none; }
     .ac-entry-album { font-size: clamp(2.3rem,10vw,3.8rem); margin: 0; }
     .ac-entry .it-auth-toggle { top: 12px; right: 5vw; border-color: #ffffff52; color: white; background: #230d15bf; }
+    .ac-entry .it-auth-toggle:hover { background: #230d15; }
+    .ac-entry .it-auth-toggle:focus-visible { outline-color: white; }
     .ac-entry-panel { padding: 26px 6vw 36px; }
     .ac-entry .it-auth-card { gap: 14px; }
     .ac-entry .it-auth-tabs { margin: 0; }

@@ -10,6 +10,8 @@
     --it-ln: #dfccc1;
     --it-gold: #f8d895;
     --it-gold-ink: #301707;
+    --bs-secondary-color-rgb: 107,81,87;
+    --bs-secondary-bg-rgb: 243,229,223;
     --bs-body-bg-rgb: 251,246,238;
     --bs-body-color-rgb: 45,17,32;
     --bs-primary-rgb: 131,35,65;
@@ -47,6 +49,8 @@
     --it-mu: #cfb7be;
     --it-ac: var(--it-gold);
     --it-ln: #4e3240;
+    --bs-secondary-color-rgb: 207,183,190;
+    --bs-secondary-bg-rgb: 64,37,51;
     --bs-body-bg-rgb: 18,9,16;
     --bs-body-color-rgb: 255,246,233;
     --bs-primary-rgb: 248,216,149;
