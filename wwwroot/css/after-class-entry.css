@@ -406,6 +406,9 @@ body .ac-entry-access .it-auth-card .it-auth-tabs {
     object-position: var(--subject-x, 50%) var(--subject-y, 50%);
 }
 /* Keep faces and instruments in view in both the tall cover and the mobile strip. */
+.ac-entry-photos [src$="listener-login.webp"] { --subject-x: 46%; --subject-y: 40%; }
+.ac-entry-photos [src$="ride.webp"] { --subject-x: 75%; --subject-y: 34%; }
+.ac-entry-photos [src$="stage.webp"] { --subject-x: 85%; --subject-y: 30%; }
 .ac-entry-photos [src$="train-window.jpg"] { --subject-x: 77%; --subject-y: 43%; }
 .ac-entry-photos [src$="flowers.jpg"] { --subject-y: 36%; }
 .ac-entry-photos [src$="bus-ride.jpg"] { --subject-x: 35%; --subject-y: 49%; }

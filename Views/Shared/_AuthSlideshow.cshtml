@@ -1,7 +1,6 @@
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Hosting
 @{
     // Keep the numbered photos in display order.
-    // An empty or missing directory keeps each page's original CSS cover.
     const string folder = "images/after-class/auth";
     var photos = Hosting.WebRootFileProvider.GetDirectoryContents(folder)
         .Where(file => !file.IsDirectory && System.IO.Path.GetExtension(file.Name).ToLowerInvariant()
@@ -10,13 +9,22 @@
         .Select(file => Url.Content($"~/{folder}/{Uri.EscapeDataString(file.Name)}"))
         .ToArray();
 
+    // A clean checkout can rotate the bundled covers without the optional photo folder.
+    var bundled = photos.Length == 0;
+    if (bundled)
+    {
+        photos = new[] { "listener-login.webp", "ride.webp", "stage.webp" }
+            .Select(name => Url.Content($"~/images/after-class/{name}"))
+            .ToArray();
+    }
+
     // Each page opens on its own scene, then cycles through the whole collection.
     var start = ViewContext.RouteData.Values["page"] switch
     {
-        "/Account/Register" => 1,       // Flowers at the station
-        "/Account/ArtistLogin" => 3,    // Instruments
-        "/Account/ArtistRegister" => 6, // Duet
-        _ => 0                          // Train window
+        "/Account/Register" => 1,
+        "/Account/ArtistLogin" => bundled ? 2 : 3,
+        "/Account/ArtistRegister" => bundled ? 2 : 6,
+        _ => 0
     };
     if (start > 0 && start < photos.Length)
         photos = photos.Skip(start).Concat(photos.Take(start)).ToArray();
