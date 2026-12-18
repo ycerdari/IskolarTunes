@@ -143,6 +143,8 @@ public sealed class AzureDatabaseRecovery
 {
     private readonly IServiceScopeFactory _scopes;
     private readonly DatabaseRecoveryGate _gate;
+    private readonly ILogger _logger;
+    private readonly TimeProvider _clock;
     // Accessed only by the gate's single recovery operation.
     private bool _seeded;
 
@@ -150,12 +152,14 @@ public sealed class AzureDatabaseRecovery
         IHostApplicationLifetime lifetime, ILogger<AzureDatabaseRecovery> logger)
     {
         _scopes = scopes;
+        _logger = logger;
+        _clock = clock;
         _gate = new DatabaseRecoveryGate(RecoverAsync, clock, lifetime.ApplicationStopping, logger);
     }
 
     public bool IsReady => _gate.IsReady;
-    public Task<bool> EnsureReadyAsync(CancellationToken ct, bool homepage = false) =>
-        _gate.EnsureReadyAsync(ct, homepage ? TimeSpan.FromSeconds(20) : null);
+    public Task<bool> EnsureReadyAsync(CancellationToken ct, bool extendedWait = false) =>
+        _gate.EnsureReadyAsync(ct, extendedWait ? TimeSpan.FromSeconds(70) : null);
     public void MarkUnavailable() => _gate.MarkUnavailable();
 
     private async Task RecoverAsync(CancellationToken ct)
@@ -163,7 +167,7 @@ public sealed class AzureDatabaseRecovery
         // New EF scope on every attempt; never reuse a failed request's tracked entities.
         await using var scope = _scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        await db.Database.OpenConnectionAsync(ct);
+        await RecoveryPolicy.OpenAsync(token => db.Database.OpenConnectionAsync(token), ct, _logger, _clock);
         try
         {
             if (!_seeded)

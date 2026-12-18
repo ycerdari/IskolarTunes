@@ -26,12 +26,9 @@ public sealed class AzureAvailabilityMiddleware(RequestDelegate next,
             }
         }
 
-        // Give only a clean homepage navigation extra time to join a serverless resume.
-        var homepage = HttpMethods.IsGet(request.Method) && request.Path == "/"
-            && !request.QueryString.HasValue && request.GetTypedHeaders().Accept?.Any(
-                value => value.MediaType.Equals("text/html", StringComparison.OrdinalIgnoreCase)
-                    && value.Quality != 0) == true;
-        if (!await recovery.EnsureReadyAsync(context.RequestAborted, homepage))
+        var document = RecoveryPolicy.CanRetry(request) && !request.Headers.ContainsKey("X-Partial")
+            && request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase);
+        if (!await recovery.EnsureReadyAsync(context.RequestAborted, document))
         {
             await WriteUnavailableAsync(context, "database_not_ready");
             return;
@@ -58,7 +55,7 @@ public sealed class AzureAvailabilityMiddleware(RequestDelegate next,
         {
             status = healthy ? "ok" : "unavailable",
             check,
-            release = "azure-availability-v1",
+            release = "azure-availability-v2",
             build = Build
         }, context.RequestAborted);
     }
@@ -71,6 +68,8 @@ public sealed class AzureAvailabilityMiddleware(RequestDelegate next,
         // Discard incomplete downstream status, redirects and cookies from a failed action.
         var hsts = response.Headers["Strict-Transport-Security"].ToString();
         response.Clear();
+        var safe = RecoveryPolicy.CanRetry(context.Request);
+        if (safe) response.Headers["X-IskolarTunes-Recovery"] = "retry-read";
         response.Headers["X-Request-ID"] = context.TraceIdentifier;
         response.StatusCode = StatusCodes.Status503ServiceUnavailable;
         response.Headers["Cache-Control"] = "no-store";
@@ -87,22 +86,39 @@ public sealed class AzureAvailabilityMiddleware(RequestDelegate next,
         {
             response.ContentType = "text/html; charset=utf-8";
             if (HttpMethods.IsHead(context.Request.Method)) return;
-            // Automatically reload only the safe homepage GET. Never replay a POST,
-            // external login callback, password-reset URL or another stateful request.
-            var refresh = HttpMethods.IsGet(context.Request.Method)
-                && context.Request.Path.Equals(new PathString("/"))
-                && !context.Request.QueryString.HasValue
-                ? "<meta http-equiv=\"refresh\" content=\"10\">" : "";
+            var nonce = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(18));
+            if (safe)
+                response.Headers["Content-Security-Policy"] = response.Headers["Content-Security-Policy"].ToString() + $"; script-src 'nonce-{nonce}'";
+            // Keep the exact URL, including its fragment, in the browser. Never
+            // interpolate the request URL into an error page or storage.
+            var retry = safe ? $$"""
+                <p id="retryInfo" role="status">Try reloading this page in a moment.</p>
+                <script nonce="{{nonce}}">
+                (() => {
+                    const info = document.getElementById('retryInfo');
+                    try {
+                        const key = 'it:recovery:v2';
+                        const now = Date.now();
+                        const [start, count] = JSON.parse(sessionStorage.getItem(key) || '[0,0]');
+                        const recent = now - start < 300000;
+                        if (recent && count >= 6) return;
+                        sessionStorage.setItem(key, JSON.stringify(recent ? [start, count + 1] : [now, 1]));
+                        info.textContent = 'We’ll retry this page in 10 seconds.';
+                        setTimeout(() => location.reload(), 10000);
+                    } catch { /* Storage blocked. Leave manual navigation available. */ }
+                })();
+                </script>
+                """ : "<p>Check whether any changes were saved before submitting again. Restart sign-in if needed.</p>";
             await response.WriteAsync($$"""
                 <!doctype html><html lang="en"><head><meta charset="utf-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1">
-                {{refresh}}<title>Reconnecting | IskolarTunes</title>
+                <title>Reconnecting | IskolarTunes</title>
                 <style>
                 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#160d10;color:#fff4dd;font:16px/1.6 system-ui,sans-serif;padding:24px}main{max-width:640px;width:100%;padding:clamp(24px,6vw,52px);border:1px solid #78542b;border-bottom:4px solid #f6c344;border-radius:20px;background:#35141e}p{color:#efd6be}h1{font-size:clamp(32px,7vw,52px);line-height:1.05;margin:18px 0}a{display:inline-block;padding:11px 18px;background:#f6c344;color:#24131a;font-weight:700;border-radius:8px;text-decoration:none}a:focus-visible{outline:3px solid white;outline-offset:4px}.brand{letter-spacing:.15em;color:#f6c344;font-weight:700}.disc{width:54px;height:54px;border:2px solid #f6c344;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#f6c344}
                 </style></head><body><main><div class="disc" aria-hidden="true">IT</div>
                 <p class="brand">ISKOLARTUNES / RECONNECTING</p><h1>Getting the music ready.</h1>
-                <p>Our database is temporarily unavailable. Try again shortly. The home page retries automatically.</p>
-                <p>If you were saving changes or uploading a file, check whether the action completed before submitting it again.</p>
+                <p>Our database is reconnecting.</p>
+                {{retry}}
                 <a href="/">Return to Discover</a></main></body></html>
                 """, context.RequestAborted);
             return;
