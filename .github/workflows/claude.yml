@@ -1,0 +1,6 @@
+- uses: anthropics/claude-code-action@v1
+  with:
+    anthropic_api_key: ${{ secrets.OPENROUTER_API_KEY }}
+    claude_args: '--model openrouter/free'
+  env:
+    ANTHROPIC_BASE_URL: https://openrouter.ai/api
