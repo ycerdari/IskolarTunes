@@ -16,6 +16,7 @@ window.itAnnounceStatus = function (message) {
     var navigating = false;
     var pendingRead = null;
     var activeRead = null;
+    var activeLink = null;
     var currentPage = new URL(window.location.href);
     var recovery = document.getElementById('sigRecovery');
 
@@ -171,6 +172,7 @@ window.itAnnounceStatus = function (message) {
             navigating = false;
             return;
         }
+        activeLink = requestOptions.method === 'GET' && addHistory === true ? target.href : null;
         var delegated = false;
         // A redirect chain shares its first loading indicator.
         var finishLoading = redirectCount ? null : window.itFeedback?.startLoading();
@@ -274,7 +276,7 @@ window.itAnnounceStatus = function (message) {
             }
         } finally {
             finishLoading?.();
-            if (!delegated) { navigating = false; activeRead = null; }
+            if (!delegated) { navigating = false; activeRead = null; activeLink = null; }
             if (!delegated && pendingRead) {
                 var later = pendingRead;
                 pendingRead = null;
@@ -290,6 +292,8 @@ window.itAnnounceStatus = function (message) {
         var url = new URL(link.href, window.location.href);
         if (url.origin !== window.location.origin) return;
         event.preventDefault();
+        // Repeated clicks on one link should not cancel its in-flight GET.
+        if (activeLink === url.href && !pendingRead) return;
         navigate(url.href, { method: 'GET' }, true, 0);
     });
 

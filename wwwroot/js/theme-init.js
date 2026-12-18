@@ -3,6 +3,24 @@
     'use strict';
     if (window.itTheme) return;
 
+    // Register before the layouts' stylesheet links. Resource errors do not bubble.
+    // Retry in place to preserve cascade order, form input and current playback.
+    var retries = new WeakMap();
+    window.addEventListener('error', function (event) {
+        var link = event.target;
+        if (!(link instanceof HTMLLinkElement) || link.rel !== 'stylesheet' || !link.href) return;
+        var url = new URL(link.href);
+        var attempt = retries.get(link) || 0;
+        if (url.origin !== window.location.origin || attempt >= 2) return;
+        retries.set(link, attempt + 1);
+        var original = link.href;
+        window.setTimeout(function () {
+            if (!link.isConnected || link.href !== original || link.sheet) return;
+            url.searchParams.set('it-css-retry', String(attempt + 1));
+            link.href = url.href;
+        }, (attempt ? 1200 : 300) + Math.random() * 200);
+    }, true);
+
     var root = document.documentElement;
     var key = 'it-theme';
     var button;
