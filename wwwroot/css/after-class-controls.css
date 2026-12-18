@@ -498,7 +498,7 @@ html[data-it-spin="0"] #itArtwork[data-style=vinyl] #itFullCover { animation: no
 /* Only the controls in the final rule use these properties. Each button
    gets fresh values, including the inner spans in the player and uploader. */
 @media not (forced-colors: active) {
-    :where(a, button, input, .it-ctl-c, .it-upload-dropzone-button, .ac-cue) {
+    :where(a, button, input, .it-ctl-c, .it-upload-dropzone-button, .ac-cue, .au-scene-face) {
         --sb-btn-face: var(--sb-fill);
         --sb-btn-slice: var(--sb-stripe);
         --sb-btn-ink: var(--sb-ink);
@@ -528,7 +528,7 @@ html[data-it-spin="0"] #itArtwork[data-style=vinyl] #itFullCover { animation: no
         .vault-actions > :not(.vault-gold), [data-bulk]:not([data-bulk=play]),
         .it-collab-secondary, .it-sessions-secondary, .tc-button:not(.tc-primary),
         [data-sync]:not([data-sync=join], [data-sync=host], [data-sync=continue]),
-        .it-ctl:not(.it-ctl-main) > .it-ctl-c, .au-route-row > button,
+        .it-ctl:not(.it-ctl-main) > .it-ctl-c, .au-route-row > button, :where(.au-scene input:not(:checked)) + .au-scene-face,
         .it-transport button:not([data-action=toggle]), .hf-aux .it-tool-row > button) {
         --sb-btn-face: var(--sb-soft);
         --sb-btn-slice: var(--sb-soft-stripe);
@@ -549,15 +549,16 @@ html[data-it-spin="0"] #itArtwork[data-style=vinyl] #itFullCover { animation: no
     }
 
     /* Pointer and keyboard states work even when a touch screen is present. */
-    :root body :is(a, button, input, .it-ctl-c, .it-upload-dropzone-button, .ac-cue):is(
+    :root body :is(a, button, input, .it-ctl-c, .it-upload-dropzone-button, .ac-cue, .au-scene-face):is(
+        :where(.au-scene input:is(:hover, :focus-visible)) + .au-scene-face,
         :hover, :focus-visible, .it-ctl:is(:hover, :focus-visible) > .it-ctl-c,
         .it-upload-dropzone:is(:hover, :focus-within) > .it-upload-dropzone-button,
         .it-shelf:is(:hover, :focus-visible) > .ac-cue) {
         --sb-btn-face: var(--sb-btn-over);
         --sb-btn-image: none;
     }
-    :root body :is(a, button, input, .it-ctl-c, .it-upload-dropzone-button, .ac-cue):is(
-        :active, .it-ctl:active > .it-ctl-c,
+    :root body :is(a, button, input, .it-ctl-c, .it-upload-dropzone-button, .ac-cue, .au-scene-face):is(
+        :where(.au-scene input:active) + .au-scene-face, :active, .it-ctl:active > .it-ctl-c,
         .it-upload-dropzone:active > .it-upload-dropzone-button,
         .it-shelf:active > .ac-cue) {
         --sb-btn-face: var(--sb-btn-down);
@@ -591,7 +592,7 @@ html[data-it-spin="0"] #itArtwork[data-style=vinyl] #itFullCover { animation: no
         .press-primary, .press-follow, .press-save, .press-listen, .edition-play, .edition-save,
         .it-collab-primary, .it-collab-secondary, .it-sessions button, .tc-button,
         .rw-primary, .ss-primary, .mp-play, button[data-save-mix], button[data-sync],
-        .it-ctl > .it-ctl-c, #iskoExpress .au-route-row > button[data-action],
+        .it-ctl > .it-ctl-c, #iskoExpress .au-route-row > button[data-action], .au-scene-face,
         #itExpanded .it-transport > button[data-action], #itExpanded .hf-aux .it-tool-row > button,
         .it-shelf > .ac-cue, .it-history-filter button[type=submit],
         .it-notification-follow [data-notification-action=followback], #itPlayerPanel [data-queue-op=next],
@@ -626,7 +627,7 @@ html[data-it-spin="0"] #itArtwork[data-style=vinyl] #itFullCover { animation: no
         .press-primary, .press-follow, .press-save, .press-listen, .edition-play, .edition-save,
         .it-collab-primary, .it-collab-secondary, .it-sessions button, .tc-button,
         .rw-primary, .ss-primary, .mp-play, button[data-save-mix], button[data-sync],
-        .it-ctl > .it-ctl-c, #iskoExpress .au-route-row > button[data-action],
+        .it-ctl > .it-ctl-c, #iskoExpress .au-route-row > button[data-action], .au-scene-face,
         #itExpanded .it-transport > button[data-action], #itExpanded .hf-aux .it-tool-row > button,
         .it-shelf > .ac-cue, .it-history-filter button[type=submit],
         .it-notification-follow [data-notification-action=followback], #itPlayerPanel [data-queue-op=next],
@@ -647,12 +648,12 @@ html[data-it-spin="0"] #itArtwork[data-style=vinyl] #itFullCover { animation: no
     :root .it-ctl-main > .it-ctl-c { --sb-btn-offset: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    :root body :is(a, button, input, .it-ctl-c, .it-upload-dropzone-button, .ac-cue) {
+    :root body :is(a, button, input, .it-ctl-c, .it-upload-dropzone-button, .ac-cue, .au-scene-face) {
         --sb-btn-duration: 0s;
         --sb-btn-shift: none !important;
     }
 }
-:root[data-it-rmot] body :is(a, button, input, .it-ctl-c, .it-upload-dropzone-button, .ac-cue) {
+:root[data-it-rmot] body :is(a, button, input, .it-ctl-c, .it-upload-dropzone-button, .ac-cue, .au-scene-face) {
     --sb-btn-duration: 0s;
     --sb-btn-shift: none !important;
 }

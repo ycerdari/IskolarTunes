@@ -1,8 +1,12 @@
-// Isko Express | Rainy Semester v2
+// Isko Express | Sky Ride
 // The persistent player owns playback and the queue. The scene follows its media clock.
 (() => {
     'use strict';
-    let scene = 'sunset';
+    const listener = document.getElementById('itPersistentPlayer')?.dataset.listener;
+    const sceneKey = listener && 'it-express-scene:' + listener;
+    let scene;
+    try { if (sceneKey) scene = localStorage.getItem(sceneKey); }
+    catch { /* Storage may be disabled. Keep changes across partial navigation. */ }
     let dispose = () => {};
 
     // Rainy Semester. Both layers share the jeep's playback clock and stop at the road.
@@ -211,10 +215,11 @@
 
     function ride(root, player) {
         const template = root.querySelector('#auCoach');
-        const select = root.querySelector('#auScene');
+        const picker = root.querySelector('#auScene');
+        const options = Array.from(picker?.querySelectorAll('input[name="expressScene"]') || []);
         const stage = root.querySelector('.au-stage');
         const sky = root.querySelector('.au-horizon');
-        if (!template?.content || !select || !stage || !sky) return () => {};
+        if (!template?.content || !options.length || !stage || !sky) return () => {};
         const coach = template.content.firstElementChild.cloneNode(true);
         const media = matchMedia('(prefers-reduced-motion: reduce)');
         const wheels = coach.querySelectorAll('.au-wheel');
@@ -298,8 +303,9 @@
             }
             synchronize();
         }
-        function choose() {
-            scene = select.value;
+        function choose(option) {
+            scene = option.value;
+            option.checked = true;
             root.dataset.scene = scene;
             if (scene === 'rain' && !rain) {
                 rain = makeRain(root.querySelector('.au-rain'), sky, stage);
@@ -312,10 +318,19 @@
                 rain = null;
             }
         }
-        select.parentElement.hidden = false;
-        select.value = scene;
-        choose();
-        select.addEventListener('change', choose);
+        function changeScene(event) {
+            if (!event.target.matches('input[name="expressScene"]:checked')) return;
+            root.classList.add('au-animate-sky');
+            choose(event.target);
+            try { if (sceneKey) localStorage.setItem(sceneKey, scene); }
+            catch { /* The in-memory selection is still available. */ }
+        }
+        // Restore a known option immediately, including after a partial page swap.
+        root.classList.remove('au-animate-sky');
+        choose(options.find(option => option.value === scene) ||
+            options.find(option => option.defaultChecked) || options[0]);
+        picker.hidden = false;
+        picker.addEventListener('change', changeScene);
         const resize = window.ResizeObserver && new ResizeObserver(measure);
         resize?.observe(stage);
         resize?.observe(sky);
@@ -338,7 +353,7 @@
             rain = null;
             resize?.disconnect();
             viewport?.disconnect();
-            select.removeEventListener('change', choose);
+            picker.removeEventListener('change', changeScene);
             events.forEach(([target, type, listener]) => target.removeEventListener(type, listener));
         };
     }

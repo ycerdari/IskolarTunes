@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 250" width="820" height="250">
+  <defs>
+    <path id="glint" fill="#fff4d2" d="M0-6 1-1 5 0 1 1 0 6-1 1-5 0-1-1Z"/>
+    <pattern id="dust" width="173" height="106" patternUnits="userSpaceOnUse">
+      <path d="M3 45h1m40 2h1m16 17h1m19 31h1m13-20h1m13-51h1m16 74h1m32-32h1M145 12h1M28 91h1M69 20h1M130 43h1" stroke="#daedff" stroke-linecap="round" opacity=".56"/>
+    </pattern>
+  </defs>
+  <path fill="url(#dust)" d="M0 0h820v250H0Z"/>
+  <path stroke="#fff6df" stroke-width="2.1" stroke-linecap="round" d="M39 86h.1M102 124h.1M189 19h.1M228 58h.1M313 127h.1M325 111h.1M386 64h.1M445 151h.1M487 49h.1M540 99h.1M645 22h.1M652 185h.1M721 71h.1M744 92h.1M798 169h.1M183 193h.1"/>
+  <use href="#glint" x="120" y="42"/><use href="#glint" x="276" y="167"/>
+  <use href="#glint" x="403" y="88"/><use href="#glint" x="634" y="57"/>
+  <use href="#glint" x="770" y="145"/>
+</svg>
