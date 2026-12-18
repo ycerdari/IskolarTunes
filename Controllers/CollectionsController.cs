@@ -18,6 +18,10 @@ public sealed class CollectionsController : Controller
         _userManager = userManager;
     }
 
+    [HttpGet("release/{id:int:min(1)}")]
+    public Task<IActionResult> Release(int id, int page = 1, bool queue = false) =>
+        Index("release", id, null, null, null, null, page, queue);
+
     [HttpGet("{kind}/{id?}")]
     public async Task<IActionResult> Index(
         string kind,
@@ -38,6 +42,6 @@ public sealed class CollectionsController : Controller
             tracks = collection.Tracks.Select(t => new { t.Id, t.Title, artist = t.ArtistName, t.Genre, t.College,
                 duration = t.DurationSeconds, liked = t.LikedByMe, t.HasCover })
         } });
-        return View(collection);
+        return View(collection.Kind == "release" ? "Release" : "Index", collection);
     }
 }

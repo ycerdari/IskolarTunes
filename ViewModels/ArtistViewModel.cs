@@ -13,7 +13,10 @@ public class ArtistTrackViewModel
 }
 
 public sealed record ArtistReleaseViewModel(int Id, string Title, int Year, int? CoverTrackId,
-    IskolarTunes.Models.ReleaseType ReleaseType = default);
+    IskolarTunes.Models.ReleaseType ReleaseType = default, string? CustomTypeName = null);
+
+public sealed record ArtistPlaylistCard(int Id, string Name, int? CoverTrackId);
+public sealed record RelatedArtistCard(string Id, string Name, bool HasPhoto);
 
 public class ArtistViewModel
 {
@@ -21,6 +24,7 @@ public class ArtistViewModel
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string? College { get; set; }
+    public bool IsVerified { get; set; }
     public bool HasProfilePhoto { get; set; }
     public bool IsMe { get; set; }
     public bool IsSavedInLibrary { get; set; }
@@ -34,6 +38,14 @@ public class ArtistViewModel
     public int LastTrackPage { get; set; } = 1;
     public List<ArtistTrackViewModel> Popular { get; set; } = [];
     public List<ArtistReleaseViewModel> Albums { get; set; } = [];
+    public ArtistReleaseViewModel? Spotlight { get; set; }
+    public bool IsArtistPick { get; set; }
+    public ReleaseType? ReleaseFilter { get; set; }
+    public List<ReleaseType> AvailableTypes { get; set; } = [];
+    public int ReleasePage { get; set; }
+    public int LastReleasePage { get; set; }
+    public List<ArtistPlaylistCard> FeaturedOn { get; set; } = [];
+    public List<RelatedArtistCard> Related { get; set; } = [];
     public int TotalPlays { get; set; }
     public int TotalLikes { get; set; }
     public List<ArtistTrackViewModel> Tracks { get; set; } = new();

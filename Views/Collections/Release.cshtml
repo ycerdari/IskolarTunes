@@ -1,0 +1,12 @@
+@model IskolarTunes.ViewModels.CollectionViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+<link rel="stylesheet" href="~/css/likes.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/collections.css" asp-append-version="true" />
+@Html.AntiForgeryToken()
+<partial name="_ReleaseEdition" model="Model" />
+
+@section Scripts {
+    <script src="~/js/after-class-artist.js" asp-append-version="true"></script>
+}

@@ -1,68 +1,102 @@
 @model IskolarTunes.ViewModels.DedicationComposeViewModel
+@{
+    var isEdit = Model.EditingId.HasValue;
+}
 
-<dialog id="dedicationComposer" class="it-dialog" aria-label="Dedicate a song">
-    <form method="post" asp-controller="Dedications" asp-action="Create" id="dedicationForm" class="it-dialog-body">
+<dialog id="dedicationComposer" class="it-dialog ded-composer" aria-label="@(isEdit ? "Edit dedication" : "Create dedication")">
+    <form method="post" action="@(isEdit ? Url.Action("Update", "Dedications", new { id = Model.EditingId }) : Url.Action("Create", "Dedications"))" id="dedicationForm" class="it-dialog-body">
         @Html.AntiForgeryToken()
-
-        <div class="it-dialog-head">
-            <h2 class="it-dialog-title">Dedicate a song</h2>
-            <button type="button" class="it-icon-btn" data-close-dialog aria-label="Close">
-                <svg class="it-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
-            </button>
+        <div class="ded-editor-head">
+            <h2>✎　@(isEdit ? "Edit Dedication" : "Create Dedication")</h2>
+            <button type="button" data-close-dialog aria-label="Close designer">×</button>
         </div>
-
+        <div class="ded-modes">
+            <button type="button" data-ded-mode="design" aria-pressed="true">✎　Design</button>
+            <button type="button" data-ded-mode="preview" aria-pressed="false">◎　Preview</button>
+        </div>
         <p class="it-field-error" id="dedicationError" role="alert" hidden></p>
-
-        <label class="it-field">
-            <span>Para kay (who is it for?)</span>
-            <input type="text" name="toName" maxlength="40" placeholder="Name, class, or org" required />
-        </label>
-
-        <label class="it-field">
-            <span>Song</span>
-            <select name="trackId" required disabled="@(Model.Tracks.Count == 0 ? "disabled" : null)">
-                @if (Model.Tracks.Count == 0)
-                {
-                    <option value="" selected>No songs are available yet</option>
-                }
-                else
-                {
-                    <option value="" disabled selected>Choose a song</option>
-                    @foreach (var track in Model.Tracks)
-                    {
-                        <option value="@track.Id">@track.Title &middot; @track.ArtistName</option>
-                    }
-                }
-            </select>
-        </label>
-
-        <label class="it-field">
-            <span>Your message</span>
-            <textarea name="message" id="dedicationMessage" maxlength="140" rows="4"
-                      placeholder="Write something from the heart" required></textarea>
-            <span class="it-counter" id="dedicationCounter">0 / 140</span>
-        </label>
-
-        <label class="it-field">
-            <span>From</span>
-            <input type="text" name="fromName" maxlength="40" placeholder="Your name (optional)" />
-        </label>
-
-        <label class="it-check">
-            <input type="checkbox" name="sendAnonymously" value="true" @(Model.AnonymousByDefault ? "checked" : "") />
-            <span>Send anonymously</span>
-        </label>
-
+        <div class="ded-editor-columns">
+            <div class="ded-editor-fields">
+                <fieldset class="ded-choice-group"><legend>Template</legend>
+                    <div class="ded-choice-row">
+                        @foreach (var kind in new[] { ("notebook", "Notebook"), ("torn", "Torn page"), ("sticky", "Sticky"), ("tag", "Tag"), ("label", "Label"), ("grid", "Grid") })
+                        {
+                            <label class="ded-template-option"><input type="radio" name="paperTemplate" aria-label="@kind.Item2" value="@kind.Item1" checked="@(Model.PaperTemplate == kind.Item1)" /><span class="ded-tile paper-@kind.Item1" title="@kind.Item2"><span class="visually-hidden">@kind.Item2</span></span></label>
+                        }
+                    </div>
+                </fieldset>
+                <fieldset class="ded-choice-group"><legend>Font / Handwriting Style</legend>
+                    <div class="ded-choice-row">
+                        @foreach (var kind in new[] { ("diary", "Diary"), ("notebook", "Notebook"), ("script", "Script"), ("marker", "Marker"), ("typewriter", "Typewriter") })
+                        {
+                            <label class="ded-template-option"><input type="radio" name="handwriting" value="@kind.Item1" checked="@(Model.Handwriting == kind.Item1)" /><span class="ded-font-sample"><b class="font-@kind.Item1">Aa</b>@kind.Item2</span></label>
+                        }
+                    </div>
+                </fieldset>
+                <fieldset class="ded-choice-group"><legend>Paper Color</legend>
+                    <div class="ded-choice-row">
+                        @foreach (var color in new[] { "cream", "pink", "blue", "sage", "yellow", "lilac" })
+                        {
+                            <label class="ded-color-option"><input type="radio" name="paperColor" value="@color" checked="@(Model.PaperColor == color)" aria-label="@color paper" /><span class="ink-@color" aria-hidden="true"></span></label>
+                        }
+                    </div>
+                </fieldset>
+                <fieldset class="ded-choice-group"><legend>Stickers &amp; Elements</legend>
+                    <div class="ded-choice-row">
+                        @foreach (var sticker in new[] { "heart", "star", "sparkle", "music", "flower", "coffee", "none" })
+                        {
+                            <label class="ded-template-option"><input type="radio" name="sticker" aria-label="@sticker" value="@sticker" checked="@(Model.Sticker == sticker)" /><span class="ded-font-sample"><span data-sticker="@sticker" aria-hidden="true"></span></span></label>
+                        }
+                    </div>
+                </fieldset>
+                <div class="ded-pair"><label class="it-field"><span>Recipient *</span>
+                    <input type="text" name="toName" maxlength="40" value="@Model.ToName" placeholder="e.g. My blockmates" required />
+                </label>
+                <label class="it-field"><span>♫ Song *</span>
+                    <select name="trackId" required disabled="@(Model.Tracks.Count == 0 ? "disabled" : null)">
+                        <option value="" disabled selected="@(Model.TrackId == null)">Choose a song…</option>
+                        @foreach (var track in Model.Tracks)
+                        {
+                            <option value="@track.Id" selected="@(Model.TrackId == track.Id)">@track.Title &middot; @track.ArtistName</option>
+                        }
+                    </select>
+                </label></div>
+                <label class="it-field"><span>Message *</span>
+                    <textarea name="message" id="dedicationMessage" maxlength="140" rows="3" placeholder="Write your dedication…" required>@Model.Message</textarea>
+                    <span class="it-counter" id="dedicationCounter">@Model.Message.Length / 140</span>
+                </label>
+                <div class="ded-pair"><label class="it-field"><span>From (optional)</span>
+                    <input type="text" name="fromName" value="@Model.FromName" maxlength="40" placeholder="Your name" />
+                </label>
+                <label class="it-check">
+                    <input type="checkbox" name="sendAnonymously" value="true" checked="@(isEdit ? Model.IsAnonymous : Model.AnonymousByDefault)" />
+                    <span>Post anonymously</span>
+                </label>
+                </div><fieldset class="ded-choice-group ded-privacy-group">
+                    <legend>Privacy</legend>
+                    <label class="ded-privacy"><input type="radio" name="privacy" value="Public" checked="@(Model.Privacy == "Public")" /> Public<small>Show on board</small></label>
+                    <label class="ded-privacy"><input type="radio" name="privacy" value="Unlisted" checked="@(Model.Privacy == "Unlisted")" /> Unlisted<small>With link only</small></label>
+                    <label class="ded-privacy"><input type="radio" name="privacy" value="Private" checked="@(Model.Privacy == "Private")" /> Private<small>Only me</small></label>
+                </fieldset>
+            </div>
+            <div class="ded-editor-preview" hidden aria-live="polite">
+                <span class="ded-editor-kicker">LIVE PAPER PREVIEW</span>
+                <div class="ded-preview-note paper-@Model.PaperTemplate ink-@Model.PaperColor font-@Model.Handwriting" id="dedicationPreview">
+                    <span class="ded-preview-tape" aria-hidden="true"></span>
+                    <strong data-preview-to>Para kay @(string.IsNullOrWhiteSpace(Model.ToName) ? "someone special" : Model.ToName)</strong>
+                    <p data-preview-message>@(string.IsNullOrWhiteSpace(Model.Message) ? "Your story starts here… ♡" : Model.Message)</p>
+                    <small data-preview-song>♫ Choose a song</small>
+                    <span class="ded-preview-sticker" data-preview-sticker data-sticker="heart" aria-hidden="true"></span>
+                </div>
+            </div>
+        </div>
         @if (Model.Tracks.Count == 0)
         {
-            <p class="it-muted">There are no songs available to dedicate yet.</p>
+            <p class="it-muted">No public songs are available to dedicate yet.</p>
         }
-
-        <p class="sig-public-note" id="dedicationAudience"><strong>Public dedication</strong>
-            People who can see the wall can read this message, even when you send it anonymously.</p>
-        <div class="it-dialog-actions">
-            <button type="button" class="it-pill it-pill-ghost" data-close-dialog>Cancel</button>
-            <button type="submit" aria-describedby="dedicationAudience" class="it-pill" disabled="@(Model.Tracks.Count == 0 ? "disabled" : null)">Post dedication</button>
+        <div class="ded-submit">
+            <button type="button" data-ded-clear>@(isEdit ? "Reset" : "Clear")</button>
+            <button type="submit" disabled="@(Model.Tracks.Count == 0 ? "disabled" : null)">@(isEdit ? "Save changes" : "➤　Post Dedication")</button>
         </div>
     </form>
 </dialog>

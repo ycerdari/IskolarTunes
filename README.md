@@ -27,6 +27,20 @@ For an existing SQL Server database migrated through `20261201183208_AddAdminPag
 
 Select the intended database in SSMS and check its `dbo.__EFMigrationsHistory` before running either script. Each script checks its prerequisite and skips its own migration if already applied. Player Phases 6–10 require the later AddPlayerPhasesSixToTen migration. See the [Visual Studio and SSMS 22 walkthrough](docs/PLAYER-PHASES-6-10.md) before running the updated player.
 
+## Running locally
+
+Install the .NET 11 SDK and start your local SQL Server instance, then configure the connection string as shown above. In Visual Studio, select **Debug** and the `http` or `https` project launch profile. From a terminal, run:
+
+```powershell
+dotnet run --launch-profile http
+```
+
+The development launch profiles explicitly enable `Database:ApplyMigrationsOnStartup`. Startup applies pending EF Core migrations before seeding roles and sample content, but **only for a local SQL Server in Development**. Use a disposable or backed-up development database, never a production database or tunnel to one. To turn automatic migrations off, set the profile flag to `false`. Nonlocal SQL Server connections, production deployments and on-demand Azure recovery do not receive automatic migrations.
+
+If automatic migration is disabled, use Visual Studio's Package Manager Console (`Update-Database`) or the EF CLI after confirming the intended development database. For the CLI's design-time factory, set `ISKOLARTUNES_DESIGNTIME_CONNECTION` to the same local connection string, restore the tool with `dotnet tool restore --tool-manifest dotnet-tools.json`, then run `dotnet tool run dotnet-ef database update`. Never commit the connection string.
+
+ImageSharp 4.1.4 permits Debug builds but requires a valid Six Labors license for Release builds. Supply a valid license separately rather than committing it.
+
 ## Database seeding
 
 After applying the EF migrations, application startup idempotently ensures the `Listener`, `Artist`, and `Admin` roles and the 44 built-in genres exist. To create or promote the configured admin account locally, set its email and a strong password in User Secrets:

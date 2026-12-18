@@ -16,6 +16,18 @@ public class ArtistProfile
     [StringLength(255)]
     public string? ProfilePhotoPath { get; set; }
 
+    [StringLength(100)]
+    public string? College { get; set; }
+
+    [StringLength(500)]
+    public string? Bio { get; set; }
+
+    // A bounded, validated list of artist links, independent of listener social links.
+    public string? LinksJson { get; set; }
+
+    // Resolve against the owner's currently visible releases before displaying.
+    public int? PickReleaseId { get; set; }
+
     public ArtistStatus Status { get; set; } = ArtistStatus.Pending;
 
     [StringLength(300)]

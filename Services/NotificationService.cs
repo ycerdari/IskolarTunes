@@ -90,7 +90,7 @@ public sealed class NotificationService(ApplicationDbContext db)
     public async Task AddArtistReviewAsync(string artistUserId, bool approved, CancellationToken cancellationToken = default)
     {
         if (await db.Users.AnyAsync(user => user.Id == artistUserId, cancellationToken))
-            Add(artistUserId, NotificationType.System, "IskolarTunes", approved
+            Add(artistUserId, NotificationType.ArtistReview, "IskolarTunes", approved
                 ? "Your artist request was approved. You can now upload songs."
                 : "Your artist request was rejected.");
     }

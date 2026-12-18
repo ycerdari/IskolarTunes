@@ -1,3 +1,4 @@
+/* STREET-BOLD-V4 | IskolarTunes | after-class-controls.css */
 /* After Class — listener, authentication and Studio only. */
 :root {
     --ac-brass: linear-gradient(155deg,#fff0ae 0%,#ffdb70 38%,#eeb64d 85%,#ffcf68);
@@ -441,3 +442,395 @@ body.it-panel-open #itPlayerPanel { box-shadow: -18px 0 60px #07010544; }
     #itFullSeek { appearance: auto; }
 }
 html[data-it-spin="0"] #itArtwork[data-style=vinyl] #itFullCover { animation: none; }
+
+/* Street Bold button colors and interaction states */
+:root {
+    --sb-fill: #800d2f;
+    --sb-stripe: #a21b39;
+    --sb-ink: #fff4de;
+    --sb-shadow: #220d1d;
+    --sb-hover: #ad2145;
+    --sb-down: #530b23;
+    --sb-muted: #d5c6b2;
+    --sb-muted-ink: #543947;
+    --sb-soft: #fffcf8;
+    --sb-soft-stripe: #f4e6e6;
+    --sb-soft-selected: #f7e9e6;
+    --sb-soft-ink: #800d2f;
+    --sb-soft-edge: #cca9a5;
+    --sb-soft-shadow: #62233a;
+    --sb-soft-hover: #f3e1de;
+    --sb-soft-down: #ddc6c0;
+}
+:root[data-bs-theme=dark] {
+    --sb-fill: #ffbf35;
+    --sb-stripe: #f4ad18;
+    --sb-ink: #280d1b;
+    --sb-shadow: #821039;
+    --sb-hover: #ffe694;
+    --sb-down: #e99c10;
+    --sb-muted: #644f5f;
+    --sb-muted-ink: #e1cedc;
+    --sb-soft: #38212e;
+    --sb-soft-stripe: #4a343f;
+    --sb-soft-selected: #4a2236;
+    --sb-soft-ink: #fff6e9;
+    --sb-soft-edge: #6f3d51;
+    --sb-soft-shadow: #74102d;
+    --sb-soft-hover: #51223a;
+    --sb-soft-down: #26111e;
+}
+/* These backdrops stay dark when the page switches to light mode. */
+:root[data-bs-theme=light] :is(.it-hero, .it-journey, .it-collection-hero,
+    .it-admin-banner, .press-hero, .records-hero, #itExpanded) {
+    --sb-edge: #d36b80;
+    --sb-selected: #ffce6b;
+    --sb-soft: #381525;
+    --sb-soft-stripe: #4a2936;
+    --sb-soft-selected: #55162f;
+    --sb-soft-ink: #fff4de;
+    --sb-soft-edge: #b57e8b;
+    --sb-soft-shadow: #1b0615;
+    --sb-soft-hover: #611735;
+    --sb-soft-down: #240d1b;
+}
+
+/* Only the controls in the final rule use these properties. Each button
+   gets fresh values, including the inner spans in the player and uploader. */
+@media not (forced-colors: active) {
+    :where(a, button, input, .it-ctl-c, .it-upload-dropzone-button, .ac-cue) {
+        --sb-btn-face: var(--sb-fill);
+        --sb-btn-slice: var(--sb-stripe);
+        --sb-btn-ink: var(--sb-ink);
+        --sb-btn-edge: var(--sb-edge, transparent);
+        --sb-btn-under: var(--sb-shadow);
+        --sb-btn-over: var(--sb-hover);
+        --sb-btn-down: var(--sb-down);
+        --sb-btn-offset: 3px;
+        --sb-btn-cut: 80%;
+        --sb-btn-image: linear-gradient(115deg, transparent calc(var(--sb-btn-cut) - .4px),
+            var(--sb-btn-slice) calc(var(--sb-btn-cut) + .4px));
+        --sb-btn-shadow: var(--sb-btn-offset) var(--sb-btn-offset) 0 var(--sb-btn-under);
+        --sb-btn-shift: none;
+        --sb-btn-duration: .095s;
+    }
+
+    :is(.it-ctl-c, .ac-cue, .it-dock-play, .it-transport button, .it-tracks-play,
+        .it-collection-track-play, .edition-play, .press-listen, .mp-play) {
+        --sb-btn-cut: 69%;
+    }
+
+    /* Secondary actions keep a quieter fill. */
+    :is(.it-pill-ghost, .it-icon-btn:not(.it-dock-play), .it-auth-gb, .it-auth-toggle,
+        .btn-outline-primary, .btn-outline-secondary, .it-studio-theme, .it-studio-logout,
+        .it-tracks-button-quiet, .it-song-more, .it-library-cancel, .it-collection-manage,
+        .it-collection-shuffle, .press-save, .press-follow, .edition-save,
+        .vault-actions > :not(.vault-gold), [data-bulk]:not([data-bulk=play]),
+        .it-collab-secondary, .it-sessions-secondary, .tc-button:not(.tc-primary),
+        [data-sync]:not([data-sync=join], [data-sync=host], [data-sync=continue]),
+        .it-ctl:not(.it-ctl-main) > .it-ctl-c, .au-route-row > button,
+        .it-transport button:not([data-action=toggle]), .hf-aux .it-tool-row > button) {
+        --sb-btn-face: var(--sb-soft);
+        --sb-btn-slice: var(--sb-soft-stripe);
+        --sb-btn-ink: var(--sb-soft-ink);
+        --sb-btn-edge: var(--sb-soft-edge);
+        --sb-btn-under: var(--sb-soft-shadow);
+        --sb-btn-over: var(--sb-soft-hover);
+        --sb-btn-down: var(--sb-soft-down);
+        --sb-btn-offset: 2px;
+        --sb-btn-cut: 78%;
+    }
+
+    :is(a, button, .it-ctl-c):is(.on, [aria-pressed=true], [aria-expanded=true],
+        .it-ctl:is(.on, [aria-pressed=true]) > .it-ctl-c) {
+        --sb-soft: var(--sb-soft-selected);
+        --sb-soft-edge: var(--sb-selected, var(--sb-fill));
+        --sb-soft-ink: var(--sb-selected, var(--sb-fill));
+    }
+
+    /* Pointer and keyboard states work even when a touch screen is present. */
+    :root body :is(a, button, input, .it-ctl-c, .it-upload-dropzone-button, .ac-cue):is(
+        :hover, :focus-visible, .it-ctl:is(:hover, :focus-visible) > .it-ctl-c,
+        .it-upload-dropzone:is(:hover, :focus-within) > .it-upload-dropzone-button,
+        .it-shelf:is(:hover, :focus-visible) > .ac-cue) {
+        --sb-btn-face: var(--sb-btn-over);
+        --sb-btn-image: none;
+    }
+    :root body :is(a, button, input, .it-ctl-c, .it-upload-dropzone-button, .ac-cue):is(
+        :active, .it-ctl:active > .it-ctl-c,
+        .it-upload-dropzone:active > .it-upload-dropzone-button,
+        .it-shelf:active > .ac-cue) {
+        --sb-btn-face: var(--sb-btn-down);
+        --sb-btn-image: none;
+        --sb-btn-shadow: none;
+        --sb-btn-shift: var(--sb-btn-offset) var(--sb-btn-offset);
+    }
+    :root body :is(a, button, input, .it-ctl-c, .it-upload-dropzone-button, .ac-cue):is(
+        :disabled, [aria-disabled=true], .disabled,
+        .it-ctl:is(:disabled, [aria-disabled=true]) > .it-ctl-c,
+        .it-shelf:is(:disabled, [aria-disabled=true]) > .ac-cue) {
+        --sb-btn-face: var(--sb-muted);
+        --sb-btn-ink: var(--sb-muted-ink);
+        --sb-btn-edge: transparent;
+        --sb-btn-image: none;
+        --sb-btn-shadow: none;
+        --sb-btn-shift: none;
+    }
+
+    /* The app loads several page themes after this file. Keep the solid
+       color independent of the diagonal detail and override their gloss. */
+    :root body :is(
+        .it-pill, .it-icon-btn, .it-auth-go, .it-auth-gb, .it-auth-toggle,
+        .btn-primary, .btn-outline-primary, .btn-outline-secondary,
+        .it-studio-theme, .it-studio-logout, .it-upload-dropzone-button,
+        .it-tracks-button, .it-tracks-play, .it-search-play, .it-song-more,
+        .it-library-create, .it-library-search-button, .it-library-cancel,
+        .vault-gold, .vault-actions > :is(button, a), button[data-bulk],
+        .it-collection-play, .it-collection-track-play, .it-collection-shuffle,
+        .it-collection-filter-button, .it-collection-manage,
+        .press-primary, .press-follow, .press-save, .press-listen, .edition-play, .edition-save,
+        .it-collab-primary, .it-collab-secondary, .it-sessions button, .tc-button,
+        .rw-primary, .ss-primary, .mp-play, button[data-save-mix], button[data-sync],
+        .it-ctl > .it-ctl-c, #iskoExpress .au-route-row > button[data-action],
+        #itExpanded .it-transport > button[data-action], #itExpanded .hf-aux .it-tool-row > button,
+        .it-shelf > .ac-cue, .it-history-filter button[type=submit],
+        .it-notification-follow [data-notification-action=followback], #itPlayerPanel [data-queue-op=next],
+        #itContinue, #sigRecovery [data-retry]
+    ):not(.it-pill-danger, .st-pill-danger, .it-tracks-button-danger, .ac-remove) {
+        background-color: var(--sb-btn-face, var(--sb-fill)) !important;
+        background-image: var(--sb-btn-image, none) !important;
+        background-origin: border-box;
+        background-clip: border-box;
+        background-size: 100% 100%;
+        background-position: center;
+        color: var(--sb-btn-ink, var(--sb-ink)) !important;
+        border-color: var(--sb-btn-edge, transparent) !important;
+        box-shadow: var(--sb-btn-shadow, none) !important;
+        text-shadow: none;
+        filter: none;
+        scale: none;
+        transform: none;
+        translate: var(--sb-btn-shift, none);
+        transition: box-shadow var(--sb-btn-duration) ease-out, translate var(--sb-btn-duration) ease-out;
+    }
+
+    :root body :is(
+        .it-pill, .it-icon-btn, .it-auth-go, .it-auth-gb, .it-auth-toggle,
+        .btn-primary, .btn-outline-primary, .btn-outline-secondary,
+        .it-studio-theme, .it-studio-logout, .it-upload-dropzone-button,
+        .it-tracks-button, .it-tracks-play, .it-search-play, .it-song-more,
+        .it-library-create, .it-library-search-button, .it-library-cancel,
+        .vault-gold, .vault-actions > :is(button, a), button[data-bulk],
+        .it-collection-play, .it-collection-track-play, .it-collection-shuffle,
+        .it-collection-filter-button, .it-collection-manage,
+        .press-primary, .press-follow, .press-save, .press-listen, .edition-play, .edition-save,
+        .it-collab-primary, .it-collab-secondary, .it-sessions button, .tc-button,
+        .rw-primary, .ss-primary, .mp-play, button[data-save-mix], button[data-sync],
+        .it-ctl > .it-ctl-c, #iskoExpress .au-route-row > button[data-action],
+        #itExpanded .it-transport > button[data-action], #itExpanded .hf-aux .it-tool-row > button,
+        .it-shelf > .ac-cue, .it-history-filter button[type=submit],
+        .it-notification-follow [data-notification-action=followback], #itPlayerPanel [data-queue-op=next],
+        #itContinue, #sigRecovery [data-retry]
+    ):not(.it-pill-danger, .st-pill-danger, .it-tracks-button-danger, .ac-remove):is(:disabled, [aria-disabled=true], .disabled,
+        .it-ctl:is(:disabled, [aria-disabled=true]) > .it-ctl-c,
+        .it-shelf:is(:disabled, [aria-disabled=true]) > .ac-cue) {
+        opacity: 1;
+        cursor: not-allowed;
+    }
+    :root body .it-journey .it-ctl:is(:active, :disabled, [aria-disabled=true]) {
+        opacity: 1;
+        filter: none;
+        scale: none;
+    }
+}
+@media (min-width: 768px) {
+    :root .it-ctl-main > .it-ctl-c { --sb-btn-offset: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    :root body :is(a, button, input, .it-ctl-c, .it-upload-dropzone-button, .ac-cue) {
+        --sb-btn-duration: 0s;
+        --sb-btn-shift: none !important;
+    }
+}
+:root[data-it-rmot] body :is(a, button, input, .it-ctl-c, .it-upload-dropzone-button, .ac-cue) {
+    --sb-btn-duration: 0s;
+    --sb-btn-shift: none !important;
+}
+
+/* Street Bold • shared controls. Keep their geometry, native input behavior,
+   and selected states. Only action buttons use the raised diagonal finish. */
+@media not (forced-colors: active) {
+    :root body :is(.it-header-persistent, .it-bottom-nav, .it-feature-drawer,
+        .it-player-bar, #itPlayerPanel, .st-frame, .it-notification-panel, .it-studio-nav,
+        .it-account-nav, .it-search-filters, .it-chips, .it-auth-tabs, .it-upload-chips) {
+        --it-ac: var(--sb-fill);
+        --it-pb: var(--sb-fill);
+        --it-pt: var(--sb-ink);
+    }
+
+    /* Filters, language, EQ presets, privacy pairs, library and player selectors. */
+    :root body :is(.it-chip, .it-library-filter, .it-search-filter, .vault-cat, .it-auth-tab,
+        .st-chip, .st-vbtn, .it-upload-chip, .it-notification-tabs a, .au-order button,
+        #itExpanded .hf-switch [data-room-choice], #itExpanded .it-sleeve-block button[data-art]) {
+        background: var(--sb-soft);
+        color: var(--sb-soft-ink);
+        border-color: var(--sb-soft-edge);
+        box-shadow: none;
+        text-shadow: none;
+        filter: none;
+        scale: none;
+    }
+
+    :root body :is(.it-chip, .it-library-filter, .it-search-filter, .vault-cat, .it-auth-tab,
+        .st-chip, .st-vbtn, .it-upload-chip, .it-notification-tabs a, .au-order button,
+        #itExpanded .hf-switch [data-room-choice], #itExpanded .it-sleeve-block button[data-art]):where(
+            :hover, :focus-visible):not(:where(:disabled, [aria-disabled=true])) {
+        background: var(--sb-soft-hover);
+        color: var(--sb-soft-ink);
+        border-color: var(--sb-fill);
+    }
+
+    :root body :is(.it-chip, .it-library-filter, .it-search-filter, .vault-cat, .it-auth-tab,
+        .st-chip, .st-vbtn, .it-upload-chip, .it-notification-tabs a, .au-order button,
+        #itExpanded .hf-switch [data-room-choice], #itExpanded .it-sleeve-block button[data-art]):is(
+            .on, .active, [aria-current=page], [aria-current=true], [aria-pressed=true], [aria-checked=true],
+            .it-upload-chip:has(input:checked)) {
+        background: var(--sb-fill);
+        color: var(--sb-ink);
+        border-color: var(--sb-fill);
+        box-shadow: none;
+        text-shadow: none;
+        filter: none;
+    }
+
+    :root body .st-vis { border-color: var(--sb-soft-edge); }
+    :root body .st-vis .st-vbtn:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -4px;
+    }
+
+    /* The knob moves using the original switch CSS. Contrast changes with its track. */
+    :root body .st-switch {
+        background: var(--sb-muted);
+        box-shadow: none;
+    }
+    :root body .st-switch::after { background: var(--sb-muted-ink); }
+    :root body .st-switch[aria-checked=true] { background: var(--sb-fill); }
+    :root body .st-switch[aria-checked=true]::after { background: var(--sb-ink); }
+    :root body .st-switch:not(:disabled, [aria-disabled=true]):hover {
+        box-shadow: 0 0 0 1px var(--sb-fill);
+    }
+    :root body :is(.st-switch,.st-chip,.st-vbtn):is(:disabled,[aria-disabled=true]) {
+        cursor: not-allowed;
+        opacity: .62;
+    }
+
+    /* Leave photographs and account menu geometry alone. */
+    :root body .it-header-persistent .it-avatar:not(.it-avatar-photo),
+    :root body :is(.it-profile-photo-preview,.it-artist-avatar):not(:has(img, picture)) {
+        background: var(--sb-fill);
+        color: var(--sb-ink);
+        border-color: var(--sb-edge, var(--sb-fill));
+        box-shadow: none;
+        text-shadow: none;
+    }
+    :root body .it-header-persistent .it-avatar:not(.it-avatar-photo):is(:hover,:focus-visible) {
+        background: var(--sb-hover);
+    }
+    :root body .it-header-persistent .it-avatar:not(.it-avatar-photo):active {
+        background: var(--sb-down);
+    }
+
+    /* The arrow changes with its whole genre link. Keep the photograph visible. */
+    :root body .ac-home .it-genre-grid .it-genre .ac-icon {
+        background: var(--sb-soft);
+        color: var(--sb-fill);
+        border-color: var(--sb-soft-edge);
+        box-shadow: none;
+    }
+    :root body .ac-home .it-genre-grid .it-genre:is(.on,[aria-current=true],:hover,:focus-visible) .ac-icon {
+        background: var(--sb-fill);
+        color: var(--sb-ink);
+        border-color: var(--sb-ink);
+    }
+    :root body .ac-home .it-genre-grid .it-genre:active .ac-icon { background: var(--sb-down); }
+    :root body .ac-home .it-genre-grid .it-genre.on::after { box-shadow: inset 0 0 0 3px var(--sb-fill); }
+    :root body .ac-home .it-genre-grid .it-genre:focus-visible { outline-color: var(--sb-fill); }
+
+    /* Native sliders retain their min, max, keyboard, touch and live fill position. */
+    :root body :is(input[type=range], input[type=checkbox], input[type=radio], progress) {
+        accent-color: var(--sb-fill);
+    }
+    :root body .it-upload-chip:has(input:checked) input { accent-color: var(--sb-ink); }
+    :root body input.form-check-input:checked {
+        background-color: var(--sb-fill);
+        border-color: var(--sb-fill);
+    }
+    /* A dark check stays legible against the gold of a checked playlist option. */
+    :root[data-bs-theme=dark] body input.form-check-input[type=checkbox]:checked:not(:indeterminate) {
+        --bs-form-check-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m6 10 3 3 6-6' fill='none' stroke='%23280d1b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    }
+    :root body #itExpanded[data-room] {
+        --it-ac: var(--sb-fill);
+        --hf-gold: var(--sb-fill);
+    }
+    :root body #itExpanded :is(#itFullSeek, #itFullVolume),
+    :root body #itPlayerPanel input[type=checkbox] { accent-color: var(--sb-fill); }
+    :root body #itSeek, :root body #itFullSeek { --it-ac: var(--sb-fill); }
+    :root body :is(.it-upload-progress,.mp-progress,.ac-count,.it-pulse-stats,.ss-budget,.rw-college) progress::-webkit-progress-value {
+        background: var(--sb-fill);
+    }
+    :root body :is(.it-upload-progress,.mp-progress,.ac-count,.it-pulse-stats,.ss-budget,.rw-college) progress::-moz-progress-bar {
+        background: var(--sb-fill);
+    }
+
+    /* State indicators stay flat. Preserve existing positions and focus rings. */
+    :root body :is(.tt-like.is-liked, .tt-like[aria-pressed=true],
+        .it-shelf.is-current .it-shelf-title, .it-row.is-current .it-row-title,
+        .edition-current :is(.edition-title strong, .press-title strong, .edition-position, .press-number),
+        .au-universe nav.it-tool-row a[aria-current=page]) {
+        color: var(--sb-fill);
+    }
+    :root body :is(.it-tracks-play, .rw-play, .ss-play, .ss-start).is-current:not(:focus-visible) {
+        outline-color: var(--sb-fill);
+    }
+    :root body .ac-tracks .it-tracks-table tr:has(.is-current) { --it-ac: var(--sb-fill); }
+    :root body .it-header-persistent .it-tabs .it-tab[aria-current=page]::after,
+    :root body .it-notification-dot span { background: var(--sb-fill); }
+    :root body .it-notification-badge,
+    :root body .it-campus-map .is-selected .it-campus-pin,
+    :root body .it-main .tc-stamp.tc-ready {
+        background: var(--sb-fill);
+        color: var(--sb-ink);
+        border-color: var(--sb-fill);
+        box-shadow: none;
+    }
+    :root body .it-feature-drawer .it-feature-item[aria-current=page],
+    :root body .st-nav-item.active {
+        background: var(--sb-soft-selected);
+        color: var(--sb-fill);
+        box-shadow: inset 3px 0 var(--sb-fill);
+    }
+    :root body .it-studio-sidebar .it-studio-nav a.is-active {
+        background: var(--sb-soft-selected);
+        border-color: var(--sb-fill);
+        color: var(--sb-fill);
+        box-shadow: none;
+    }
+    :root body .it-journey .it-stops-fill,
+    :root body .it-journey .done .it-stop-dot {
+        background: var(--sb-fill);
+        border-color: var(--sb-ink);
+    }
+    :root body .it-journey .here .it-stop-dot {
+        border-color: var(--sb-ink);
+        box-shadow: 0 0 0 3px var(--sb-fill);
+    }
+}
+@media (max-width: 767.98px) and (forced-colors: none) {
+    :root body .it-bottom-nav a.active svg {
+        background: var(--sb-fill);
+        color: var(--sb-ink);
+        box-shadow: none;
+    }
+}

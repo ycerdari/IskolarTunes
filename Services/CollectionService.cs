@@ -51,6 +51,8 @@ public sealed class CollectionService
         string? description = null;
         bool canSaveRelease = false;
         bool releaseSaved = false;
+        string? releaseSummary = null;
+        List<ArtistReleaseViewModel> moreByArtist = [];
         int? releaseYear = null, releaseCoverId = null;
         string? releaseArtistId = null;
 
@@ -92,16 +94,17 @@ public sealed class CollectionService
                         item.OwnerId,
                         item.IsPublic,
                         item.Description,
-                        Creator = item.Owner!.ArtistProfile != null && item.Owner.ArtistProfile.Status == ArtistStatus.Approved
+                        OwnerName = item.Owner!.FullName,
+                        StageName = item.Owner.ArtistProfile != null && item.Owner.ArtistProfile.Status == ArtistStatus.Approved
                             ? item.Owner.ArtistProfile.StageName
-                            : item.Owner.FullName
+                            : null
                     })
                     .FirstOrDefaultAsync();
                 if (playlist is null || (!playlist.IsPublic && playlist.OwnerId != userId
                     && !await PlaylistSharing.Invited(_db, playlist.Id, userId))) return null;
 
                 title = playlist.Name;
-                creator = playlist.Creator;
+                creator = playlist.StageName ?? playlist.OwnerName;
                 label = "PLAYLIST";
                 canManagePlaylist = playlist.OwnerId == userId;
                 publicPlaylist = playlist.IsPublic;
@@ -121,41 +124,38 @@ public sealed class CollectionService
             case "release":
                 if (id is null or <= 0) return null;
                 var release = await _db.Releases.AsNoTracking()
-                    .Where(item => item.Id == id.Value && item.Tracks.Any(track =>
-                        track.Visibility == TrackVisibility.Public
-                        && (allowExplicit || !track.IsExplicit)
-                        && track.Uploader != null
-                        && track.Uploader.ArtistProfile != null
-                        && track.Uploader.ArtistProfile.Status == ArtistStatus.Approved))
-                    .Select(item => new
-                    {
-                        item.Id,
-                        item.Title,
-                        item.Year,
-                        item.ReleaseType,
-                        ArtistId = item.Owner!.ArtistProfile != null && item.Owner.ArtistProfile.Status == ArtistStatus.Approved
-                            ? item.OwnerId : null,
-                        Creator = item.Owner!.ArtistProfile != null ? item.Owner.ArtistProfile.StageName : item.Owner!.FullName
-                    })
-                    .FirstOrDefaultAsync();
-                if (release is null) return null;
+                    .Where(r => r.Id == id && r.Owner!.ArtistProfile != null &&
+                        r.Owner.ArtistProfile.Status == ArtistStatus.Approved)
+                    .Select(r => new { r.Id, r.Title, r.Year, r.ReleaseType, r.CustomTypeName,
+                        r.OwnerId, OwnerName = r.Owner!.FullName, StageName = r.Owner.ArtistProfile!.StageName })
+                    .SingleOrDefaultAsync();
+                if (release == null) return null;
+
+                var visible = _db.Tracks.AsNoTracking().PublicTracks(allowExplicit || release.OwnerId == userId)
+                    .Where(t => t.UploaderId == release.OwnerId);
+                var songs = visible.Where(t => t.ReleaseId == release.Id);
+                var totals = await songs.GroupBy(t => t.ReleaseId)
+                    .Select(g => new { Count = g.Count(), Seconds = g.Sum(t => (long)t.DurationSeconds) })
+                    .SingleOrDefaultAsync();
+                if (totals == null || skip >= totals.Count) return null;
+
+                title = release.Title;
+                creator = release.StageName ?? release.OwnerName;
+                label = ReleaseTypeLabel(release.ReleaseType, release.CustomTypeName);
+                releaseYear = release.Year;
+                releaseArtistId = release.OwnerId;
+                releaseSummary = $"{totals.Count} {(totals.Count == 1 ? "song" : "songs")}";
+                if (totals.Seconds > 0)
+                    releaseSummary += $" · {totals.Seconds / 60} min {totals.Seconds % 60} sec";
+                releaseCoverId = await songs.Where(t => t.CoverImagePath != null)
+                    .OrderBy(t => t.Id).Select(t => (int?)t.Id).FirstOrDefaultAsync();
+                tracks = await ProjectTracks(songs.OrderBy(t => t.UploadedAt).ThenBy(t => t.Id), userId, skip)
+                    .ToListAsync();
+                moreByArtist = await ReleaseCatalog.ForArtist(_db, visible, release.OwnerId)
+                    .Where(r => r.Id != release.Id).NewestFirst().Take(6).Sleeves(visible).ToListAsync();
                 canSaveRelease = release.ReleaseType is ReleaseType.Album or ReleaseType.Single or ReleaseType.EP or ReleaseType.Mixtape;
                 if (canSaveRelease)
                     releaseSaved = await _db.LibrarySavedReleases.AnyAsync(item => item.UserId == userId && item.ReleaseId == release.Id);
-
-                title = release.Title;
-                creator = release.Creator;
-                label = ReleaseLabel(release.ReleaseType);
-                releaseYear = release.Year;
-                releaseArtistId = release.ArtistId;
-                // Page changes should not swap the jacket. Keep the public-track filter.
-                releaseCoverId = await PublicTracks()
-                    .Where(t => t.ReleaseId == release.Id && t.CoverImagePath != null)
-                    .OrderBy(t => t.Id).Select(t => (int?)t.Id).FirstOrDefaultAsync();
-                tracks = await ProjectTracks(PublicTracks()
-                    .Where(track => track.ReleaseId == release.Id)
-                    .OrderBy(track => track.UploadedAt).ThenBy(track => track.Id), userId, skip)
-                    .ToListAsync();
                 break;
 
             case "filter":
@@ -270,9 +270,10 @@ public sealed class CollectionService
             Label = label,
             Title = title,
             Creator = creator,
-            Summary = durationMinutes > 0
+            MoreByArtist = moreByArtist,
+            Summary = releaseSummary ?? (durationMinutes > 0
                 ? $"{tracks.Count} {(tracks.Count == 1 ? "song" : "songs")} · {durationMinutes} min"
-                : $"{tracks.Count} {(tracks.Count == 1 ? "song" : "songs")}",
+                : $"{tracks.Count} {(tracks.Count == 1 ? "song" : "songs")}"),
             College = selectedCollege,
             Genre = selectedGenre,
             Type = selectedType,
@@ -308,6 +309,8 @@ public sealed class CollectionService
             Id = track.Id,
             Title = track.Title,
             ArtistName = track.Uploader!.ArtistProfile!.StageName,
+            ArtistId = track.UploaderId,
+            FeaturedArtists = track.FeaturedArtists,
             Album = track.Release != null ? track.Release.Title : string.Empty,
             ReleaseId = track.ReleaseId,
             College = track.College,
@@ -319,14 +322,8 @@ public sealed class CollectionService
             HasCover = track.CoverImagePath != null
         });
 
-    private static string ReleaseLabel(ReleaseType releaseType) => releaseType switch
-    {
-        ReleaseType.Single => "SINGLE",
-        ReleaseType.EP => "EP",
-        ReleaseType.Album => "ALBUM",
-        ReleaseType.Mixtape => "MIXTAPE",
-        _ => ReleaseTypeLabel(releaseType).ToUpperInvariant()
-    };
+    public static string ReleaseTypeLabel(ReleaseType type, string? customName) =>
+        type == ReleaseType.Others && !string.IsNullOrWhiteSpace(customName) ? customName : ReleaseTypeLabel(type);
 
     private static string ReleaseTypeTitle(ReleaseType releaseType) => releaseType switch
     {

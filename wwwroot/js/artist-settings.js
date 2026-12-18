@@ -10,9 +10,6 @@
     root.dataset.artistReady = 'true';
 
     var maxLinks = 5;
-    var photoInput = document.getElementById('Profile_ProfilePhoto');
-    var photoPreview = document.getElementById('itAsPhotoPreview');
-    var photoInitial = document.getElementById('itAsPhotoInitial');
     var bio = document.getElementById('Profile_Bio');
     var bioCount = document.getElementById('itAsBioCount');
 
@@ -63,16 +60,6 @@
         remove.closest('[data-as-link]').remove();
         reindex();
     });
-
-    if (photoInput && photoPreview) {
-        photoInput.addEventListener('change', function () {
-            var file = photoInput.files && photoInput.files[0];
-            if (!file) return;
-            photoPreview.src = URL.createObjectURL(file);
-            photoPreview.hidden = false;
-            if (photoInitial) photoInitial.hidden = true;
-        });
-    }
 
     if (bio && bioCount) {
         bio.addEventListener('input', function () { bioCount.textContent = String(bio.value.length); });

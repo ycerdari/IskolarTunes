@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace IskolarTunes.Models;
 
-public enum NotificationType { Release, Dedication, Follow, Gig, System }
+public enum NotificationType { Release, Dedication, Follow, Gig, System, ArtistReview }
 public enum NotificationTargetType { None, Track, Artist, Dedication }
 
 public sealed class Notification

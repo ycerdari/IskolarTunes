@@ -63,6 +63,35 @@ public class NotificationInboxTests
         Assert.Null(await inbox.GetTargetAsync(note));
     }
 
+    [Fact]
+    public async Task ArtistAndListenerCountsAndUpdatesStaySeparateForTheSameAccount()
+    {
+        await using var db = Database();
+        var owner = new ApplicationUser { Id = "owner" };
+        var legacy = new Notification { User = owner, Type = NotificationType.System,
+            ActorName = "IskolarTunes", Text = "Your artist request was approved. You can now upload songs." };
+        var release = new Notification { User = owner, Type = NotificationType.Release };
+        db.Notifications.AddRange(legacy, release, new Notification { User = owner, Type = NotificationType.Follow },
+            new Notification { User = owner, Type = NotificationType.Dedication },
+            new Notification { User = owner, Type = NotificationType.System, Text = "Account updated" });
+        await db.SaveChangesAsync();
+        await new NotificationService(db).AddArtistReviewAsync(owner.Id, false);
+        await db.SaveChangesAsync();
+
+        var inbox = Inbox(db);
+        var studio = await inbox.PageAsync(owner.Id, "all", 1, InboxScope.Studio);
+        Assert.Equal(3, studio.UnreadCount);
+        Assert.Contains(studio.Items, item => item.Id == legacy.Id);
+        Assert.Contains(studio.Items, item => item.Type == NotificationType.ArtistReview);
+        Assert.DoesNotContain(studio.Items, item => item.Id == release.Id);
+        Assert.Null(await inbox.MarkAsync(owner.Id, legacy.Id, true));
+        Assert.Null(await inbox.MarkAsync(owner.Id, release.Id, true, InboxScope.Studio));
+        Assert.Null(await inbox.MarkAsync("other", legacy.Id, true, InboxScope.Studio));
+        Assert.NotNull(await inbox.MarkAsync(owner.Id, legacy.Id, true, InboxScope.Studio));
+        Assert.Equal(2, await inbox.UnreadCountAsync(owner.Id, InboxScope.Studio));
+        Assert.Equal(3, await inbox.UnreadCountAsync(owner.Id));
+    }
+
     private static NotificationInboxService Inbox(ApplicationDbContext db) => new(db, new FollowService(db, new NotificationService(db)));
 
     private static ApplicationDbContext Database() =>

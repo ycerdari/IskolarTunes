@@ -79,7 +79,7 @@
         render();
         list.textContent = 'Loading lyrics…';
         try {
-            const response = await fetch(panel.dataset.url + id, { redirect: 'manual' });
+            const response = await (window.itRead || fetch)(panel.dataset.url + id, { redirect: 'manual' });
             if (window.itCheckSessionExpired(response) || !response.ok) throw Error();
             const { data } = await response.json();
             if (version !== request) return;

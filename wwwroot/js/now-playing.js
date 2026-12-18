@@ -189,7 +189,7 @@
         const url = new URL(box.dataset.info, document.baseURI);
         url.searchParams.set('id', id);
         try {
-            const res = await fetch(url, { credentials: 'same-origin', redirect: 'manual' });
+            const res = await (window.itRead || fetch)(url, { credentials: 'same-origin', redirect: 'manual' });
             if (window.itCheckSessionExpired(res) || !res.ok) return;
             const { data } = await res.json();
             if (current !== id) return;

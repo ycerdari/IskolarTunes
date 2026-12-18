@@ -425,7 +425,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         builder.Entity<Dedication>(e =>
         {
-            e.HasQueryFilter(dedication => dedication.AdminDeletedAt == null
+            e.HasQueryFilter(dedication => dedication.OwnerDeletedAt == null && dedication.AdminDeletedAt == null
                 && (dedication.FromUser == null
                     || (dedication.FromUser.AdminSuspendedAt == null && dedication.FromUser.AdminArchivedAt == null))
                 && (dedication.Track == null

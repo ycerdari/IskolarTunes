@@ -146,7 +146,9 @@
                     <option value="">Choose an existing release</option>
                     @foreach (var release in Model.AvailableReleases)
                     {
-                        <option value="@release.Id" data-release-type="@release.ReleaseType" data-release-title="@release.Title" selected="@(Model.ExistingReleaseId == release.Id)">@release.Title</option>
+                        <option value="@release.Id" data-release-type="@release.ReleaseType" data-release-title="@release.Title"
+                                data-release-cover="@(release.CoverTrackId is int coverId ? Url.Action("Cover", "Media", new { id = coverId }) : null)"
+                                selected="@(Model.ExistingReleaseId == release.Id)">@release.Title</option>
                     }
                 </select>
             </div>

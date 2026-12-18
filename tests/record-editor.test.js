@@ -19,7 +19,7 @@ function control(value = '') {
     };
 }
 
-function editor() {
+function editor(savedCover = '/saved-cover') {
     const names = [
         'track-title', 'release-title', 'release-type', 'existing-release', 'use-existing-release',
         'upload-submit', 'upload-progress', 'visibility-hint', 'release-summary', 'proof-title',
@@ -33,7 +33,7 @@ function editor() {
     existing.options = [option('', 'Choose an existing release'), option('1', 'Quiet Current', 'Single')];
     Object.defineProperty(existing, 'selectedOptions', { get: () => existing.options.filter(o => o.value === existing.value) });
     fields['release-type'].value = 'Single';
-    fields['cover-proof'].src = '/saved-cover';
+    fields['cover-proof'].src = savedCover;
     fields['cover-file'].accept = '.jpg,.jpeg,.png,.webp';
     fields['audio-file'].accept = '.mp3,.m4a,.aiff';
     fields['audio-file'].dataset.maxBytes = '1024';
@@ -180,4 +180,22 @@ test('Proof record turns only while audio is playing and ready', () => {
     audio.paused = true;
     form.fire('pause');
     assert.equal(form.previewing, false);
+});
+
+test('Selecting an album previews its jacket until a new cover is chosen, and clearing restores it', () => {
+    const { fields, existing, choose, probes } = editor(null);
+    existing.options[1].dataset.releaseCover = '/media/cover/7';
+    fields['use-existing-release'].checked = true;
+    fields['use-existing-release'].fire('change');
+    existing.value = '1';
+    existing.fire('change');
+    assert.equal(fields['cover-proof'].src, '/media/cover/7');
+    choose('cover-file', 'new.jpg');
+    probes[0].onload();
+    assert.equal(fields['cover-label'].src, 'blob:new.jpg');
+    choose('cover-file', null);
+    assert.equal(fields['cover-label'].src, '/media/cover/7');
+    fields['use-existing-release'].checked = false;
+    fields['use-existing-release'].fire('change');
+    assert.equal(fields['cover-proof'].hidden, true);
 });

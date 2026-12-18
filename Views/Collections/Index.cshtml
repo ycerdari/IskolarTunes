@@ -11,11 +11,7 @@
 <link rel="stylesheet" href="~/css/collections.css" asp-append-version="true" />
 @Html.AntiForgeryToken()
 
-@if (Model.Kind == "release")
-{
-    <partial name="_ReleaseEdition" model="Model" />
-}
-else if (personal)
+@if (personal)
 {
     <partial name="_VaultCollection" model="Model" />
 }
@@ -155,11 +151,7 @@ else
 }
 
 @section Scripts {
-    @if (Model.Kind == "release")
-    {
-        <script src="~/js/after-class-artist.js" asp-append-version="true"></script>
-    }
-    else if (personal)
+    @if (personal)
     {
         <script src="~/js/after-class-vault.js" asp-append-version="true"></script>
     }

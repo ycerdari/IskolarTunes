@@ -36,7 +36,7 @@
 }
 .press-identity { grid-area: name; min-width: 0; align-self: end; }
 .press-label, .press-audience, .press-actions { display: flex; align-items: center; gap: 9px; margin: 0; }
-.press-label {
+.press-hero .press-label {
     color: #ffda98;
     font-size: .76rem;
     letter-spacing: .17em;
@@ -59,7 +59,7 @@
     content: ""; position: absolute; left: 2px; top: -3px; width: 7px; height: 7px;
     background: #ffe4b0; transform: rotate(45deg); box-shadow: 0 0 10px #ffb368;
 }
-.press-audience { flex-wrap: wrap; color: #f8ddce; font-size: .96rem; font-variant-numeric: tabular-nums; gap: 5px 15px; }
+.press-hero .press-audience { flex-wrap: wrap; color: #f8ddce; font-size: .96rem; font-variant-numeric: tabular-nums; gap: 5px 15px; }
 .press-audience span + span::before {
     content: ""; display: inline-block; width: 4px; height: 4px; border-radius: 50%;
     background: #ffd383; vertical-align: middle; margin: 0 14px 3px 0;
@@ -95,7 +95,7 @@
 .press-actions button:disabled { cursor: wait; opacity: .75; }
 .ac-artist .press-actions button:hover, .ac-artist .press-actions a:hover { border-color: #ffdf9a; filter: brightness(1.12); }
 
-/* A photograph goes on the jacket, never behind the title. */
+/* Monogram sleeve for artists without a photo. */
 .press-record {
     position: relative; grid-area: picture; align-self: center;
     width: min(100%,450px); margin-inline: auto; isolation: isolate;
@@ -107,12 +107,9 @@
     overflow: hidden;
 }
 .press-sleeve::before { content: ""; display: block; padding-top: 100%; }
-.press-sleeve img, .press-monogram, .press-sleeve::after {
+.press-monogram, .press-sleeve::after {
     position: absolute; left: 0; top: 0; width: 100%; height: 100%;
 }
-.press-sleeve img { display: block; object-fit: contain; }
-.press-sleeve .press-backing { object-fit: cover; filter: blur(14px) brightness(.6); transform: scale(1.18); }
-.press-sleeve [data-portrait]:first-of-type { background: #230f16; }
 .press-monogram {
     display: grid; place-items: center; color: #ffe0a8;
     font: italic 600 clamp(4rem,9vw,9rem)/1 var(--ac-serif);
@@ -257,3 +254,37 @@
     .press-songs li { padding: 9px 0; }
     .press-actions .press-save svg { margin: 0; }
 }
+
+/* A real artist portrait can fill the banner. Keep the record sleeve as the fallback. */
+.ac-artist .press-hero.with-portrait {
+    min-height: clamp(24rem, 39vw, 35rem); align-content: end;
+    grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "actions";
+}
+.ac-artist .artist-backdrop {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 36%; z-index: -2;
+}
+.ac-artist .with-portrait .press-lights {
+    background: linear-gradient(0deg,#10040af7, #14050ab0 37%, transparent 90%),
+                linear-gradient(90deg,#260713d9, #26071375 62%, transparent 95%); animation: none;
+}
+.ac-artist .press-label { flex-wrap: wrap; }
+.ac-artist .with-portrait .press-identity { text-shadow: 0 1px 5px #19050b; }
+.artist-verified { border: 1px solid #ffda9880; background: #301221aa; padding: .35rem .65rem; border-radius: 2rem; }
+.ac-artist .press-body:not(:has(.press-notes)) { grid-template-columns: minmax(0,1fr); }
+.ac-artist .press-expand {
+    border: 0; background: none; padding: .75rem .25rem; font-size: .92rem; color: var(--it-ac); font-weight: 600;
+}
+.ac-artist .press-expand:hover { text-decoration: underline; }
+.catalog-filters a {
+    border: 1px solid var(--it-ln); padding: .5rem 1rem; border-radius: 99px;
+    font-size: .9rem; font-weight: 600; text-decoration: none; color: var(--it-tx);
+}
+.catalog-filters a:hover, .catalog-filters a[aria-current] {
+    color: var(--it-ac); border-color: currentColor; background: color-mix(in srgb,var(--it-ac) 10%,transparent);
+}
+.artist-about-content { display: flex; align-items: center; gap: var(--press-gap); flex-wrap: wrap; }
+.artist-about-content > div { flex: 1 1 min(100%, 24rem); min-width: 0; }
+.artist-portrait { width: min(100%, 17rem); aspect-ratio: 1; border-radius: 1.2rem; object-fit: cover; }
+.related-artists .edition-print { border-radius: 50%; }
+.related-artists .edition-print::after { display: none; }
+.related-artists .edition-print img { object-fit: cover; }

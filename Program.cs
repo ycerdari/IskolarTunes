@@ -31,7 +31,8 @@ Task HandleExternalAuthenticationFailure(RemoteFailureContext context)
     var logger = context.HttpContext.RequestServices
         .GetRequiredService<ILoggerFactory>()
         .CreateLogger("ExternalAuthentication");
-    logger.LogWarning(context.Failure, "External provider authentication failed.");
+    logger.LogWarning("External sign-in failed for {Provider} on request {RequestId} ({FailureType}).",
+        context.Scheme.Name, context.HttpContext.TraceIdentifier, context.Failure?.GetType().Name);
 
     context.HandleResponse();
     var redirectUrl = context.Properties?.RedirectUri;
@@ -44,14 +45,15 @@ Task HandleExternalAuthenticationFailure(RemoteFailureContext context)
     }
     else
     {
-        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        // Lost state has no trusted return URL. Start again through the local error handler.
+        context.Response.Redirect($"{context.Request.PathBase}/Identity/Account/ExternalLogin?handler=Callback&remoteError=provider_error");
     }
 
     return Task.CompletedTask;
 }
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found. Configure it with .NET User Secrets for local development (see README.md).");
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
@@ -285,7 +287,28 @@ var app = builder.Build();
 if (!useOnDemandDatabaseRecovery)
 {
     await using var scope = app.Services.CreateAsyncScope();
-    await scope.ServiceProvider.GetRequiredService<DatabaseSeeder>().SeedAsync();
+    var applyMigrations = builder.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup");
+    if (DevelopmentDatabaseStartup.CanApplyMigrations(app.Environment.IsDevelopment(), applyMigrations,
+            useOnDemandDatabaseRecovery, connectionString))
+    {
+        app.Logger.LogInformation("Applying pending migrations to the configured local development database.");
+        await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+    }
+    else if (applyMigrations)
+    {
+        app.Logger.LogWarning("Automatic migrations were skipped: they are allowed only in Development with a local SQL Server.");
+    }
+
+    try
+    {
+        await scope.ServiceProvider.GetRequiredService<DatabaseSeeder>().SeedAsync();
+    }
+    catch (SqlException exception) when (app.Environment.IsDevelopment() && exception.Number is 4060 or 208 or 207)
+    {
+        throw new InvalidOperationException(
+            "The development database is missing or has an outdated schema. Check DefaultConnection and apply EF Core migrations to your intended local SQL Server (see README.md).",
+            exception);
+    }
 }
 
 app.Use(async (context, next) =>
@@ -298,12 +321,17 @@ app.Use(async (context, next) =>
     var scriptSrc = context.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment()
      ? "'self' 'unsafe-inline'"
      : "'self'";
-    var mediaSrc = context.Request.Path.StartsWithSegments("/device") ? "'self' blob:" : "'self'";
+    // File previews use temporary object URLs only in the Studio track forms.
+    var path = context.Request.Path;
+    var preview = path.StartsWithSegments("/studio/upload") ||
+        (path.StartsWithSegments("/studio/tracks") && path.Value!.TrimEnd('/').EndsWith("/edit", StringComparison.OrdinalIgnoreCase));
+    var imageSrc = preview ? "'self' data: blob:" : "'self' data:";
+    var mediaSrc = preview || path.StartsWithSegments("/device") ? "'self' blob:" : "'self'";
     h["Content-Security-Policy"] =
         $"default-src 'self'; script-src {scriptSrc}; " +
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
         "font-src 'self' https://fonts.gstatic.com; " +
-        $"img-src 'self' data:; media-src {mediaSrc}; object-src 'none'; base-uri 'self'; " +
+        $"img-src {imageSrc}; media-src {mediaSrc}; object-src 'none'; base-uri 'self'; " +
         "form-action 'self' https://accounts.google.com https://github.com; frame-ancestors 'none'";
     await next();
 });

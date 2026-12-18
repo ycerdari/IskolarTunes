@@ -57,6 +57,8 @@
     <link rel="stylesheet" href="~/css/after-class-vault.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/after-class-universe.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/after-class-signature.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/dedications-scrapbook.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/database-recovery.css" asp-append-version="true" />
 </head>
 <body>
     <a class="it-skip-link" href="#mainContent">Skip to main content</a>
@@ -72,6 +74,10 @@
                     <a class="it-tab@(Active("home"))" data-nav="true" aria-current="@Current("home")" asp-area="" asp-controller="Home" asp-action="Index">Discover</a>
                     <a class="it-tab@(Active("tracks"))" data-nav="true" aria-current="@Current("tracks")" asp-area="" asp-controller="Tracks" asp-action="Index">Tracks</a>
                     <a class="it-tab@(Active("catalogues"))" data-nav="true" aria-current="@Current("catalogues")" asp-area="" asp-controller="Catalogues" asp-action="Index">Browse</a>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a class="it-tab@(Active("dedications"))" data-nav="true" aria-current="@Current("dedications")" asp-area="" asp-controller="Dedications" asp-action="Index">Dedications</a>
+                    }
                     @await Component.InvokeAsync("HeaderCounts")
                 </nav>
 
@@ -107,6 +113,9 @@
     </header>
     <partial name="_FeatureNavigation" />
 
+    <div id="itDatabaseRecovery" role="status" aria-live="polite" hidden>
+        <strong>Reconnecting…</strong> We’ll retry automatically.
+    </div>
     <main role="main" class="it-main" id="mainContent" tabindex="-1">
         <div id="acLoading" role="status" hidden>
             <span class="visually-hidden">Loading page…</span>
@@ -283,6 +292,7 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/after-class-feedback.js" asp-append-version="true"></script>
+    <script src="~/js/database-recovery.js" asp-append-version="true"></script>
     <script src="~/js/session.js" asp-append-version="true"></script>
     <script src="~/js/likes.js" asp-append-version="true"></script>
     <script src="~/js/player.js" asp-append-version="true"></script>

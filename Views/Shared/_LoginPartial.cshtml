@@ -18,7 +18,7 @@
     var hasPhoto = profileUserId is not null && ListenerPhotos.HasPhoto(profileUserId);
 
     <div class="dropdown">
-        <button class="it-avatar@(hasPhoto ? " it-avatar-photo" : "")" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Profile menu">
+        <button data-listener-initial="@initial" class="it-avatar@(hasPhoto ? " it-avatar-photo" : "")" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Profile menu">
             @if (hasPhoto)
             {
                 <img src="@Url.Action("Photo", "Profile", new { area = "", id = profileUserId })" alt="" width="44" height="44" />

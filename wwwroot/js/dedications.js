@@ -14,10 +14,65 @@
 
     function dialogsRoot() { return document.getElementById('dedicationDialogs'); }
 
+    var activeFilter = 'for-you';
+    var boardSearch = '';
+    var boardSort = 'recent';
+    var boardSearchTimer = null;
+
     var readerVersion = 0;
     window.addEventListener('it:before-swap', function () { readerVersion++; });
 
+    var editorVersion = 0;
+
+    async function dockComposer(url, opener) {
+        var dock = document.getElementById('dedDock');
+        if (!dock) return;
+        var version = ++editorVersion;
+        var current = dock.querySelector('dialog[open]');
+        if (current && current.dataset.url === url && opener) {
+            setMode(current, false);
+            current.querySelector('[name=toName]').focus();
+            return;
+        }
+        if (current && current.dataset.dirty && !window.confirm('Replace your unfinished dedication?')) return;
+        try {
+            var res = await fetch(url, { credentials: 'same-origin', redirect: 'manual' });
+            if (handleSessionExpiry(res)) return;
+            if (!res.ok) throw new Error();
+            var html = await res.text();
+            if (version !== editorVersion || !dock.isConnected) return;
+            dock.innerHTML = html;
+            var dialog = dock.querySelector('#dedicationComposer');
+            dialog.dataset.url = url;
+            dialog.addEventListener('input', function () { dialog.dataset.dirty = 'true'; });
+            dialog.addEventListener('close', function () {
+                dock.hidden = true;
+                if (opener && opener.isConnected) opener.focus();
+            });
+            dock.hidden = false;
+            dialog.setAttribute('open', '');
+            setupPreview(dialog);
+            if (opener) {
+                dialog.scrollIntoView({block:'nearest'});
+                dialog.querySelector('[name=toName]').focus({preventScroll:true});
+            }
+        } catch (_) {
+            dock.hidden = true;
+            announce('Could not load the designer. Select Create dedication to retry.');
+        }
+    }
+
+    function setMode(dialog, preview) {
+        dialog.querySelector('.ded-editor-fields').hidden = preview;
+        dialog.querySelector('.ded-editor-preview').hidden = !preview;
+        dialog.querySelectorAll('[data-ded-mode]').forEach(function (button) {
+            button.setAttribute('aria-pressed', String((button.dataset.dedMode === 'preview') === preview));
+        });
+        refreshPreview(dialog);
+    }
+
     async function loadInto(url, openId, opener) {
+        if (openId === 'dedicationComposer') return dockComposer(url, opener);
         var root = dialogsRoot();
         if (!root || !url) return;
         var version = ++readerVersion;
@@ -35,6 +90,7 @@
                 if (current() && opener?.isConnected) opener.focus();
             }, { once:true });
             dialog.showModal();
+
         } catch (_) {
             if (!current()) return;
             var box = document.createElement('p');
@@ -57,10 +113,32 @@
 
     window.itOpenDedication = function (url, opener) { return loadInto(url, 'dedicationReader', opener); };
 
+    function openLinkedNote() {
+        var params = new URLSearchParams(window.location.search);
+        var id = params.get('note');
+        var key = params.get('key');
+        if (id && /^[1-9][0-9]*$/.test(id) && document.getElementById('dedicationsWall')) {
+            loadInto('/dedications/details/' + encodeURIComponent(id) +
+                (key && /^[0-9a-f]{32}$/.test(key) ? '?key=' + encodeURIComponent(key) : ''), 'dedicationReader', null);
+        }
+    }
+
     async function loadWall() {
         var host = document.getElementById('dedicationsWall');
         if (!host || host.dataset.loading === 'true') return;
 
+        if (!host.closest('.ded-workspace')) {
+            var workspace = document.createElement('div');
+            workspace.className = 'ded-workspace';
+            host.before(workspace);
+            workspace.append(host);
+            var dock = document.createElement('aside');
+            dock.id = 'dedDock';
+            dock.hidden = true;
+            workspace.append(dock);
+            if (window.matchMedia('(min-width: 1000px)').matches && dialogsRoot())
+                dockComposer(dialogsRoot().dataset.composeUrl, null);
+        }
         function showLoadError() {
             host.replaceChildren();
             var message = document.createElement('p');
@@ -76,11 +154,12 @@
         }
 
         var url = host.getAttribute('data-wall-url');
+        if (url) url += '?filter=' + encodeURIComponent(activeFilter) + '&search=' + encodeURIComponent(boardSearch) + '&sort=' + encodeURIComponent(boardSort);
         if (!url) { showLoadError(); return; }
 
         var controller = new AbortController();
         host.dataset.loading = 'true';
-        host.textContent = 'Loading dedications...';
+        host.setAttribute('aria-busy', 'true');
         var timeout = window.setTimeout(function () { controller.abort(); }, 8000);
         try {
             var res = await fetch(url, {
@@ -90,12 +169,27 @@
             });
             if (handleSessionExpiry(res)) return;
             if (!res.ok) { showLoadError(); return; }
-            host.innerHTML = await res.text();
+            var html = await res.text();
+            var refocus = document.activeElement && document.activeElement.id === 'dedSearch';
+            host.innerHTML = html;
+            var searchBox = host.querySelector('#dedSearch');
+            var sortBox = host.querySelector('#dedSort');
+            if (searchBox) searchBox.value = boardSearch;
+            if (refocus && searchBox) searchBox.focus({preventScroll:true});
+            if (sortBox) sortBox.value = boardSort;
+            host.querySelectorAll('[data-ded-filter]').forEach(function (button) {
+                button.setAttribute('aria-pressed', String(button.dataset.dedFilter === activeFilter));
+            });
+            var status = host.querySelector('#dedBoardStatus');
+            if (status && activeFilter === 'mine') status.textContent = '♙　My Dedications — Manage your posted notes (edit, duplicate, archive, or delete).';
+            if (status && activeFilter === 'public') status.textContent = '♧　Public Board — Notes shared with everyone.';
+            if (status && activeFilter === 'archived') status.textContent = 'Archived notes are hidden from the public board. Restore them anytime.';
         } catch (error) {
             showLoadError();
         } finally {
             window.clearTimeout(timeout);
             host.dataset.loading = 'false';
+            host.removeAttribute('aria-busy');
         }
     }
 
@@ -104,11 +198,102 @@
     } else {
         loadWall();
     }
-    window.addEventListener('it:init-page', loadWall);
+    window.addEventListener('it:init-page', function () {
+        loadWall();
+        openLinkedNote();
+    });
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', openLinkedNote, { once:true });
+    } else {
+        openLinkedNote();
+    }
 
     document.addEventListener('click', function (e) {
         var target = e.target instanceof Element ? e.target : null;
         if (!target) return;
+
+        var mode = target.closest('[data-ded-mode]');
+        if (mode) {
+            setMode(mode.closest('dialog'), mode.dataset.dedMode === 'preview');
+            return;
+        }
+        if (target.closest('[data-ded-clear]')) {
+            var editor = target.closest('dialog');
+            editor.querySelector('form').reset();
+            delete editor.dataset.dirty;
+            setMode(editor, false);
+            return;
+        }
+        var share = target.closest('[data-ded-copy-link]');
+        if (share) {
+            var shareKey = share.getAttribute('data-ded-share-key');
+            var link = window.location.origin + '/dedications?note=' +
+                encodeURIComponent(share.getAttribute('data-ded-copy-link')) +
+                (shareKey && /^[0-9a-f]{32}$/.test(shareKey) ? '&key=' + encodeURIComponent(shareKey) : '');
+            var label = share.querySelector('span');
+            var field = share.parentElement.querySelector('.ded-manual-link');
+            function manualCopy() {
+                field.value = link;
+                field.hidden = false;
+                field.focus();
+                field.select();
+                label.textContent = 'Copy link';
+                announce('Link selected. Use your device’s Copy command.');
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(link).then(function () {
+                    field.hidden = true;
+                    label.textContent = 'Link copied';
+                    window.setTimeout(function () { label.textContent = 'Copy link'; }, 2000);
+                }).catch(manualCopy);
+            } else {
+                manualCopy();
+            }
+            return;
+        }
+
+        var filterBtn = target.closest('[data-ded-filter]');
+        if (filterBtn) {
+            activeFilter = filterBtn.getAttribute('data-ded-filter') || 'public';
+            loadWall();
+            return;
+        }
+
+        if (target.closest('[data-ded-compose]')) {
+            var composeRoot = dialogsRoot();
+            if (composeRoot) loadInto(composeRoot.getAttribute('data-compose-url'), 'dedicationComposer', target);
+            return;
+        }
+
+        var editButton = target.closest('[data-ded-edit]');
+        if (editButton) {
+            var previousDialog = editButton.closest('dialog');
+            if (previousDialog) previousDialog.close();
+            loadInto('/dedications/edit/' + encodeURIComponent(editButton.getAttribute('data-ded-edit')), 'dedicationComposer', editButton);
+            return;
+        }
+
+        var duplicateButton = target.closest('[data-ded-duplicate]');
+        if (duplicateButton) {
+            loadInto('/dedications/duplicate/' + encodeURIComponent(duplicateButton.getAttribute('data-ded-duplicate')),
+                'dedicationComposer', duplicateButton);
+            return;
+        }
+
+        var archiveButton = target.closest('[data-ded-archive]');
+        if (archiveButton) {
+            manageOwn('/dedications/archive/' + encodeURIComponent(archiveButton.getAttribute('data-ded-archive')),
+                { archived: archiveButton.getAttribute('data-archived') }, archiveButton);
+            return;
+        }
+
+        var deleteButton = target.closest('[data-ded-delete]');
+        if (deleteButton) {
+            if (window.confirm('Delete your dedication? This removes it from your collection and the public board.')) {
+                manageOwn('/dedications/delete/' + encodeURIComponent(deleteButton.getAttribute('data-ded-delete')), {}, deleteButton);
+            }
+            return;
+        }
 
         if (target.closest('#dedicateBtn')) {
             var composeRoot = dialogsRoot();
@@ -145,6 +330,8 @@
             reportBtn.disabled = true;
             var body = new URLSearchParams();
             body.set('id', reportBtn.getAttribute('data-report'));
+            if (reportBtn.getAttribute('data-report-key'))
+                body.set('key', reportBtn.getAttribute('data-report-key'));
 
             fetch('/dedications/report', {
                 method: 'POST',
@@ -170,12 +357,87 @@
         }
     });
 
+    document.addEventListener('change', function (e) {
+        var target = e.target;
+        if (!target) return;
+        if (target.id === 'dedSort') {
+            boardSort = target.value;
+            loadWall();
+        } else if (target.closest && target.closest('#dedicationComposer')) {
+            refreshPreview(target.closest('#dedicationComposer'));
+        }
+    });
+
     document.addEventListener('input', function (e) {
+        if (e.target && e.target.id === 'dedSearch') {
+            boardSearch = e.target.value;
+            if (boardSearchTimer) window.clearTimeout(boardSearchTimer);
+            boardSearchTimer = window.setTimeout(loadWall, 350);
+            return;
+        }
+        if (e.target && e.target.closest && e.target.closest('#dedicationComposer'))
+            refreshPreview(e.target.closest('#dedicationComposer'));
         if (e.target && e.target.id === 'dedicationMessage') {
             var counter = document.getElementById('dedicationCounter');
             if (counter) counter.textContent = e.target.value.length + ' / 140';
         }
     });
+
+    function setupPreview(dialog) {
+        dialog.addEventListener('invalid', function () { setMode(dialog, false); }, true);
+        refreshPreview(dialog);
+    }
+
+    function refreshPreview(dialog) {
+        if (!dialog || !dialog.querySelector) return;
+        var form = dialog.querySelector('#dedicationForm');
+        var preview = dialog.querySelector('#dedicationPreview');
+        if (!form || !preview) return;
+        function choice(key, fallback) {
+            var selected = form.querySelector('input[name="' + key + '"]:checked');
+            return selected ? selected.value : fallback;
+        }
+        preview.className = 'ded-preview-note paper-' + choice('paperTemplate', 'notebook') +
+            ' ink-' + choice('paperColor', 'cream') + ' font-' + choice('handwriting', 'diary');
+        var recipient = form.querySelector('input[name="toName"]');
+        var message = form.querySelector('textarea[name="message"]');
+        var song = form.querySelector('select[name="trackId"]');
+        var toEl = preview.querySelector('[data-preview-to]');
+        var msgEl = preview.querySelector('[data-preview-message]');
+        var songEl = preview.querySelector('[data-preview-song]');
+        var stickerEl = preview.querySelector('[data-preview-sticker]');
+        if (toEl) toEl.textContent = 'Para kay ' + (recipient && recipient.value.trim() || 'someone special');
+        if (msgEl) msgEl.textContent = message && message.value.trim() || 'Your story starts here… ♡';
+        if (songEl) songEl.textContent = '♫ ' + (song && song.selectedIndex >= 0 ? song.options[song.selectedIndex].text : 'Choose a song');
+        if (stickerEl) stickerEl.dataset.sticker = choice('sticker', 'heart');
+        var counter = dialog.querySelector('#dedicationCounter');
+        if (counter && message) counter.textContent = message.value.length + ' / 140';
+    }
+
+    async function manageOwn(url, payload, button) {
+        var wall = document.getElementById('dedicationsWall');
+        if (!wall || !button) return;
+        button.disabled = true;
+        try {
+            var body = new URLSearchParams(payload);
+            var res = await fetch(url, {
+                method: 'POST', credentials: 'same-origin', redirect: 'manual',
+                headers: { 'RequestVerificationToken': token(wall), 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: body.toString()
+            });
+            if (handleSessionExpiry(res)) return;
+            var response = await res.json();
+            if (!res.ok || !response.ok) throw new Error(response.message || 'Unable to update this note.');
+            announce(response.message || 'Dedication updated.');
+            var activeReader = button.closest('dialog');
+            if (activeReader) activeReader.close();
+            await loadWall();
+        } catch (error) {
+            announce(error.message || 'Unable to update this note.');
+        } finally {
+            button.disabled = false;
+        }
+    }
 
     document.addEventListener('submit', function (e) {
         var form = e.target;
@@ -218,7 +480,7 @@
                     if (counter) counter.textContent = '0 / 140';
                     if (errorEl) { errorEl.hidden = true; errorEl.textContent = ''; }
                     loadWall();
-                    announce('Dedication posted.');
+                    announce('Dedication saved.');
                 } else if (errorEl) {
                     errorEl.textContent = data.message || 'Something went wrong.';
                     errorEl.hidden = false;

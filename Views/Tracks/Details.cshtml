@@ -28,7 +28,13 @@
     <div class="it-track-detail-body">
         <div class="it-kicker it-kicker-dark">TRACK</div>
         <h1>@Model.Title</h1>
-        <p class="it-track-detail-artist">by @Model.Uploader?.ArtistProfile?.StageName</p>
+        <p class="it-track-detail-artist">by <a class="it-link" data-nav asp-controller="Artists" asp-action="Details" asp-route-id="@Model.UploaderId">@Model.Uploader?.ArtistProfile?.StageName</a></p>
+        @if (Model.Visibility == TrackVisibility.Public && Model.Release is { } release && release.OwnerId == Model.UploaderId)
+        {
+            <p>@CollectionService.ReleaseTypeLabel(release.ReleaseType, release.CustomTypeName) ·
+                <a class="it-link" data-nav asp-controller="Collections" asp-action="Release" asp-route-id="@release.Id">@release.Title</a>
+            </p>
+        }
         <dl class="it-track-facts">
             <div><dt>Genre</dt><dd>@(Model.Genre ?? "Not set")</dd></div>
             <div><dt>Uploaded</dt><dd>@Model.UploadedAt.ToString("MMM d, yyyy")</dd></div>

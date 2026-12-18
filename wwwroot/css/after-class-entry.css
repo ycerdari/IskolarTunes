@@ -226,3 +226,26 @@
     .ac-entry .it-auth-form { gap: 12px; }
     .ac-entry-options a, .ac-entry .it-auth-chk { font-size: .81rem; }
 }
+
+/* Bootstrap's danger utility needs more contrast against the account surfaces. */
+.ac-entry :is(h1,h2,h3,h4,h5,h6).text-danger { --bs-danger-rgb: 151, 25, 56; }
+[data-bs-theme="dark"] .ac-entry :is(h1,h2,h3,h4,h5,h6).text-danger { --bs-danger-rgb: 255, 157, 174; }
+/* Listener sign-in only. Other account pages and Discover share their own covers. */
+.ac-entry:has(#login-submit) .ac-entry-cover {
+    --login-art: url("../images/after-class/listener-login.webp");
+    background:
+        linear-gradient(155deg, #16091e9e, transparent 30%),
+        linear-gradient(0deg, #160612fa, #210819c9 21%, transparent 47%),
+        var(--login-art) 46% 40% / cover no-repeat #27122b;
+}
+@media (max-width: 900px) {
+    .ac-entry:has(#login-submit) .ac-entry-cover {
+        /* Fit the face beside the text even when the header is short and wide. */
+        --art-width: clamp(218px, 66%, clamp(290px, 45svh, 408px));
+        background:
+            linear-gradient(0deg, #1b0a204d, transparent 42%),
+            linear-gradient(90deg, #220e28, #220e28ed 7%, #220e2855 31%, transparent 60%)
+                right center / var(--art-width) 100% no-repeat,
+            var(--login-art) right 21% / var(--art-width) auto no-repeat #220e28;
+    }
+}

@@ -1,0 +1,20 @@
+#itDatabaseRecovery[hidden] { display: none; }
+#itDatabaseRecovery {
+    position: fixed;
+    z-index: 2100;
+    inset-block-start: calc(env(safe-area-inset-top, 0px) + 5rem);
+    inset-inline: 0;
+    margin-inline: auto;
+    width: fit-content;
+    max-width: calc(100% - 2rem);
+    padding: .7rem 1rem;
+    border: 1px solid #e8bb5a;
+    border-radius: 1rem;
+    background: #37121d;
+    color: #fff3dc;
+    box-shadow: 0 .3rem 1rem #17090c38;
+    pointer-events: none;
+    font: 500 .925rem/1.45 system-ui, sans-serif;
+}
+#itDatabaseRecovery strong { color: #ffd372; }
+#itDatabaseRecovery:not([hidden]) + #mainContent #acLoading { display: none; }

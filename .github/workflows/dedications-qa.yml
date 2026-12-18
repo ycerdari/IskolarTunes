@@ -1,0 +1,83 @@
+name: Dedications QA
+on:
+  push:
+    branches:
+      - feature/dedications-scrapbook-board
+      - feature/dedications-y2k-classroom
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Release build
+        env:
+          SixLaborsLicenseKey: ${{ secrets.SIXLABORS_LICENSE_KEY }}
+        run: dotnet build IskolarTunes.csproj -c Release
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: JavaScript regression suite
+        run: node --test tests/*.test.js
+      - name: Start isolated SQL Server
+        shell: bash
+        run: |
+          password="Aa1!$(openssl rand -hex 20)"
+          echo "::add-mask::$password"
+          docker run --name iskolar-qa -d -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$password" -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+          for i in {1..60}; do
+            if docker exec iskolar-qa /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$password" -C -b -Q "SELECT 1" >/dev/null 2>&1; then
+              echo "ISKOLARTUNES_SQL_TEST_CONNECTION=Server=127.0.0.1,1433;Database=IskolarTunesDedicationsTest;User Id=sa;Password=$password;TrustServerCertificate=True;Encrypt=True;" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Isolated SQL Server failed to become ready."
+          exit 1
+      - name: .NET regression and SQL migration tests
+        run: dotnet test tests/IskolarTunes.Tests/IskolarTunes.Tests.csproj -c Debug --logger "console;verbosity=normal"
+      - name: Launch the actual application on a fresh database
+        shell: bash
+        run: |
+          export ASPNETCORE_ENVIRONMENT=Development
+          export ASPNETCORE_URLS=http://127.0.0.1:5058
+          export Database__ApplyMigrationsOnStartup=true
+          export ConnectionStrings__DefaultConnection="${ISKOLARTUNES_SQL_TEST_CONNECTION/IskolarTunesDedicationsTest/IskolarTunesLaunchTest}"
+          export App__AdminEmail=launch-qa@example.invalid
+          export Seed__AdminPassword="Aa1!$(openssl rand -hex 16)"
+          echo "::add-mask::$Seed__AdminPassword"
+          dotnet bin/Debug/net11.0/IskolarTunes.dll > launch.log 2>&1 &
+          app=$!
+          trap 'kill "$app" 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            if curl --noproxy '*' -fsS http://127.0.0.1:5058/ >/dev/null 2>&1; then
+              python3 tests/application-launch-smoke.py
+              exit 0
+            fi
+            if ! kill -0 "$app" 2>/dev/null; then
+              tail -60 launch.log
+              exit 1
+            fi
+            sleep 1
+          done
+          tail -60 launch.log
+          exit 1
+      - name: Remove disposable SQL Server
+        if: always()
+        run: docker rm -f -v iskolar-qa || true

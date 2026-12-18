@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213095313_AddPlayerPhasesSixToTen";
+    public override string LastMigrationId => "20261217230300_AddDedicationScrapbook";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -184,11 +184,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
+                b.Property<string>("Bio")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("College")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime2");
 
                 b.Property<bool>("IsVerified")
                     .HasColumnType("bit");
+
+                b.Property<string>("LinksJson")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<int?>("PickReleaseId")
+                    .HasColumnType("int");
 
                 b.Property<string>("ProfilePhotoPath")
                     .HasMaxLength(255)
@@ -332,6 +346,44 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2");
 
                 b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Handwriting")
+                    .IsRequired()
+                    .HasMaxLength(24)
+                    .HasColumnType("nvarchar(24)");
+
+                b.Property<bool>("IsArchived")
+                    .HasColumnType("bit");
+
+                b.Property<string>("PaperColor")
+                    .IsRequired()
+                    .HasMaxLength(24)
+                    .HasColumnType("nvarchar(24)");
+
+                b.Property<string>("PaperTemplate")
+                    .IsRequired()
+                    .HasMaxLength(24)
+                    .HasColumnType("nvarchar(24)");
+
+                b.Property<string>("Privacy")
+                    .IsRequired()
+                    .HasMaxLength(12)
+                    .HasColumnType("nvarchar(12)");
+
+                b.Property<string>("ShareToken")
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.Property<string>("Sticker")
+                    .IsRequired()
+                    .HasMaxLength(24)
+                    .HasColumnType("nvarchar(24)");
+
+                b.Property<DateTime?>("OwnerDeletedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("UpdatedAt")
                     .HasColumnType("datetime2");
 
                 b.Property<string>("FromName")

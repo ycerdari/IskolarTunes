@@ -139,8 +139,8 @@ public class ExternalLoginModel : PageModel
             : Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/");
         if (remoteError != null)
         {
-            _logger.LogWarning("External sign-in failed: {RemoteError}", remoteError);
-            return RedirectToEntryPage(isArtist, "The external sign-in could not be completed.", isRegistration);
+            _logger.LogWarning("External sign-in callback failed on request {RequestId}.", HttpContext.TraceIdentifier);
+            return RedirectToEntryPage(isArtist, "Sign-in did not finish. Please start again from this page and use the same browser tab.", isRegistration);
         }
         var info = await _signInManager.GetExternalLoginInfoAsync();
         if (info == null)
