@@ -1,0 +1,267 @@
+/* Leave Queue at the far edge of the compact dock. At very high zoom the
+   mini player moves alongside the timeline to keep the song title readable. */
+#sigDock [data-mini-player][aria-pressed=true],
+#itExpanded .hf-aux [data-mini-player][aria-pressed=true] {
+    color: var(--it-ac);
+    box-shadow: inset 0 0 0 1px currentColor;
+}
+body.it-has-player #itPersistentPlayer #sigDock.hf-compact:not(.hf-narrow) {
+    grid-template-columns: 44px minmax(0,1fr) repeat(4,44px);
+}
+#itPersistentPlayer #sigDock.hf-compact:not(.hf-narrow) [data-panel-tab=queue] { grid-column: 6; }
+#itPersistentPlayer #sigDock.hf-compact [data-mini-player] { grid-area: 1 / 5; }
+body.it-has-player #itPersistentPlayer #sigDock.hf-narrow:not(.hf-tiny) {
+    grid-template-columns: 44px minmax(0,1fr) repeat(3,44px);
+}
+#itPersistentPlayer #sigDock.hf-narrow:not(.hf-tiny) [data-panel-tab=queue] { grid-column: 5; }
+#itPersistentPlayer #sigDock.hf-narrow [data-mini-player] { grid-column: 4; }
+#itPersistentPlayer #sigDock.hf-tiny [data-mini-player] { grid-area: 2 / 3; }
+#itPersistentPlayer #sigDock.hf-tiny .it-dock-seek { grid-column-end: 3; }
+
+/* Browser media queries do not measure the app's text zoom. Use the
+   available space inside the dock to collapse optional desktop controls. */
+#sigDock { container: dock / inline-size; }
+@container dock (width < 1040px) {
+    #sigDock .it-volume { display: none; }
+}
+@container dock (width < 890px) {
+    #sigDock:not(.hf-compact) :is(.ac-dock-art, [data-panel-tab=now]) { display: none; }
+    #sigDock:not(.hf-compact) .it-dock-seek { margin: 0; }
+}
+
+.it-mini-window, .it-mini-window body { margin: 0; height: 100%; background: #180c13; }
+.it-mini, .it-mini * { box-sizing: border-box; }
+.it-mini {
+    --mini-surface: #1c0e16;
+    --mini-paper: #fff6e9;
+    --mini-muted: #d6bfc5;
+    --mini-accent: #ffd06f;
+    --mini-gold: #ffd06f;
+    container: mini / size;
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-rows: minmax(0,1fr) auto;
+    grid-template-columns: minmax(0,1fr);
+    background: var(--mini-surface);
+    color: var(--mini-paper);
+    font: 500 14px/1.3 system-ui, sans-serif;
+    text-align: left;
+    isolation: isolate;
+}
+.it-mini[data-theme=light] {
+    --mini-surface: #fff6e9;
+    --mini-paper: #2e0e1a;
+    --mini-muted: #693746;
+    --mini-accent: #8f1e42;
+}
+.it-mini-inline {
+    position: fixed;
+    z-index: 1061;
+    top: 10px;
+    margin-top: auto;
+    right: 10px;
+    bottom: calc(var(--ac-dock-height, 96px) + var(--ac-nav-height, 0px) + 10px);
+    width: min(340px, 100% - 20px);
+    height: auto;
+    max-height: 350px;
+    min-height: 115px;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 14px 48px #14050e66, 0 0 0 1px #c9885052;
+}
+.it-mini [hidden] { display: none !important; }
+.it-mini-stage {
+    position: relative;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    isolation: isolate;
+    background: radial-gradient(ellipse at 32% 0%, #a33c48, #56192c 52%, #230f1a);
+}
+.it-mini-stage::before {
+    content: "";
+    position: absolute;
+    inset: -20px;
+    background: var(--mini-cover, none) center / cover;
+    filter: blur(15px) saturate(1.3) brightness(.68);
+    z-index: -1;
+}
+.it-mini-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.it-mini-stage:has(img:not([hidden])) .it-mini-record { display: none; }
+.it-mini-record {
+    width: clamp(48px, 100cqh - 90px, 78cqw);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #5b1226;
+    box-shadow: inset 0 0 0 1px #ffdfae57, 0 10px 26px #16081688;
+    background: conic-gradient(from -55deg,transparent,#fce9c83d 12%,transparent 26% 50%,#fce9c826,transparent 76%),
+        repeating-radial-gradient(circle,#24161d 0 1px,#120b11 1px 4px);
+}
+.it-mini-record i {
+    width: 37%;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: linear-gradient(135deg,#fff1bf,#efa845);
+    font: italic bold clamp(14px,10cqmin,44px)/1 Georgia,serif;
+}
+.it-mini-overlay {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: 1fr auto 1fr;
+    padding: 6px 10px 18px;
+    color: white;
+    background: linear-gradient(#130810c9,#13081085 48%,#130810d9);
+}
+.it-mini-top, .it-mini-transport, .it-mini-time, .it-mini-sound, .it-mini-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.it-mini-top { align-self: start; gap: 4px; }
+.it-mini-sound { margin-left: auto; }
+.it-mini-transport { justify-content: center; gap: clamp(2px,2cqw,12px); }
+.it-mini-time {
+    align-self: end;
+    margin-inline: 4px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 4px #150610;
+}
+.it-mini-time [role=status] { font-weight: 600; color: var(--mini-gold); }
+.it-mini button {
+    appearance: none;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    margin: 0;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    font: 600 12px/1.2 system-ui,sans-serif;
+    touch-action: manipulation;
+}
+.it-mini button:where(:hover) { background: #ffffff26; }
+.it-mini button:active { transform: scale(.94); }
+.it-mini :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.it-mini svg { width: 20px; height: 20px; flex-shrink: 0; }
+.it-mini svg:not([fill]) { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.it-mini [data-mini=back] { width: auto; padding-inline: 6px 10px; border-radius: 24px; }
+.it-mini [data-mini=back] svg { width: 17px; }
+.it-mini [data-mini=close] { order: 1; }
+.it-mini [data-mini=toggle] {
+    flex: none;
+    width: 54px;
+    height: 54px;
+    background: linear-gradient(150deg,#ffebad,#ffbf42 75%);
+    color: #310e19;
+    box-shadow: inset 0 1px 0 #fff9, 0 4px 16px #18060d42;
+}
+.it-mini [data-mini=toggle]:hover { filter: brightness(1.12); }
+.it-mini [data-mini=toggle] svg { width: 25px; height: 25px; }
+.it-mini.is-playing .it-mini-play, .it-mini:not(.is-playing) .it-mini-pause,
+.it-mini [aria-pressed=true] .it-mini-waves, .it-mini [aria-pressed=false] .it-mini-silent { display: none; }
+.it-mini-transport [aria-pressed=true], .it-mini [data-mini=mute][aria-pressed=true] { color: var(--mini-gold); }
+.it-mini-transport [aria-pressed=true]::after {
+    content: ""; position: absolute; bottom: 2px; width: 4px; height: 4px; background: currentColor; border-radius: 50%;
+}
+.it-mini [data-mini=repeat].is-one::before { content: "1"; position: absolute; font: 700 9px/1 system-ui; }
+.it-mini input {
+    cursor: pointer;
+    margin: 0;
+    padding: 0;
+    height: 24px;
+    accent-color: var(--mini-gold);
+}
+.it-mini-sound input { width: clamp(54px,20cqw,100px); margin-right: 6px; }
+.it-mini input.it-mini-seek {
+    appearance: none;
+    position: absolute;
+    left: 14px;
+    bottom: 0;
+    width: calc(100% - 28px);
+    background: linear-gradient(to right,var(--mini-gold) var(--progress),#fff8 var(--progress)) center / 100% 4px no-repeat;
+    color: white;
+}
+.it-mini-seek::-webkit-slider-thumb { appearance: none; background: var(--mini-gold); width: 11px; height: 11px; border-radius: 50%; }
+.it-mini-seek::-moz-range-thumb { background: var(--mini-gold); width: 11px; height: 11px; border-radius: 50%; border: none; }
+.it-mini .it-mini-seek:disabled { cursor: default; opacity: .5; }
+.it-mini-meta { padding: 10px 10px 12px 15px; gap: 10px; }
+.it-mini-meta div { min-width: 0; }
+.it-mini-meta strong, .it-mini-meta span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.it-mini-meta strong { font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
+.it-mini-meta span { font-size: 13px; color: var(--mini-muted); margin-top: 3px; }
+.it-mini-meta button { flex: none; }
+.it-mini-meta button:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.it-mini-meta button[aria-pressed=true] { color: var(--mini-accent); }
+.it-mini-meta button[aria-pressed=true] svg { fill: currentColor; }
+
+/* Keep the sleeve clear at rest. Keyboard users and touch devices always
+   have access to the same controls, including when artwork fails to load. */
+@media (hover:hover) and (pointer:fine) {
+    .it-mini-window .it-mini:not(:hover,:has(:focus-visible),.is-error) :is(.it-mini-overlay,.it-mini-seek) { opacity: 0; }
+}
+@media (prefers-reduced-motion:no-preference) {
+    .it-mini:not([data-reduced]) :is(.it-mini-overlay,.it-mini-seek) { transition: opacity .18s; }
+}
+.it-mini[data-contrast] .it-mini-overlay { background: #09040be6; }
+.it-mini[data-contrast] .it-mini-meta span { color: inherit; }
+@container mini (width < 280px) {
+    .it-mini [data-mini=back] span { display: none; }
+    .it-mini [data-mini=back], .it-mini-transport button { width: 34px; }
+    .it-mini [data-mini=toggle] { width: 44px; height: 44px; }
+    .it-mini-transport { gap: 0; }
+}
+@container mini (height < 215px) {
+    .it-mini-meta { padding-block: 4px; }
+    .it-mini-meta span { margin: 0; }
+    .it-mini-meta strong { font-size: 14px; }
+    .it-mini-overlay { padding-block: 0 16px; }
+    .it-mini [data-mini=toggle] { width: 40px; height: 40px; }
+    .it-mini-time { font-size: 11px; }
+}
+@container mini (height < 165px) {
+    .it-mini-meta, .it-mini-time { display: none; }
+    .it-mini-overlay { grid-template-rows: auto 1fr; }
+}
+
+@container mini (width < 200px) {
+    .it-mini-overlay { padding-inline: 4px; }
+    .it-mini-sound input, .it-mini-time [role=status] { display: none; }
+    .it-mini-transport button { width: 24px; }
+    .it-mini [data-mini=toggle] { width: 32px; height: 32px; }
+    .it-mini [data-mini=toggle] svg { width: 20px; }
+    .it-mini-meta { padding-inline: 8px 4px; gap: 2px; }
+}
+/* At the smallest window height keep Return and transport in the same row. */
+@container mini (height < 105px) {
+    .it-mini-overlay {
+        grid-template: 1fr / 1fr auto 1fr;
+        align-items: center;
+        padding: 0 4px 20px;
+    }
+    .it-mini-top { display: contents; }
+    .it-mini [data-mini=back] span { display: none; }
+    .it-mini [data-mini=back] { width: 36px; }
+    .it-mini-sound { grid-column: 3; grid-row: 1; }
+    .it-mini-transport { grid-column: 2; grid-row: 1; }
+}
+@container mini (height < 105px) and (width < 480px) {
+    .it-mini-sound input { display: none; }
+}
+@container mini (height < 105px) and (width < 340px) {
+    .it-mini [data-mini=shuffle], .it-mini [data-mini=repeat] { display: none; }
+}

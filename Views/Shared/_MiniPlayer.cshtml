@@ -1,0 +1,50 @@
+<template id="itMiniTemplate">
+    <section class="it-mini" aria-label="IskolarTunes mini player">
+        <div class="it-mini-stage">
+            <div class="it-mini-record" aria-hidden="true"><i>IT</i></div>
+            <img alt="" hidden />
+            <div class="it-mini-overlay">
+                <div class="it-mini-top">
+                    <button type="button" data-mini="back" aria-label="Back to tab">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m0-5 8 8M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5"/></svg>
+                        <span>Back to tab</span>
+                    </button>
+                    <button type="button" data-mini="close" aria-label="Close mini player" title="Close mini player" hidden>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                    </button>
+                    <div class="it-mini-sound">
+                        <button type="button" data-mini="mute" aria-label="Mute" aria-pressed="false">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="it-mini-waves" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="it-mini-silent" d="m16 9 6 6m0-6-6 6"/></svg>
+                        </button>
+                        <input type="range" min="0" max="1" step=".01" aria-label="Volume" />
+                    </div>
+                </div>
+                <div class="it-mini-transport" role="group" aria-label="Playback">
+                    <button type="button" data-mini="shuffle" aria-label="Shuffle" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c5 0 9 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-3m4-5c2-2 3-3 5-3h2m-3-3 3 3-3 3"/></svg>
+                    </button>
+                    <button type="button" data-mini="prev" aria-label="Previous track">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M5 5h2v14H5zm14 0v14L8 12z"/></svg>
+                    </button>
+                    <button type="button" data-mini="toggle" aria-label="Play">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><path class="it-mini-play" d="M7 4.5a1 1 0 0 1 1.5-.87l12 7.5a1 1 0 0 1 0 1.74l-12 7.5A1 1 0 0 1 7 19.5z"/><path class="it-mini-pause" d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>
+                    </button>
+                    <button type="button" data-mini="next" aria-label="Next track">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M17 5h2v14h-2zM5 5v14l11-7z"/></svg>
+                    </button>
+                    <button type="button" data-mini="repeat" aria-label="Repeat off" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V9a4 4 0 0 1 4-4h12m-3-3 3 3-3 3M20 13v2a4 4 0 0 1-4 4H4m3-3-3 3 3 3"/></svg>
+                    </button>
+                </div>
+                <div class="it-mini-time"><span>0:00</span><span role="status"></span><span>—</span></div>
+            </div>
+            <input class="it-mini-seek" type="range" min="0" max="100" step=".1" value="0" aria-label="Seek in song" disabled />
+        </div>
+        <div class="it-mini-meta">
+            <div aria-live="polite" aria-atomic="true"><strong></strong><span></span></div>
+            <button type="button" data-mini="like" aria-pressed="false" aria-label="Add to favorites">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.6 12.8C-1 7.9 5.5 1 10.6 5.5L12 7l1.4-1.5C18.5 1 25 7.9 20.4 12.8Z"/></svg>
+            </button>
+        </div>
+    </section>
+</template>
