@@ -208,7 +208,7 @@ if os.environ.get("ISKOLARTUNES_LAUNCH_FIXTURE") == "isolated-docker":
     assert re.fullmatch(r"[0-9a-f]{12}@example[.]invalid", applicant_address)
     subprocess.run(["docker", "exec", "-i", "iskolar-qa", "sh", "-c",
                     '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" '
-                    '-C -b -d IskolarTunesLaunchTest'],
+                    '-C -b -I -d IskolarTunesLaunchTest'],
                    input=f"UPDATE AspNetUsers SET EmailConfirmed=1 WHERE Email='{applicant_address}' AND EmailConfirmed=0;\nGO\n",
                    text=True, check=True)
     queue = request("/admin/artists")
