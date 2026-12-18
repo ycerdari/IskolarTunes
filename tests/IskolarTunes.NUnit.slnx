@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../IskolarTunes.csproj" />
+  <Project Path="IskolarTunes.NUnit.Tests/IskolarTunes.NUnit.Tests.csproj" />
+</Solution>
