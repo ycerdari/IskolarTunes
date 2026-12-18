@@ -193,15 +193,6 @@
 }
 .ac-secret button:hover { background: var(--it-hl); color: var(--it-tx); }
 .ac-secret [aria-pressed=false] .ac-eye-slash { display: none; }
-@media (min-width: 1100px) {
-    .ac-entry .it-auth-card:has(.ac-entry-signup) { width: min(100%, 32rem); }
-    .ac-entry-signup {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: start;
-    }
-    .ac-entry-signup > :not(.it-auth-field), .ac-entry-signup #college-other-field { grid-column: 1 / -1; }
-}
 @media (max-width: 900px) {
     .it-auth.ac-entry { display: block; }
     .ac-entry-cover {
@@ -253,4 +244,228 @@
                 right center / var(--art-width) 100% no-repeat,
             var(--login-art) right 21% / var(--art-width) auto no-repeat #220e28;
     }
+}
+
+/* Listener and Studio access. Keep recovery, verification and MFA layouts intact. */
+body:has(> .ac-entry-access) { container: access-page / inline-size; }
+.ac-entry-access .ac-entry-panel {
+    padding: 64px 5cqi 24px;
+    container: access-form / inline-size;
+}
+.ac-entry-access .it-auth-card { gap: 12px; }
+.ac-entry-access .ac-entry-album { font-size: min(8.3cqi, 17vh); }
+.ac-entry-access .ac-entry-cover { padding-inline: clamp(28px, 4cqi, 84px); }
+.ac-entry-access .ac-entry-role { margin-bottom: -4px; letter-spacing: .23em; }
+.ac-entry-access .it-auth-title { letter-spacing: -.04em; }
+/* Independent actions. Remove the shared track, including its inset shadow. */
+body .ac-entry-access .it-auth-card .it-auth-tabs {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+}
+.ac-entry-access .it-auth-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 8px 0 10px;
+    text-align: center;
+}
+.ac-entry-access .it-auth-tab { font-size: .92rem; }
+.ac-entry-access .it-auth-tab:not(.active) {
+    --sb-soft: transparent;
+    --sb-soft-edge: var(--sb-fill);
+    --sb-soft-ink: var(--sb-fill);
+}
+[data-bs-theme=light] .ac-entry-access {
+    --it-bg: #fbf4ee;
+    --ac-haze: #ef64751a;
+    --ac-inset: #f8efea;
+    --sb-ink: #fff;
+}
+@media (prefers-contrast: no-preference) {
+    [data-bs-theme=light] .ac-entry-access .it-auth-in { --ac-field-edge: #80465a; }
+}
+.ac-entry-access .it-auth-form {
+    row-gap: 12px;
+    column-gap: 16px;
+}
+.ac-entry-access .it-auth-field { gap: 4px; }
+.ac-entry-access .it-auth-field > label { font-weight: 700; }
+.ac-entry-access .it-auth-in { min-height: 3em; }
+.ac-entry-access .ac-secret button { top: calc(50% - 22px); }
+.ac-entry-access .ac-secret .it-icon { width: 22px; height: 22px; }
+.ac-entry-access .it-auth-chk,
+.ac-entry-access .ac-entry-options a { min-height: 44px; }
+.ac-entry-access .ac-entry-options { margin-block: -4px; }
+.ac-entry-access .it-auth-go { margin-top: 4px; font-size: .97rem; }
+.ac-entry-access .it-auth-link { align-self: center; padding-inline: 8px; font-weight: 700; }
+.ac-entry-access .ac-entry-confirm {
+    flex-wrap: wrap;
+    column-gap: .35em;
+    align-content: center;
+    margin-block: -6px;
+    font-size: .84rem;
+}
+.ac-entry-confirm span { color: var(--it-mu); font-weight: 400; }
+.ac-entry-access .it-auth-or { font-size: .875rem; }
+.ac-entry-access .it-auth-external {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    gap: 12px;
+}
+.ac-entry-access .it-auth-external .it-auth-gb {
+    --sb-btn-image: none;
+    gap: 8px;
+    min-height: 44px;
+    height: auto;
+    padding: 8px;
+    font-weight: 700;
+}
+[data-bs-theme=light] .ac-entry-access .it-auth-gb {
+    --sb-soft: #fef9f5;
+    --sb-soft-edge: #ae6475;
+}
+.ac-entry-access .it-auth-gb svg { flex: none; }
+.ac-entry-access .it-auth-card > .it-auth-link:last-child { margin-top: -4px; }
+
+/* Give long artist labels and help text their own shared rows. */
+.ac-entry-access .it-auth-field small {
+    color: var(--it-mu);
+    font-size: .8125rem;
+    line-height: 1.45;
+}
+.ac-entry-access textarea.it-auth-in {
+    height: auto;
+    padding-block: 10px;
+    field-sizing: content;
+    max-height: 14rem;
+    resize: vertical;
+}
+.ac-entry-access .ac-entry-signup > .it-auth-chk { align-items: flex-start; padding-top: 6px; }
+.ac-entry-access .ac-entry-signup > .it-auth-chk input { margin-top: 2px; }
+@container access-form (width >= 26rem) {
+    .ac-entry .it-auth-card:has(.ac-entry-signup) { width: min(100%, 32rem); }
+    .ac-entry-signup {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+    .ac-entry-signup > :not(.it-auth-field), .ac-entry-signup #college-other-field { grid-column: 1 / -1; }
+    .ac-entry-access.ac-entry-studio .it-auth-card:has(.ac-entry-signup) { width: min(100%, 35rem); }
+    .ac-entry-access .ac-entry-signup .it-auth-field:has(small) > label { align-self: end; }
+    .ac-entry-access .ac-entry-signup .it-auth-field:has(small) {
+        display: grid;
+        grid-row: span 4;
+        grid-template-rows: subgrid;
+        align-self: stretch;
+        align-items: start;
+    }
+}
+@container access-page (width <= 900px) {
+    .it-auth.ac-entry-access { display: block; }
+    .ac-entry-access .ac-entry-cover {
+        position: relative;
+        isolation: isolate;
+        height: clamp(142px, 22svh, 200px);
+        padding: 18px 6cqi;
+    }
+    .ac-entry-access .it-auth-logo { width: 30px; height: 30px; }
+    .ac-entry-access .it-auth-brand { font-size: 1.12rem; gap: 8px; }
+    .ac-entry-access .ac-entry-route, .ac-entry-access .ac-entry-place { display: none; }
+    .ac-entry-access .ac-entry-sleeve { padding: 0; }
+    .ac-entry-access .ac-entry-album { font-size: min(10cqi, 3.8rem); margin: 0; }
+    .ac-entry-access .it-auth-toggle { top: 12px; right: 5cqi; }
+    .ac-entry-access .ac-entry-panel { padding: 24px 6cqi; }
+    .ac-entry-access .it-auth-tabs { gap: 12px; margin-block: 2px 8px; }
+    .ac-entry-access .it-auth-title { font-size: 1.9rem; }
+    .ac-entry-access .ac-entry-photos::after { background: linear-gradient(90deg, #150609d9, #15060933 92%); }
+    .ac-entry-access .ac-entry-motion { inset: auto 5cqi 12px auto; }
+    .ac-entry-access .it-auth-card:not(:has(.ac-entry-signup)) { width: min(100%, 28rem); }
+}
+@container access-page (width < 250px) {
+    .ac-entry-access .it-auth-brand { font-size: 0; gap: 0; min-width: 44px; min-height: 44px; }
+    .ac-entry-access .ac-entry-album { font-size: 11cqi; }
+    .ac-entry-access .it-auth-title { font-size: min(1.9rem, 18cqi); }
+    .ac-entry-access .ac-entry-role::before { display: none; }
+    .ac-entry-access .it-auth-tabs { grid-template-columns: 1fr; }
+}
+
+/* Change only the photograph. The lettering, route and brand stay put. */
+.ac-entry-photos, .ac-entry-photos img, .ac-entry-photos::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.ac-entry-photos { z-index: -1; }
+.ac-entry-photos img {
+    object-fit: cover;
+    object-position: var(--subject-x, 50%) var(--subject-y, 50%);
+}
+/* Keep faces and instruments in view in both the tall cover and the mobile strip. */
+.ac-entry-photos [src$="train-window.jpg"] { --subject-x: 77%; --subject-y: 43%; }
+.ac-entry-photos [src$="flowers.jpg"] { --subject-y: 36%; }
+.ac-entry-photos [src$="bus-ride.jpg"] { --subject-x: 35%; --subject-y: 49%; }
+.ac-entry-photos [src$="instruments.jpg"] { --subject-x: 57%; --subject-y: 47%; }
+.ac-entry-photos [src$="on-the-rug.jpg"] { --subject-y: 45%; }
+.ac-entry-photos [src$="record-player.jpg"] { --subject-y: 56%; }
+.ac-entry-photos [src$="duet.jpg"] { --subject-y: 64%; }
+.ac-entry-photos [src$="guitar.jpg"] { --subject-y: 55%; }
+.ac-entry-photos [src$="camera.jpg"] { --subject-x: 62%; --subject-y: 23%; }
+.ac-entry-photos [src$="afternoon.jpg"] { --subject-y: 44%; }
+.ac-entry-photos [src$="shared-song.jpg"] { --subject-y: 35%; }
+.ac-entry-photos [src$="shoreline.jpg"] { --subject-x: 40%; --subject-y: 55%; }
+.ac-entry-photos [src$="gulls.jpg"] { --subject-y: 67%; }
+.ac-entry-photos [src$="mountains.jpg"],
+.ac-entry-photos [src$="sunset-session.jpg"] { --subject-y: 76%; }
+.ac-entry-photos [src$="golden-hour.jpg"] { --subject-y: 42%; }
+.ac-entry-photos [src$="silhouettes.jpg"] { --subject-x: 41%; --subject-y: 46%; }
+.ac-entry-photos [src$="records.jpg"] { --subject-y: 30%; }
+.ac-entry-photos [src$="singer.jpg"] { --subject-y: 20%; }
+@media (min-width: 920px) and (max-aspect-ratio: 2/1) {
+    /* Place low subjects above the title, blending the last part into the dark footer. */
+    .ac-entry-photos :is([src$="duet.jpg"], [src$="guitar.jpg"], [src$="shoreline.jpg"],
+        [src$="gulls.jpg"], [src$="mountains.jpg"], [src$="sunset-session.jpg"], [src$="on-the-rug.jpg"]) {
+        height: 82%;
+        --subject-y: 95%;
+    }
+}
+.ac-entry-photos::after {
+    content: "";
+    background: linear-gradient(155deg, #100409bf, transparent 38%),
+        linear-gradient(0deg, #160612 18%, #210819bb 28%, transparent 55%);
+}
+.ac-entry-photos img + img { animation: ac-entry-fade 3s ease-in-out; }
+.ac-entry-photos [data-fade="soft"] { --fade-from: blur(5px); }
+.ac-entry-photos [data-fade="warm"] { --fade-from: sepia(.65) brightness(.85); }
+.ac-entry-photos [data-fade="muted"] { --fade-from: grayscale(.95); }
+.ac-entry-photos:has(+ .ac-entry-motion.is-paused) img + img { animation-play-state: paused; }
+@keyframes ac-entry-fade {
+    from { opacity: 0; filter: var(--fade-from, none); }
+    to { opacity: 1; filter: none; }
+}
+.ac-entry-motion {
+    position: absolute;
+    top: clamp(28px, 4vw, 84px);
+    right: clamp(28px, 4vw, 84px);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: white;
+    background: #1b0814b3;
+    border: 1px solid #ffffff66;
+    border-radius: 50%;
+}
+.ac-entry-motion:hover { background: #1b0814; }
+.ac-entry-access .ac-entry-motion:focus-visible { outline-color: white; }
+.ac-entry-motion:not(.is-paused) .ac-entry-play,
+.ac-entry-motion.is-paused .ac-entry-pause { display: none; }
+[data-it-rmot] .ac-entry-photos img + img { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+    .ac-entry-photos img + img { animation: none; }
 }

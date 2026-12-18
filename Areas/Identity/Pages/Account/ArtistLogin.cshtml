@@ -37,7 +37,9 @@
         </div>
         <button type="submit" class="it-auth-go">Sign in</button>
     </form>
-    <a class="it-auth-link" asp-page="/Account/ResendEmailConfirmation">Need to confirm your email? Request a new link</a>
+    <a class="it-auth-link ac-entry-confirm" asp-page="/Account/ResendEmailConfirmation">
+        <span>Need to confirm your email?</span> Request a new link
+    </a>
 
     <partial name="_ExternalLoginButtons" model="Model.ExternalLogins" />
 
