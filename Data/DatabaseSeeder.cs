@@ -327,11 +327,14 @@ public sealed class DatabaseSeeder
         CancellationToken cancellationToken)
     {
         var audioFileName = $"demo-{seed.Key}.wav";
-        var track = await _db.Tracks
+        // A hidden sample is still present. Do not recreate it on startup.
+        var track = await _db.Tracks.IgnoreQueryFilters()
             .Include(item => item.TrackGenres)
             .SingleOrDefaultAsync(
                 item => item.UploaderId == artist.Id && item.OriginalFileName == audioFileName,
                 cancellationToken);
+        if (track?.OwnerDeletedAt != null || track?.AdminDeletedAt != null || track?.ActiveTakedownReportId != null)
+            return track;
         await EnsureDemoAudioAsync(audioFileName, seed.Frequency, cancellationToken);
 
         if (track == null)
@@ -456,6 +459,7 @@ public sealed class DatabaseSeeder
         foreach (var seed in DemoDedications.Take(local ? DemoDedications.Length : 3))
         {
             var track = tracks[seed.TrackKey];
+            if (track.OwnerDeletedAt != null || track.AdminDeletedAt != null || track.ActiveTakedownReportId != null) continue;
             var existing = await _db.Dedications.IgnoreQueryFilters().FirstOrDefaultAsync(
                 item => item.FromUserId == listener.Id && item.TrackId == track.Id && item.Message == seed.Message,
                 cancellationToken);

@@ -21,6 +21,8 @@ public sealed class AdminAccountTransferService
 
     public async Task<string?> TransferAsync(AdminAccountTransferViewModel input, string initiatedByUserId, CancellationToken cancellationToken = default)
     {
+        if (input.Confirmation != "TRANSFER" || string.IsNullOrWhiteSpace(input.AuditReason) || input.AuditReason.Length > 300)
+            return "Enter a transfer reason and type TRANSFER to confirm.";
         if (input.SourceUserId == input.DestinationUserId) return "Choose two different accounts.";
 
         await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
@@ -32,6 +34,9 @@ public sealed class AdminAccountTransferService
             .SingleOrDefaultAsync(user => user.Id == input.DestinationUserId, cancellationToken);
         if (source == null || destination == null) return "The source or destination account could not be found.";
         if (source.AdminArchivedAt == null) return "Archive the source account before transferring its content.";
+        if (await _db.AdminAccountTransfers.AnyAsync(t => t.SourceUserId == source.Id
+            && t.CreatedAt >= source.AdminArchivedAt.Value, cancellationToken))
+            return "This archived account has already been transferred.";
         if (destination.AdminArchivedAt != null || destination.AdminSuspendedAt != null)
             return "The destination account must be active.";
 

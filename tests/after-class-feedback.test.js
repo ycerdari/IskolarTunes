@@ -38,7 +38,7 @@ function setup() {
         baseURI: 'https://example.test/',
         getElementById: id => nodes[id] ||= element(),
         querySelector: () => null,
-        addEventListener() {}
+        addEventListener(name, handler) { this[name] = handler; }
     };
     const timers = new Set();
     const context = {
@@ -157,4 +157,22 @@ test('password visibility controls are independent and reset on pagehide', () =>
     for (const reset of pageHide) reset();
     assert.equal(fields[0].type, 'password');
     assert.equal(controls[0].attributes['aria-pressed'], 'false');
+});
+
+test('bulk transfer review identifies both accounts and cancellation leaves the form untouched', async () => {
+    const { context, nodes } = setup();
+    const form = element();
+    form.isConnected = true;
+    form.dataset = { review: 'Transfer?', transfer: 'yes', impact: 'No automatic undo.' };
+    const names = { SourceUserId: 'Old account', DestinationUserId: 'New account' };
+    form.elements = { namedItem: name => ({ selectedOptions: [{ textContent: names[name] }] }) };
+    let submitted = 0;
+    form.requestSubmit = () => submitted++;
+    const event = { target: form, preventDefault() { this.defaultPrevented = true; } };
+    context.document.submit(event);
+    assert.equal(event.defaultPrevented, true);
+    assert.equal(nodes.acConfirm.querySelector('p').textContent, 'Old account → New account. No automatic undo.');
+    nodes.acConfirm.close('cancel');
+    await Promise.resolve();
+    assert.equal(submitted, 0);
 });

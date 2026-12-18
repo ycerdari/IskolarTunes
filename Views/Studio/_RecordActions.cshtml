@@ -28,9 +28,9 @@
                     <button class="it-pill it-pill-ghost" type="submit" disabled="@pending">@(pending ? "Publish after approval" : "Publish")</button>
                 }
             </form>
-            <form asp-controller="Studio" asp-action="Delete" method="post" data-delete-confirm="Deleting “@track.Title” cannot be undone.">
+            <form asp-controller="Studio" asp-action="Delete" method="post" data-review="Move to Trash?" data-impact="“@track.Title” will stop playing for listeners. You can restore it as a draft. Permanent deletion is locked for @TrackRecovery.MinimumDays days.">
                 <input type="hidden" name="id" value="@track.Id" />
-                <button class="it-studio-delete" type="submit" aria-label="Delete @track.Title">Delete</button>
+                <button class="it-studio-delete" type="submit" aria-label="Move @track.Title to Trash">Move to Trash</button>
             </form>
         </div>
     </details>

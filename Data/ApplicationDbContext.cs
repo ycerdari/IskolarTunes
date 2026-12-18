@@ -29,6 +29,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<LibrarySavedRelease> LibrarySavedReleases => Set<LibrarySavedRelease>();
     public DbSet<LibrarySavedArtist> LibrarySavedArtists => Set<LibrarySavedArtist>();
     public DbSet<PlaylistTrack> PlaylistTracks => Set<PlaylistTrack>();
+    public DbSet<TrackMediaRemoval> TrackMediaRemovals => Set<TrackMediaRemoval>();
     public DbSet<TrackLike> TrackLikes { get; set; }
     public DbSet<TrackPlay> TrackPlays { get; set; }
     public DbSet<UserSetting> UserSettings => Set<UserSetting>();
@@ -132,7 +133,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         builder.Entity<Track>(e =>
         {
-            e.HasQueryFilter(track => track.AdminDeletedAt == null && track.ActiveTakedownReportId == null
+            e.HasQueryFilter(track => track.AdminDeletedAt == null && track.ActiveTakedownReportId == null && track.OwnerDeletedAt == null
                 && (track.ReleaseId == null || track.Release == null || track.Release.AdminDeletedAt == null)
                 && track.Uploader != null
                 && track.Uploader.AdminSuspendedAt == null
@@ -156,7 +157,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         builder.Entity<SongStoryChapter>(e =>
         {
-            e.HasQueryFilter(item => item.Track.AdminDeletedAt == null && item.Track.ActiveTakedownReportId == null
+            e.HasQueryFilter(item => item.Track.AdminDeletedAt == null && item.Track.ActiveTakedownReportId == null && item.Track.OwnerDeletedAt == null
                 && item.Track.Uploader != null
                 && item.Track.Uploader.AdminSuspendedAt == null
                 && item.Track.Uploader.AdminArchivedAt == null
@@ -173,7 +174,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         builder.Entity<TrackGenre>(e =>
         {
-            e.HasQueryFilter(item => item.Track != null && item.Track.AdminDeletedAt == null && item.Track.ActiveTakedownReportId == null
+            e.HasQueryFilter(item => item.Track != null && item.Track.AdminDeletedAt == null && item.Track.ActiveTakedownReportId == null && item.Track.OwnerDeletedAt == null
                 && item.Track.Uploader != null
                 && item.Track.Uploader.AdminSuspendedAt == null
                 && item.Track.Uploader.AdminArchivedAt == null
@@ -254,7 +255,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         // One like per user per track
         builder.Entity<TrackLike>()
-            .HasQueryFilter(like => like.Track != null && like.Track.AdminDeletedAt == null && like.Track.ActiveTakedownReportId == null
+            .HasQueryFilter(like => like.Track != null && like.Track.AdminDeletedAt == null && like.Track.ActiveTakedownReportId == null && like.Track.OwnerDeletedAt == null
                 && like.Track.Uploader != null
                 && like.Track.Uploader.AdminSuspendedAt == null
                 && like.Track.Uploader.AdminArchivedAt == null
@@ -278,7 +279,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         // Track-first supports per-track history queries; date-first supports the weekly ranking range.
         builder.Entity<TrackPlay>()
-            .HasQueryFilter(play => play.Track != null && play.Track.AdminDeletedAt == null && play.Track.ActiveTakedownReportId == null
+            .HasQueryFilter(play => play.Track != null && play.Track.AdminDeletedAt == null && play.Track.ActiveTakedownReportId == null && play.Track.OwnerDeletedAt == null
                 && play.Track.Uploader != null
                 && play.Track.Uploader.AdminSuspendedAt == null
                 && play.Track.Uploader.AdminArchivedAt == null
@@ -307,7 +308,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 && item.Playlist.Owner != null
                 && item.Playlist.Owner.AdminSuspendedAt == null
                 && item.Playlist.Owner.AdminArchivedAt == null
-                && item.Track != null && item.Track.AdminDeletedAt == null && item.Track.ActiveTakedownReportId == null
+                && item.Track != null && item.Track.AdminDeletedAt == null && item.Track.ActiveTakedownReportId == null && item.Track.OwnerDeletedAt == null
                 && item.Track.Uploader != null
                 && item.Track.Uploader.AdminSuspendedAt == null
                 && item.Track.Uploader.AdminArchivedAt == null
@@ -366,7 +367,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 && item.Folder.Owner != null
                 && item.Folder.Owner.AdminSuspendedAt == null
                 && item.Folder.Owner.AdminArchivedAt == null
-                && (item.Track == null || (item.Track.AdminDeletedAt == null && item.Track.ActiveTakedownReportId == null
+                && (item.TrackId == null || (item.Track != null && item.Track.AdminDeletedAt == null && item.Track.ActiveTakedownReportId == null && item.Track.OwnerDeletedAt == null
                     && item.Track.Uploader != null
                     && item.Track.Uploader.AdminSuspendedAt == null
                     && item.Track.Uploader.AdminArchivedAt == null
@@ -429,8 +430,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.HasQueryFilter(dedication => dedication.OwnerDeletedAt == null && dedication.AdminDeletedAt == null
                 && (dedication.FromUser == null
                     || (dedication.FromUser.AdminSuspendedAt == null && dedication.FromUser.AdminArchivedAt == null))
-                && (dedication.Track == null
-                    || (dedication.Track.AdminDeletedAt == null && dedication.Track.ActiveTakedownReportId == null
+                && (dedication.TrackId == null
+                    || (dedication.Track != null && dedication.Track.AdminDeletedAt == null && dedication.Track.ActiveTakedownReportId == null && dedication.Track.OwnerDeletedAt == null
                         && (dedication.Track.Release == null || dedication.Track.Release.AdminDeletedAt == null)
                         && dedication.Track.Uploader != null
                         && dedication.Track.Uploader.AdminSuspendedAt == null

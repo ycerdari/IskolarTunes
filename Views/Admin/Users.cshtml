@@ -38,8 +38,8 @@
     <section class="border rounded p-3 mb-4" aria-labelledby="transfer-account-heading">
         <h2 class="h4" id="transfer-account-heading">Transfer archived account content</h2>
         <p class="text-secondary">Moves owned content, likes, plays, library saves, and authored dedications. Report records remain attributed to the original reporter. Artist content may create a Pending Artist profile.</p>
-        <form asp-action="TransferAccount" method="post" class="row g-3">
-            <label class="small">Audit reason (optional)<input class="form-control form-control-sm" name="AuditReason" maxlength="300" /></label>
+        <form asp-action="TransferAccount" data-transfer="yes" data-review="Transfer this account’s content?" data-impact="This moves content, including Trash, and merges history. There is no automatic undo." method="post" class="row g-3">
+            <label class="small">Transfer reason<input required class="form-control form-control-sm" name="AuditReason" maxlength="300" /></label>
             <div class="col-md-5">
                 <label class="form-label" for="source-user">Archived source account</label>
                 <select id="source-user" name="SourceUserId" class="form-select" required>
@@ -64,6 +64,9 @@
                 <label class="form-label" for="transfer-stage">Stage name if destination needs an Artist profile</label>
                 <input id="transfer-stage" name="NewArtistStageName" class="form-control" maxlength="60" />
             </div>
+            <label class="col-md-6">Check both accounts, then type <strong>TRANSFER</strong> to confirm.
+                <input class="form-control" name="Confirmation" autocomplete="off" pattern="TRANSFER" required />
+            </label>
             <div class="col-12"><button type="submit" class="it-pill">Transfer content and history</button></div>
         </form>
     </section>
@@ -120,7 +123,7 @@
                                 }
                                 else
                                 {
-                                    <form asp-action="UpdateUser" method="post" class="d-grid gap-2">
+                                    <form asp-action="UpdateUser" data-review="Save account changes?" data-impact="Review roles and sign-in access for @account.FullName. Suspension or archival hides public content." method="post" class="d-grid gap-2">
                                         <label class="small">Audit reason (optional)<input class="form-control form-control-sm" name="AuditReason" maxlength="300" /></label>
                                         <input type="hidden" name="UserId" value="@account.Id" />
                                         <input type="hidden" name="Search" value="@Model.Search" />

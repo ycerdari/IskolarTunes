@@ -40,7 +40,8 @@ public sealed class PlaylistEditor(ApplicationDbContext db, UserSettingsService 
         foreach (var batch in distinct.Chunk(500))
             if (await allowed.CountAsync(t => batch.Contains(t.Id), ct) != batch.Length) return null;
 
-        var links = creating ? new List<PlaylistTrack>() : await db.PlaylistTracks
+        // Reserve hidden slots as well, after authorizing and locking the playlist.
+        var links = creating ? new List<PlaylistTrack>() : await db.PlaylistTracks.IgnoreQueryFilters()
             .Where(p => p.PlaylistId == playlist.Id).OrderBy(p => p.Position).ThenBy(p => p.TrackId).ToListAsync(ct);
         int added = 0;
         if (change.Original != null)

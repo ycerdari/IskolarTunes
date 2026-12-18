@@ -83,6 +83,8 @@ public class DedicationSqlMigrationTests
             d.FromUserId == poster.Id && d.TrackId == null && d.IsHidden && d.OwnerDeletedAt != null));
         await db.Tracks.Where(t => t.Id == track.Id).ExecuteDeleteAsync();
 
+        await VerifyRecoveryAsync(db, artist.Id, poster.Id);
+
         // Simulate a track that was returned to public after a legacy takedown.
         var legacySong = new Track { Title = "Legacy", UploaderId = artist.Id, FileFormat = "mp3", AudioFilePath = "legacy.mp3" };
         db.TakedownReports.Add(new TakedownReport { Track = legacySong, Status = ModerationReportStatus.ActionTaken, Reason = "Legacy decision" });
@@ -99,5 +101,87 @@ public class DedicationSqlMigrationTests
         Assert.Contains(scrapbook, await db.Database.GetAppliedMigrationsAsync());
         Assert.False(db.Database.HasPendingModelChanges());
         Assert.Equal(1, await db.Dedications.IgnoreQueryFilters().CountAsync(d => d.Message == "Legacy note"));
+    }
+
+    private sealed class RecoveryClock : TimeProvider
+    {
+        public DateTimeOffset Current { get; set; } = DateTimeOffset.UtcNow;
+        public override DateTimeOffset GetUtcNow() => Current;
+    }
+
+    private static async Task VerifyRecoveryAsync(ApplicationDbContext db, string owner, string listener)
+    {
+        var root = Directory.CreateTempSubdirectory("track-recovery-");
+        try
+        {
+            var clock = new RecoveryClock();
+            var recovery = new TrackRecovery(db, clock, new DedicationService(db, new NotificationService(db)));
+            var audio = $"{Guid.NewGuid():N}.mp3";
+            var cover = $"{Guid.NewGuid():N}.jpg";
+            var original = Path.Combine(root.CreateSubdirectory("audio").FullName, audio);
+            var artwork = Path.Combine(root.CreateSubdirectory("covers").FullName, cover);
+            var variant = Path.Combine(root.CreateSubdirectory("variants").FullName, AudioVariants.Name(audio));
+            foreach (var file in new[] { original, artwork, variant }) await File.WriteAllTextAsync(file, "fixture");
+            var song = new Track { Title = "Recoverable", FileFormat = "mp3", AudioFilePath = audio,
+                CoverImagePath = cover, UploaderId = owner };
+            db.TrackLikes.Add(new TrackLike { Track = song, UserId = listener });
+            db.PlaylistTracks.Add(new PlaylistTrack { Track = song, Playlist = new Playlist { OwnerId = listener, Name = "Test" }, Position = 3 });
+            db.FolderItems.Add(new FolderItem { Track = song, Folder = new Folder { OwnerId = listener, Name = "Test" } });
+            db.Dedications.Add(new Dedication { Track = song, Message = "Fixture", FromName = "QA", ToName = "QA" });
+            await db.SaveChangesAsync();
+            var id = song.Id;
+            db.ChangeTracker.Clear();
+            Assert.True(await recovery.MoveAsync(owner, id));
+            db.ChangeTracker.Clear();
+            var version = (await recovery.Trash(owner).SingleAsync()).OwnerDeletedAt!.Value.Ticks;
+            Assert.False(await db.FolderItems.AnyAsync(i => i.TrackId == id));
+            Assert.False(await db.Dedications.AnyAsync(i => i.TrackId == id));
+            Assert.False(await db.TrackLikes.AnyAsync(i => i.TrackId == id));
+            Assert.True(await recovery.RestoreAsync(owner, id, version));
+            db.ChangeTracker.Clear();
+            Assert.Equal(3, (await db.PlaylistTracks.SingleAsync(i => i.TrackId == id)).Position);
+            Assert.True(await db.TrackLikes.AnyAsync(i => i.TrackId == id));
+            Assert.True(await db.FolderItems.AnyAsync(i => i.TrackId == id));
+            Assert.True(await db.Dedications.AnyAsync(i => i.TrackId == id));
+            Assert.Equal(TrackVisibility.Draft, (await db.Tracks.SingleAsync(t => t.Id == id)).Visibility);
+            clock.Current = clock.Current.AddDays(1);
+            Assert.True(await recovery.MoveAsync(owner, id));
+            db.ChangeTracker.Clear();
+            var stamp = (await recovery.Trash(owner).SingleAsync()).OwnerDeletedAt!.Value.Ticks;
+            clock.Current = clock.Current.AddDays(30).AddTicks(-1);
+            Assert.False(await recovery.PermanentlyDeleteAsync(owner, id, stamp, $"DELETE {id}"));
+            clock.Current = clock.Current.AddTicks(1);
+            Assert.False(await recovery.PermanentlyDeleteAsync(owner, id, version, $"DELETE {id}"));
+            Assert.True(await recovery.PermanentlyDeleteAsync(owner, id, stamp, $"DELETE {id}"));
+            Assert.False(await db.Tracks.IgnoreQueryFilters().AnyAsync(t => t.Id == id));
+            Assert.False(await db.FolderItems.IgnoreQueryFilters().AnyAsync(i => i.TrackId == id));
+            Assert.True(await db.Dedications.IgnoreQueryFilters().AnyAsync(i => i.Message == "Fixture" && i.TrackId == null && i.IsHidden));
+            Assert.True(File.Exists(original));
+            var log = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+            Assert.True(await recovery.CleanAsync(listener, root.FullName, log));
+            Assert.True(File.Exists(original));
+            // A directory in place of a file simulates a failed filesystem operation.
+            File.Delete(original);
+            Directory.CreateDirectory(original);
+            Assert.False(await recovery.CleanAsync(owner, root.FullName, log));
+            Assert.True(await db.TrackMediaRemovals.AnyAsync());
+            Directory.Delete(original);
+            await File.WriteAllTextAsync(original, "fixture");
+            Assert.True(await recovery.CleanAsync(owner, root.FullName, log));
+            Assert.False(File.Exists(original));
+            Assert.False(File.Exists(variant));
+            Assert.False(File.Exists(artwork));
+            // Another track, even when hidden, keeps its media.
+            await File.WriteAllTextAsync(original, "shared");
+            db.Tracks.Add(new Track { Title = "Shared", FileFormat = "mp3", UploaderId = owner,
+                AudioFilePath = audio, AdminDeletedAt = DateTime.UtcNow });
+            db.TrackMediaRemovals.Add(new TrackMediaRemoval { OwnerId = owner, AudioName = audio });
+            await db.SaveChangesAsync();
+            Assert.True(await recovery.CleanAsync(owner, root.FullName, log));
+            Assert.True(File.Exists(original));
+            Assert.Empty(await db.TrackMediaRemovals.ToListAsync());
+            db.ChangeTracker.Clear();
+        }
+        finally { root.Delete(true); }
     }
 }

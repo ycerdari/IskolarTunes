@@ -76,3 +76,13 @@ This change uses the existing Identity schema. Verify mail delivery on staging b
 - An admin without a configured second factor must finish authenticator setup before accessing the application. Verify the code and store the ten single-use recovery codes privately, separate from the device. Test a fresh sign-in before ending the setup session. An existing admin session may require a new sign-in.
 - To replace a lost device, use a recovery code at the second-factor prompt, reset the authenticator in account settings and enroll the replacement. Store the new codes. Without a device or recovery codes, use the project's verified account recovery process. There is no automatic administrator exemption.
 - The next authenticated controller or Razor Page request checks account status and the current security stamp. This adds one projected user lookup to those requests. It cannot recall audio already downloaded or stop a response already in progress.
+
+## Artist track recovery
+
+Apply the EF migration `20261218070000_AddTrackRecovery` before running this version. Back up the database and private uploads together. Earlier permanent deletions cannot be recovered from this migration.
+
+- **Studio → My tracks → Trash** hides a track and retains its files, likes, plays, folder entries, dedications and playlist positions. Restoring returns a draft. Publish separately when appropriate.
+- **30 days** is the minimum protection period from the most recent move to Trash. There is no automatic purge. After that period the owner may type the exact deletion phrase in Trash. Open reports block permanent removal. Administrator archives and takedowns remain separate.
+- Permanent removal commits the database changes and a cleanup record together. It hides and detaches linked dedications. Cleanup only removes unshared, generated upload names and their audio variants. Legacy or manually named assets require separate review. Retry failed file operations in Trash. A retry processes up to 25 pending jobs.
+- Administrator transfers move ownership of trashed tracks too. Verify both accounts, supply a reason and type `TRANSFER`. The same archive period cannot be transferred twice.
+- The migration refuses to roll back while artist trash or cleanup records remain. Restore affected tracks as drafts and complete cleanup before downgrading. Never empty Trash to force a rollback.

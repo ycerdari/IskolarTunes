@@ -4,13 +4,6 @@
             document.querySelectorAll('audio').forEach(other => { if (other !== event.target) other.pause(); });
         }
     }, true);
-    document.querySelectorAll('[data-delete-confirm]').forEach(form => {
-        form.addEventListener('submit', event => {
-            const text = form.dataset.deleteConfirm || 'This cannot be undone.';
-            if (window.itFeedback) window.itFeedback.confirmSubmit(event, 'Delete track?', text, 'Delete track');
-            else if (!window.confirm(text)) event.preventDefault();
-        });
-    });
 })();
 
 (() => {

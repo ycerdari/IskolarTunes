@@ -28,7 +28,7 @@ public sealed class AdminContentService
         {
             case "tracks":
                 rows = await _db.Tracks.IgnoreQueryFilters().AsNoTracking()
-                    .Where(track => (includeDeleted || track.AdminDeletedAt == null)
+                    .Where(track => track.OwnerDeletedAt == null && (includeDeleted || track.AdminDeletedAt == null)
                         && (string.IsNullOrEmpty(normalizedSearch) || track.Title.Contains(normalizedSearch)
                             || (track.Description != null && track.Description.Contains(normalizedSearch))
                             || (track.Genre != null && track.Genre.Contains(normalizedSearch))))
@@ -139,6 +139,7 @@ public sealed class AdminContentService
             case "tracks":
                 var track = await _db.Tracks.IgnoreQueryFilters().SingleOrDefaultAsync(item => item.Id == input.Id, cancellationToken);
                 if (track == null) return "That track could not be found.";
+                if (track.OwnerDeletedAt != null) return "This track is in artist trash.";
                 if (track.ActiveTakedownReportId != null) return "Restore this track in Reports before editing it.";
                 if (string.IsNullOrWhiteSpace(input.Title)) return "A track title is required.";
                 track.Title = input.Title.Trim();
@@ -225,6 +226,7 @@ public sealed class AdminContentService
             case "tracks":
                 var track = await _db.Tracks.IgnoreQueryFilters().SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
                 if (track == null) return "That track could not be found.";
+                if (track.OwnerDeletedAt != null) return "This track is in artist trash.";
                 track.AdminDeletedAt = deleted ? track.AdminDeletedAt ?? DateTime.UtcNow : null;
                 break;
             case "releases":

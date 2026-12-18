@@ -32,7 +32,8 @@ public class Track
 
     public TrackVisibility Visibility { get; set; } = TrackVisibility.Public;
     [ConcurrencyCheck] public int? ActiveTakedownReportId { get; set; }
-    public DateTime? AdminDeletedAt { get; set; }
+    [ConcurrencyCheck] public DateTime? OwnerDeletedAt { get; set; }
+    [ConcurrencyCheck] public DateTime? AdminDeletedAt { get; set; }
     public bool IsExplicit { get; set; }
     public int DurationSeconds { get; set; }
 
@@ -53,7 +54,7 @@ public class Track
 
     public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
 
-    [Required]
+    [Required, ConcurrencyCheck]
     public string UploaderId { get; set; } = string.Empty;
     public ApplicationUser? Uploader { get; set; }
 

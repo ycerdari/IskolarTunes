@@ -1,0 +1,78 @@
+@model IReadOnlyList<Track>
+@{
+    ViewData["Title"] = "Track trash";
+    var number = (int)ViewData["PageNumber"]!;
+}
+<header class="it-studio-page-head">
+    <div>
+        <span class="records-kicker">Artist Studio</span>
+        <h1>Trash</h1>
+        <p>Restore a recording as a draft with its likes and playlist positions intact.</p>
+        <p>Permanent deletion unlocks after @TrackRecovery.MinimumDays days. Nothing is deleted automatically.</p>
+    </div>
+    <a class="it-pill it-pill-ghost" asp-action="Tracks">My tracks</a>
+</header>
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+@if (ViewData["Cleanup"] is true)
+{
+    <form asp-action="RetryCleanup" method="post" class="it-studio-card">
+        <p>Some files from permanent deletions are waiting for cleanup.</p>
+        <button type="submit" class="it-pill">Retry cleanup</button>
+    </form>
+}
+@if (Model.Count == 0)
+{
+    <p class="it-studio-card">No tracks to restore on this page.</p>
+}
+<div class="it-studio-track-list">
+@foreach (var track in Model)
+{
+    var removed = track.OwnerDeletedAt!.Value;
+    var eligible = removed.AddDays(TrackRecovery.MinimumDays);
+    <article class="it-studio-card p-3">
+        <h2 class="h5 text-break">@track.Title</h2>
+        <p>Moved to Trash on @TimeHelper.ToManila(removed).ToString("dd MMM yyyy, h:mm tt") (Manila)</p>
+        <form asp-action="Restore" method="post">
+            <input type="hidden" name="id" value="@track.Id" />
+            <input type="hidden" name="version" value="@removed.Ticks" />
+            <button type="submit" class="it-pill">Restore as draft</button>
+        </form>
+        @if (eligible > DateTime.UtcNow)
+        {
+            <p class="mt-2 mb-0">Protected until @TimeHelper.ToManila(eligible).ToString("dd MMM yyyy, h:mm tt") (Manila)</p>
+        }
+        else
+        {
+            <details class="mt-3">
+                <summary>Permanent deletion</summary>
+                <p>This removes the recording, artwork, likes, plays and playlist entries. Linked dedications will be hidden. This cannot be undone.</p>
+                <form asp-action="DeletePermanently" method="post" data-review="Permanently delete this track?" data-impact="You cannot restore “@track.Title” after this step.">
+                    <input type="hidden" name="id" value="@track.Id" />
+                    <input type="hidden" name="version" value="@removed.Ticks" />
+                    <label>Type <strong>DELETE @track.Id</strong> to confirm
+                        <input name="confirmation" class="form-control" autocomplete="off" required pattern="DELETE @track.Id" />
+                    </label>
+                    <button type="submit" class="it-studio-delete">Delete permanently</button>
+                </form>
+            </details>
+        }
+    </article>
+}
+</div>
+<nav class="d-flex gap-3 mt-3" aria-label="Trash pages">
+    @if (number > 1)
+    {
+        <a asp-action="Trash" asp-route-pageNumber="@(number - 1)">Previous</a>
+    }
+    @if (ViewData["More"] is true)
+    {
+        <a asp-action="Trash" asp-route-pageNumber="@(number + 1)">Next</a>
+    }
+</nav>

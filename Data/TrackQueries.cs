@@ -9,7 +9,7 @@ public static class TrackQueries
     // (Studio stats, notification fan-out).
     public static IQueryable<Track> PublicTracks(this IQueryable<Track> tracks, bool allowExplicit = true)
     {
-        var query = tracks.Where(track => track.AdminDeletedAt == null
+        var query = tracks.Where(track => track.AdminDeletedAt == null && track.OwnerDeletedAt == null && track.ActiveTakedownReportId == null
             && track.Visibility == TrackVisibility.Public
             && (track.ReleaseId == null || (track.Release != null && track.Release.AdminDeletedAt == null))
             && track.Uploader != null
@@ -26,7 +26,7 @@ public static class TrackQueries
     {
         var query = tracks.Where(track => (track.Visibility == TrackVisibility.Public
                 || track.Visibility == TrackVisibility.Unlisted)
-            && track.AdminDeletedAt == null
+            && track.AdminDeletedAt == null && track.OwnerDeletedAt == null && track.ActiveTakedownReportId == null
             && track.Uploader != null
             && track.Uploader.AdminSuspendedAt == null
             && track.Uploader.AdminArchivedAt == null

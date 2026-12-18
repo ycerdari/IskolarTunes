@@ -183,13 +183,18 @@ public sealed class AdminManagementTests
 
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var transfer = new AdminAccountTransferService(db, userManager);
-        var error = await transfer.TransferAsync(new AdminAccountTransferViewModel
+        var request = new AdminAccountTransferViewModel
         {
             SourceUserId = source.Id,
             DestinationUserId = destination.Id
-        }, "admin");
-
-        Assert.Null(error);
+        };
+        Assert.NotNull(await transfer.TransferAsync(request, "admin"));
+        request.Confirmation = "TRANSFER";
+        Assert.NotNull(await transfer.TransferAsync(request, "admin"));
+        Assert.Empty(await db.AdminAccountTransfers.ToListAsync());
+        request.AuditReason = "Owner request";
+        Assert.Null(await transfer.TransferAsync(request, "admin"));
+        Assert.NotNull(await transfer.TransferAsync(request, "admin"));
         Assert.Equal(destination.Id, (await db.Tracks.IgnoreQueryFilters().SingleAsync()).UploaderId);
         Assert.Equal(destination.Id, (await db.Releases.IgnoreQueryFilters().SingleAsync()).OwnerId);
         Assert.Equal(destination.Id, (await db.Playlists.IgnoreQueryFilters().SingleAsync()).OwnerId);

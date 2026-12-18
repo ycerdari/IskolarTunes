@@ -162,7 +162,7 @@
                                 }
                                 else
                                 {
-                                    <form asp-action="DeleteContent" method="post">
+                                    <form asp-action="DeleteContent" data-review="Archive this item?" data-impact="“@item.Title” will be hidden until restored by an administrator." method="post">
                                         <label class="small">Audit reason (optional)<input class="form-control form-control-sm" name="AuditReason" maxlength="300" /></label>
                                         <input type="hidden" name="type" value="@item.Type" />
                                         <input type="hidden" name="id" value="@item.Id" />

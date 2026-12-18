@@ -5,7 +5,7 @@
     var unread = studioUserId == null ? 0 : await StudioInbox.UnreadCountAsync(studioUserId, InboxScope.Studio);
     var records = ViewContext.RouteData.Values["controller"]?.ToString() is "Studio" or "Lyrics" or "StudioNotifications";
     var action = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
-    var activeAction = ViewContext.RouteData.Values["controller"]?.ToString() == "StudioNotifications" ? "Notifications" : action is "Edit" or "CampusStory" ? "Tracks" : action;
+    var activeAction = ViewContext.RouteData.Values["controller"]?.ToString() == "StudioNotifications" ? "Notifications" : action is "Trash" or "Edit" or "CampusStory" ? "Tracks" : action;
     string Active(string name) => string.Equals(activeAction, name, StringComparison.OrdinalIgnoreCase) ? " is-active" : string.Empty;
 }
 <!DOCTYPE html>

@@ -84,7 +84,7 @@
                                         <div class="d-flex flex-wrap gap-2">
                                             @if (report.Track is { ActiveTakedownReportId: null })
                                             {
-                                                <form asp-controller="Admin" asp-action="ResolveReport" method="post">
+                                                <form asp-controller="Admin" asp-action="ResolveReport" method="post" data-review="Take down this content?" data-impact="This will hide the content and resolve report #@report.Id.">
                                                     <input type="hidden" name="reportType" value="track" />
                                                     <input type="hidden" name="id" value="@report.Id" />
                                                     <input type="hidden" name="resolution" value="take-down" />
@@ -166,7 +166,7 @@
                                         <div class="d-flex flex-wrap gap-2">
                                             @if (report.Dedication != null)
                                             {
-                                                <form asp-controller="Admin" asp-action="ResolveReport" method="post">
+                                                <form asp-controller="Admin" asp-action="ResolveReport" method="post" data-review="Take down this content?" data-impact="This will hide the content and resolve report #@report.Id.">
                                                     <input type="hidden" name="reportType" value="dedication" />
                                                     <input type="hidden" name="id" value="@report.Id" />
                                                     <input type="hidden" name="resolution" value="take-down" />

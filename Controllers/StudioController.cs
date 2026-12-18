@@ -206,27 +206,70 @@ public class StudioController : Controller
         }
     }
 
+    private TrackRecovery Recovery => new(_context, TimeProvider.System, _dedications);
+    private string ArtistId => _userManager.GetUserId(User)!;
+
+    [HttpGet("/studio/trash")]
+    public async Task<IActionResult> Trash(int pageNumber = 1)
+    {
+        const int size = 30;
+        pageNumber = Math.Clamp(pageNumber, 1, 1000000);
+        var rows = await Recovery.Trash(ArtistId).AsNoTracking()
+            .OrderByDescending(t => t.OwnerDeletedAt).ThenByDescending(t => t.Id)
+            .Skip((pageNumber - 1) * size).Take(size + 1).ToListAsync();
+        ViewData["PageNumber"] = pageNumber;
+        ViewData["More"] = rows.Count > size;
+        ViewData["Cleanup"] = await _context.TrackMediaRemovals.AnyAsync(j => j.OwnerId == ArtistId);
+        return View(rows.Take(size).ToList());
+    }
+
     [HttpPost("/studio/delete"), ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
-        var track = await FindOwnedTrackAsync(id);
-        if (track == null) return NotFound();
-
-        var audioPath = track.AudioFilePath;
-        var coverPath = track.CoverImagePath;
-        await using (var transaction = await _context.Database.BeginTransactionAsync())
+        try
         {
-            await _dedications.HideForTrackAsync(track.Id);
-            await _context.FolderItems.Where(item => item.TrackId == track.Id).ExecuteDeleteAsync();
-            _context.Tracks.Remove(track);
-            await _context.SaveChangesAsync();
-            await transaction.CommitAsync();
+            if (!await Recovery.MoveAsync(ArtistId, id)) return NotFound();
+            TempData["Success"] = "Moved to Trash. Restore it as a draft from My tracks → Trash.";
+            return RedirectToAction(nameof(Tracks));
         }
+        catch (DbUpdateConcurrencyException) { return Conflict("Track changed. Refresh My tracks."); }
+    }
 
-        DeleteFile(audioPath, "audio");
-        DeleteFile(coverPath, "covers");
-        TempData["Success"] = "Track deleted.";
-        return RedirectToAction(nameof(Tracks));
+    [HttpPost("/studio/trash/restore"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Restore(int id, long version)
+    {
+        try
+        {
+            if (!await Recovery.RestoreAsync(ArtistId, id, version)) return NotFound();
+            TempData["Success"] = "Track restored as a draft. Review it before publishing.";
+            return RedirectToAction(nameof(Tracks));
+        }
+        catch (DbUpdateConcurrencyException) { return Conflict("Track changed. Refresh Trash."); }
+    }
+
+    [HttpPost("/studio/trash/permanent"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeletePermanently(int id, long version, string? confirmation)
+    {
+        try
+        {
+            if (!await Recovery.PermanentlyDeleteAsync(ArtistId, id, version, confirmation))
+            {
+                TempData["Error"] = "Deletion was blocked. Check the confirmation, retention date and any pending reports.";
+                return RedirectToAction(nameof(Trash));
+            }
+        }
+        catch (DbUpdateConcurrencyException) { return Conflict("Track changed. Refresh Trash."); }
+
+        TempData["Success"] = "Track permanently removed.";
+        return await RetryCleanup();
+    }
+
+    [HttpPost("/studio/trash/cleanup"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> RetryCleanup()
+    {
+        if (!await Recovery.CleanAsync(ArtistId, PrivateMediaStorage.Root(_env), _logger))
+            TempData["Error"] = "Some files still need cleanup. Retry when storage is available.";
+        return RedirectToAction(nameof(Trash));
     }
 
     [HttpGet("/studio/upload")]
@@ -408,8 +451,12 @@ public class StudioController : Controller
             throw;
         }
 
-        if (model.AudioFile != null) DeleteFile(oldAudioFilePath, "audio");
-        if (model.CoverImage != null) DeleteFile(oldCoverImagePath, "covers");
+        var allTracks = _context.Tracks.IgnoreQueryFilters();
+        if (model.AudioFile != null && !await allTracks.AnyAsync(t => t.AudioFilePath == oldAudioFilePath))
+            DeleteFile(oldAudioFilePath, "audio");
+        if (model.CoverImage != null && oldCoverImagePath != null &&
+            !await allTracks.AnyAsync(t => t.CoverImagePath == oldCoverImagePath))
+            DeleteFile(oldCoverImagePath, "covers");
         TempData["UploadSuccess"] = SuccessMessage(track);
         TempData["PublicUpload"] = track.Visibility == TrackVisibility.Public;
         return RedirectToAction(nameof(Tracks));

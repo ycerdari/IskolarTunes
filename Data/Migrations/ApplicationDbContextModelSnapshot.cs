@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218060000_AddAdminAuditHistory";
+    public override string LastMigrationId => "20261218070000_AddTrackRecovery";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1154,7 +1154,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
+                b.Property<DateTime?>("OwnerDeletedAt")
+                    .IsConcurrencyToken()
+                    .HasColumnType("datetime2");
+
                 b.Property<DateTime?>("AdminDeletedAt")
+                    .IsConcurrencyToken()
                     .HasColumnType("datetime2");
 
                 b.Property<string>("AudioFilePath")
@@ -1236,6 +1241,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2");
 
                 b.Property<string>("UploaderId")
+                    .IsConcurrencyToken()
                     .IsRequired()
                     .HasColumnType("nvarchar(450)");
 
@@ -1338,6 +1344,31 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("TrackId");
 
                 b.ToTable("Lyrics");
+            });
+
+        modelBuilder.Entity("IskolarTunes.Models.TrackMediaRemoval", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                b.Property<string>("AudioName")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("CoverName")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("OwnerId")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.HasKey("Id");
+
+                b.ToTable("TrackMediaRemovals");
             });
 
         modelBuilder.Entity("IskolarTunes.Models.TrackPlay", b =>

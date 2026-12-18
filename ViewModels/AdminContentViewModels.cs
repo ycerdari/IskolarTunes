@@ -77,6 +77,7 @@ public sealed class AdminContentEditViewModel
 
 public sealed class AdminAccountTransferViewModel
 {
+    [Required] public string Confirmation { get; set; } = string.Empty;
     [StringLength(300)] public string? AuditReason { get; set; }
 
     [Required]

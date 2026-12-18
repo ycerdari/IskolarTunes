@@ -5,6 +5,7 @@ on:
       - fix/moderation-integrity
       - fix/admin-audit-trail
       - fix/account-security
+      - fix/data-recovery
       - feature/dedications-scrapbook-board
       - feature/dedications-y2k-classroom
   workflow_dispatch:

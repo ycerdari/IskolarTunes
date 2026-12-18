@@ -239,7 +239,8 @@ public class PlaylistsController : Controller
 
         if (!alreadyAdded)
         {
-            var maxPosition = await _context.PlaylistTracks
+            // Reserve positions held by hidden and trashed songs in this locked playlist.
+            var maxPosition = await _context.PlaylistTracks.IgnoreQueryFilters()
                 .Where(pt => pt.PlaylistId == playlistId)
                 .Select(pt => (int?)pt.Position)
                 .MaxAsync();

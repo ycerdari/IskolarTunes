@@ -22,7 +22,7 @@ public sealed class AdminDashboardService(ApplicationDbContext db)
                 .CountAsync(report => report.Status == ModerationReportStatus.Open, cancellationToken),
             OpenDedicationReports = await db.DedicationReports.IgnoreQueryFilters()
                 .CountAsync(report => report.Status == ModerationReportStatus.Open, cancellationToken),
-            Tracks = await db.Tracks.IgnoreQueryFilters().CountAsync(cancellationToken),
+            Tracks = await db.Tracks.IgnoreQueryFilters().CountAsync(t => t.OwnerDeletedAt == null, cancellationToken),
             Releases = await db.Releases.IgnoreQueryFilters().CountAsync(cancellationToken),
             Playlists = await db.Playlists.IgnoreQueryFilters().CountAsync(cancellationToken),
             Folders = await db.Folders.IgnoreQueryFilters().CountAsync(cancellationToken),

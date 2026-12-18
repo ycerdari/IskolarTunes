@@ -73,5 +73,15 @@
         notify(detail.liked ? 'Added to liked songs' : 'Removed from liked songs',
             detail.liked ? 'favorite' : 'success');
     });
+    document.addEventListener('submit', event => {
+        const form = event.target;
+        if (!form.dataset?.review || event.defaultPrevented) return;
+        let impact = form.dataset.impact || '';
+        if (form.dataset.transfer) {
+            const label = name => form.elements.namedItem(name).selectedOptions[0]?.textContent.trim();
+            impact = label('SourceUserId') + ' → ' + label('DestinationUserId') + '. ' + impact;
+        }
+        confirmSubmit(event, form.dataset.review, impact, event.submitter?.textContent.trim() || 'Confirm');
+    }, true);
     window.itFeedback = { ask, confirmSubmit, notify, startLoading };
 })();
