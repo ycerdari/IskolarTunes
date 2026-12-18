@@ -1,6 +1,7 @@
 using IskolarTunes.Data;
 using IskolarTunes.Models;
 using IskolarTunes.Services;
+using IskolarTunes.ViewModels;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -101,6 +102,30 @@ public class DedicationSqlMigrationTests
         Assert.Contains(scrapbook, await db.Database.GetAppliedMigrationsAsync());
         Assert.False(db.Database.HasPendingModelChanges());
         Assert.Equal(1, await db.Dedications.IgnoreQueryFilters().CountAsync(d => d.Message == "Legacy note"));
+
+        db.ChangeTracker.Clear();
+        var accounts = new ArtistAccountService(db, new NotificationService(db));
+        var preserved = await accounts.GetApplicationAsync(artist.Id);
+        Assert.NotNull(preserved);
+        Assert.Equal(ArtistStatus.Approved, preserved.Status);
+        Assert.False(preserved.IsVerified);
+        Assert.Null(preserved.SubmissionId);
+
+        // A legacy or transfer-created pending profile can supply evidence exactly once.
+        db.ArtistProfiles.Add(new ArtistProfile { UserId = poster.Id, StageName = "Legacy pending" });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var sample = new ArtistEvidence { SampleUrl = "https://example.org/demo",
+            Contribution = "I composed the melody of this song.", RightsConfirmed = true };
+        Assert.False(await accounts.ReapplyAsync(artist.Id, null, sample));
+        Assert.True(await accounts.ReapplyAsync(poster.Id, null, sample));
+        var submitted = await accounts.GetApplicationAsync(poster.Id);
+        Assert.NotNull(submitted?.SubmissionId);
+        Assert.False(await accounts.ReapplyAsync(poster.Id, null, sample));
+        Assert.False(await accounts.ReapplyAsync(poster.Id, submitted.SubmissionId, sample));
+        var blocked = await Assert.ThrowsAsync<SqlException>(() => migrator.MigrateAsync("20261218070000_AddTrackRecovery"));
+        Assert.Equal(51000, blocked.Number);
+        Assert.Equal(submitted.SubmissionId, (await accounts.GetApplicationAsync(poster.Id))?.SubmissionId);
     }
 
     private sealed class RecoveryClock : TimeProvider

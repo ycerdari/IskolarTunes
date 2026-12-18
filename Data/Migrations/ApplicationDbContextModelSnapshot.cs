@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218070000_AddTrackRecovery";
+    public override string LastMigrationId => "20261218080000_AddArtistVerification";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -233,6 +233,28 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("int");
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Contribution")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<DateTime?>("ReviewedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("ReviewedById")
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("SampleUrl")
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
+
+                b.Property<Guid?>("SubmissionId")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime?>("SubmittedAt")
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("Bio")
                     .HasMaxLength(500)

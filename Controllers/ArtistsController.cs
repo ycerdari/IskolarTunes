@@ -195,7 +195,7 @@ public class ArtistsController : Controller
 
         var status = await _artistAccounts.GetStatusAsync(user.Id);
         if (status == ArtistStatus.Approved) return LocalRedirect("/studio");
-        if (status is ArtistStatus.Pending or ArtistStatus.Deactivated)
+        if (status is ArtistStatus.Pending or ArtistStatus.Rejected or ArtistStatus.Deactivated)
             return RedirectToPage("/Account/ArtistPending", new { area = "Identity" });
         if (status != null) return Forbid();
 
@@ -219,7 +219,7 @@ public class ArtistsController : Controller
 
         var status = await _artistAccounts.GetStatusAsync(user.Id);
         if (status == ArtistStatus.Approved) return LocalRedirect("/studio");
-        if (status is ArtistStatus.Pending or ArtistStatus.Deactivated)
+        if (status is ArtistStatus.Pending or ArtistStatus.Rejected or ArtistStatus.Deactivated)
             return RedirectToPage("/Account/ArtistPending", new { area = "Identity" });
         if (status != null) return Forbid();
 
@@ -229,8 +229,7 @@ public class ArtistsController : Controller
             ModelState.AddModelError(nameof(model.College), "Choose a valid college or department.");
         else if (model.College == Colleges.Other && string.IsNullOrWhiteSpace(model.CollegeOther))
             ModelState.AddModelError(nameof(model.CollegeOther), "Enter the name of your college or department.");
-        if (!model.RightsConfirmed)
-            ModelState.AddModelError(nameof(model.RightsConfirmed), "Confirm that you own the rights to the music you upload.");
+        model.ValidateEvidence(ModelState, "");
 
         ViewBag.Colleges = ArtistCollegeChoices(model.College);
         if (!ModelState.IsValid) return View(model);
@@ -245,7 +244,7 @@ public class ArtistsController : Controller
             return View(model);
         }
 
-        var profileResult = await _artistAccounts.CreatePendingProfileAsync(user.Id, model.StageName);
+        var profileResult = await _artistAccounts.CreatePendingProfileAsync(user.Id, model.StageName, model);
         if (!profileResult.Ok)
         {
             await transaction.RollbackAsync();

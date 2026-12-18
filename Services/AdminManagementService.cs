@@ -177,13 +177,24 @@ public sealed class AdminManagementService
             {
                 if (!string.IsNullOrWhiteSpace(input.StageName))
                     user.ArtistProfile.StageName = input.StageName.Trim();
-                if (user.ArtistProfile.Status is ArtistStatus.Deactivated or ArtistStatus.Rejected)
+                if (user.ArtistProfile.Status == ArtistStatus.Pending && oldStage != user.ArtistProfile.StageName
+                    && user.ArtistProfile.SubmissionId != null)
+                    user.ArtistProfile.SubmissionId = Guid.NewGuid();
+                // Editing an account must never resubmit an application on the artist's behalf.
+                if (!existingRoles.Contains(RoleNames.Artist))
+                {
                     user.ArtistProfile.Status = ArtistStatus.Pending;
+                    user.ArtistProfile.IsVerified = false;
+                    user.ArtistProfile.SubmissionId = null;
+                    user.ArtistProfile.SubmittedAt = null;
+                }
             }
         }
-        else if (user.ArtistProfile != null)
+        else if (user.ArtistProfile != null && existingRoles.Contains(RoleNames.Artist))
         {
-            user.ArtistProfile.Status = ArtistStatus.Deactivated;
+            // Self-reactivation is reserved for an artist's voluntary deactivation.
+            user.ArtistProfile.Status = ArtistStatus.RoleRemoved;
+            user.ArtistProfile.IsVerified = false;
         }
 
         user.AdminSuspendedAt = input.IsSuspended ? user.AdminSuspendedAt ?? DateTime.UtcNow : null;

@@ -1,0 +1,19 @@
+@model IskolarTunes.ViewModels.ArtistEvidence
+<div class="it-auth-field">
+    <label asp-for="SampleUrl">Song or portfolio link</label>
+    <input asp-for="SampleUrl" type="url" maxlength="1000" required class="it-auth-in"
+           placeholder="https://" aria-describedby="artist-sample-help" />
+    <small id="artist-sample-help">Use an HTTPS link an admin can open without signing in. Leave out private files and ID documents.</small>
+    <span asp-validation-for="SampleUrl" class="it-auth-err"></span>
+</div>
+<div class="it-auth-field">
+    <label asp-for="Contribution">What did you contribute to the music?</label>
+    <textarea asp-for="Contribution" rows="3" minlength="20" maxlength="500" required class="it-auth-in"
+              aria-describedby="artist-credit-help"></textarea>
+    <small id="artist-credit-help">Name a song and describe your role in 20 to 500 characters. Only you and reviewers can see these application details.</small>
+    <span asp-validation-for="Contribution" class="it-auth-err"></span>
+</div>
+<label class="it-auth-chk">
+    <input asp-for="RightsConfirmed" required /> I have the rights to share this sample and the original music I upload.
+</label>
+<span asp-validation-for="RightsConfirmed" class="it-auth-err"></span>

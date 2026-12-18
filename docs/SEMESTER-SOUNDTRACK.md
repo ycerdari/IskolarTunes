@@ -5,7 +5,7 @@ Independent branch `feature/semester-soundtrack` from original UI v2 `develop` b
 ## Scope
 - Signed-in users navigate to `/semester-soundtrack` from the drawer.
 - Six activities map to existing GenreCatalog tags, with legacy and multi-genre metadata supported.
-- 15, 30, 60 or 90 minutes; optional CCIS/CAL/CE/COC filter. All colleges is default.
+- 15, 30, 60 or 90 minutes; optional college filter from `Colleges.Filters`. All colleges is default.
 - Select currently public, eligible tracks with known positive duration; exclude explicit-marked tracks. Genre labels do not guarantee audio characteristics or content.
 - Greedy fitting prefers different artists, then lower play counts, then longer fitting tracks; up to 600 candidates per pool and 30 selected tracks. Optional fallback uses nonmatching genres under the same college and eligibility constraints, clearly labeled.
 - A generated queue never exceeds the requested nominal track duration. It may be shorter; no guarantee of optimal packing. Repeat/shuffle/user actions affect actual playback. Not a study timer; no permanent playlist, listening history, or external AI service required.

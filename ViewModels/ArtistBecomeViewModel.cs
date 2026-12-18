@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace IskolarTunes.ViewModels;
 
-public class ArtistBecomeViewModel
+public class ArtistBecomeViewModel : IskolarTunes.ViewModels.ArtistEvidence
 {
     [Required, StringLength(60)]
     public string StageName { get; set; } = string.Empty;
@@ -12,6 +12,4 @@ public class ArtistBecomeViewModel
 
     [StringLength(100)]
     public string? CollegeOther { get; set; }
-
-    public bool RightsConfirmed { get; set;}
 }

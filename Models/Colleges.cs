@@ -5,12 +5,15 @@ public static class Colleges
     public const string Other = "Other";
     public const string None = "None";
 
-    // Chips on Home (matches the mockup)
-    public static readonly string[] Filters = { "CCIS", "CAL", "CE", "COC" };
+    // PUP's undergraduate units. Keep existing codes stable across profiles, tracks and stamps.
+    public static readonly string[] Filters =
+    [
+        "CCIS", "CAL", "CE", "COC", "CADBE", "CAF", "CBA", "CHK", "COED",
+        "CPSPA", "CS", "CSSD", "CTHTM", "ITECH", "OUS"
+    ];
 
-    // Options in the Profile dropdown
-    public static readonly string[] Choices = { "CCIS", "CAL", "CE", "COC", Other };
-    public static readonly string[] ArtistRegistrationChoices = { "CCIS", "CAL", "CE", "COC", None, Other };
+    public static readonly string[] Choices = [.. Filters, Other];
+    public static readonly string[] ArtistRegistrationChoices = [.. Filters, None, Other];
 
     public static string ForTrackMetadata(string? college) =>
         college != null && Choices.Contains(college, StringComparer.Ordinal) ? college : Other;

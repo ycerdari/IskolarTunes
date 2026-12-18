@@ -10,6 +10,15 @@ public sealed class PendingArtistViewModel
     public string? Email { get; init; }
     public string? College { get; init; }
     public DateTime CreatedAt { get; init; }
+    public bool EmailConfirmed { get; init; }
+    public Guid? SubmissionId { get; init; }
+    public string? SampleUrl { get; init; }
+    public string? Contribution { get; init; }
+    public Uri? Sample => ArtistEvidence.SampleLink(SampleUrl);
+    public bool HasEvidence => SubmissionId != null && Sample != null
+        && Contribution?.Trim().Length is >= 20 and <= 500;
+    public bool HasPupEmail => EmailConfirmed &&
+        Email?.EndsWith("@pup.edu.ph", StringComparison.OrdinalIgnoreCase) == true;
 }
 
 public sealed class AdminArtistsViewModel

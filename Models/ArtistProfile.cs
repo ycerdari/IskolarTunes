@@ -30,7 +30,23 @@ public class ArtistProfile
 
     public ArtistStatus Status { get; set; } = ArtistStatus.Pending;
 
-    [StringLength(300)]
+    // Private review material. Legacy profiles have no submission until their owner applies.
+    [System.Text.Json.Serialization.JsonIgnore, StringLength(1000)]
+    public string? SampleUrl { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore, StringLength(500)]
+    public string? Contribution { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore, ConcurrencyCheck]
+    public Guid? SubmissionId { get; set; }
+
+    public DateTime? SubmittedAt { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore, StringLength(450)]
+    public string? ReviewedById { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore, StringLength(300)]
     public string? ReviewNote { get; set; }
 
     public bool IsVerified { get; set; }

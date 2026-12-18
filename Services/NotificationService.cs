@@ -87,12 +87,17 @@ public sealed class NotificationService(ApplicationDbContext db)
             actor.StageName == null ? null : followerId);
     }
 
-    public async Task AddArtistReviewAsync(string artistUserId, bool approved, CancellationToken cancellationToken = default)
+    public async Task AddArtistReviewAsync(string artistUserId, bool approved, string? note = null, CancellationToken cancellationToken = default)
     {
-        if (await db.Users.AnyAsync(user => user.Id == artistUserId, cancellationToken))
-            Add(artistUserId, NotificationType.ArtistReview, "IskolarTunes", approved
-                ? "Your artist request was approved. You can now upload songs."
-                : "Your artist request was rejected.");
+        if (!await db.Users.AnyAsync(user => user.Id == artistUserId, cancellationToken)) return;
+        var message = approved ? "Your artist request was approved. You can now publish songs."
+            : "Your artist request was rejected.";
+        if (!approved && !string.IsNullOrWhiteSpace(note))
+        {
+            // Preserve all 300 characters of a long reason in the artist's private inbox.
+            message = message.Length + 1 + note.Length <= 300 ? $"{message} {note}" : note;
+        }
+        Add(artistUserId, NotificationType.ArtistReview, "IskolarTunes", message);
     }
 
     public async Task AddArtistApplicationAsync(string stageName, CancellationToken cancellationToken = default)

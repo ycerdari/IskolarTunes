@@ -55,10 +55,7 @@
             <input asp-for="Input.ConfirmPassword" type="password" class="it-auth-in" autocomplete="new-password" />
             <span asp-validation-for="Input.ConfirmPassword" class="it-auth-err"></span>
         </div>
-        <label class="it-auth-chk">
-            <input asp-for="Input.RightsConfirmed" /> I only upload original music that I own the rights to.
-        </label>
-        <span asp-validation-for="Input.RightsConfirmed" class="it-auth-err"></span>
+        <partial name="_ArtistEvidence" for="Input" />
         <p class="it-auth-sub">New artist accounts are reviewed by an admin before you can publish.</p>
         <button type="submit" class="it-auth-go">Create artist account</button>
     </form>

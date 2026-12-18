@@ -85,7 +85,9 @@
         <main class="it-studio-main" id="studioMain" tabindex="-1">
             @if (ViewData["DraftOnly"] is true)
             {
-                <div class="alert alert-info it-studio-pending" role="status">Your artist account is pending review. You can save drafts until an admin approves you.</div>
+                <div class="alert alert-info it-studio-pending" role="status">Your artist account is pending review. You can save drafts until an admin approves you.
+                    <a asp-area="Identity" asp-page="/Account/ArtistPending">Check or complete your application</a>
+                </div>
             }
             @RenderBody()
         </main>

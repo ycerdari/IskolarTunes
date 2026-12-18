@@ -6,6 +6,7 @@ on:
       - fix/admin-audit-trail
       - fix/account-security
       - fix/data-recovery
+      - feature/artist-verification
       - feature/dedications-scrapbook-board
       - feature/dedications-y2k-classroom
   workflow_dispatch:
@@ -71,7 +72,7 @@ jobs:
           trap 'kill "$app" 2>/dev/null || true' EXIT
           for i in {1..60}; do
             if curl --noproxy '*' -fsS http://127.0.0.1:5058/ >/dev/null 2>&1; then
-              python3 tests/application-launch-smoke.py
+              ISKOLARTUNES_LAUNCH_FIXTURE=isolated-docker python3 tests/application-launch-smoke.py
               exit 0
             fi
             if ! kill -0 "$app" 2>/dev/null; then

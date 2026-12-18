@@ -254,6 +254,39 @@ public sealed class AdminManagementTests
         Assert.Equal(7, await db.AdminAuditEntries.CountAsync());
     }
 
+    [Fact]
+    public async Task EditingRolesCannotResubmitOrReactivateARejectedApplication()
+    {
+        await using var provider = CreateServices().BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+        await roles.CreateAsync(new IdentityRole(RoleNames.Listener));
+        await roles.CreateAsync(new IdentityRole(RoleNames.Artist));
+        var applicant = new ApplicationUser { Id = "applicant", UserName = "applicant",
+            Email = "applicant@example.org", ArtistProfile = new ArtistProfile
+            {
+                StageName = "Artist", Status = ArtistStatus.Rejected, ReviewNote = "Add credits",
+                SubmissionId = Guid.NewGuid(), SubmittedAt = DateTime.UtcNow
+            } };
+        Assert.True((await users.CreateAsync(applicant)).Succeeded);
+        Assert.True((await users.AddToRolesAsync(applicant, [RoleNames.Listener, RoleNames.Artist])).Succeeded);
+        var service = new AdminManagementService(db, users);
+        var edit = new AdminUserUpdateViewModel { UserId = applicant.Id, IsListener = true, IsArtist = true };
+        Assert.Null(await service.UpdateUserAsync(edit, "reviewer"));
+        Assert.Equal(ArtistStatus.Rejected, applicant.ArtistProfile.Status);
+        Assert.Equal("Add credits", applicant.ArtistProfile.ReviewNote);
+        edit.IsArtist = false;
+        Assert.Null(await service.UpdateUserAsync(edit, "reviewer"));
+        Assert.Equal(ArtistStatus.RoleRemoved, applicant.ArtistProfile.Status);
+        edit.IsArtist = true;
+        Assert.Null(await service.UpdateUserAsync(edit, "reviewer"));
+        Assert.Equal(ArtistStatus.Pending, applicant.ArtistProfile.Status);
+        Assert.Null(applicant.ArtistProfile.SubmissionId);
+        Assert.False(applicant.ArtistProfile.IsVerified);
+    }
+
     private static ServiceCollection CreateServices()
     {
         var services = new ServiceCollection();

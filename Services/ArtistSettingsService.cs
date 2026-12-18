@@ -72,6 +72,8 @@ public class ArtistSettingsService
             return new ArtistSettingsSaveResult([new FieldError(string.Empty, "Artist account not found.")], null);
 
         var previousPhotoPath = artist.ProfilePhotoPath;
+        if (artist.Status == ArtistStatus.Pending && artist.StageName != stageName && artist.SubmissionId != null)
+            artist.SubmissionId = Guid.NewGuid();
         artist.StageName = stageName;
         if (newPhotoPath != null) artist.ProfilePhotoPath = newPhotoPath;
         else if (removePhoto) artist.ProfilePhotoPath = null;
@@ -83,6 +85,11 @@ public class ArtistSettingsService
         try
         {
             await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new ArtistSettingsSaveResult(
+                [new FieldError(string.Empty, "Your application changed. Reload your profile and try again.")], null);
         }
         catch (DbUpdateException exception) when (IsUniqueConstraintViolation(exception))
         {

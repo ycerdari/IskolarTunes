@@ -8,6 +8,7 @@ import urllib.error
 import json
 import os
 import secrets
+import subprocess
 import urllib.parse
 import urllib.request
 from html.parser import HTMLParser
@@ -22,12 +23,15 @@ class Form(HTMLParser):
     def __init__(self, html):
         super().__init__()
         self.token = None
+        self.fields = {}
         self.tracks = []
         self.in_tracks = False
         self.feed(html)
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == "input" and attrs.get("type") == "hidden":
+            self.fields[attrs.get("name")] = attrs.get("value")
         if tag == "input" and attrs.get("name") == "__RequestVerificationToken":
             self.token = attrs.get("value")
         if tag == "select" and attrs.get("name") == "trackId":
@@ -75,8 +79,16 @@ for route in ["Register", "ArtistRegister"]:
               "Input.Password": password, "Input.ConfirmPassword": password,
               "__RequestVerificationToken": Form(request(register_path)).token}
     if route == "ArtistRegister":
-        fields.update({"Input.College": "CCIS", "Input.StageName": "Artist" + secrets.token_hex(4),
+        applicant_address, applicant_password = address, password
+        fields.update({"Input.College": "CSSD", "Input.StageName": "Artist" + secrets.token_hex(4),
                        "Input.RightsConfirmed": "true"})
+        invalid = request(register_path, fields)
+        assert "Enter an HTTPS link" in invalid and "Describe your contribution" in invalid
+        assert 'name="Input.SampleUrl"' in invalid and 'name="Input.Contribution"' in invalid
+        fields.update({"Input.SampleUrl": "https://music.example.org/demo",
+                       "Input.Contribution": "I played the guitar on <demo>.",
+                       "__RequestVerificationToken": Form(invalid).token})
+        print("PASS incomplete artist applications are blocked before user creation")
     notice = request(register_path, fields)
     assert "Check your email" in notice and "confirm-link" not in notice, route
     assert "Input.Password" in request("/admin/audit")
@@ -179,3 +191,60 @@ assert "Content archived" in history and "Content restored" in history
 assert history.index("Content restored") < history.index("Content archived")
 assert "Content archived" not in request("/admin/audit?search=" + secrets.token_hex(16))
 print("PASS admin archive, restore, searchable history and newest-first ordering")
+
+# Keep two independent cookie jars. This fixture stays on the workflow's disposable SQL Server.
+queue = request("/admin/artists")
+assert "Awaiting email confirmation" in queue and "music.example.org" in queue
+assert "&lt;demo&gt;" in queue and 'name="sampleReviewed"' not in queue
+initial = Form(queue)
+decision = {key: initial.fields[key] for key in ["id", "submissionId", "__RequestVerificationToken"]}
+decision["sampleReviewed"] = "true"
+assert "Awaiting email confirmation" in request("/admin/approve", decision)
+assert 'name="SampleUrl"' in request("/artists/become")
+print("PASS unconfirmed artist cannot be approved and reviewer sees encoded evidence")
+
+if os.environ.get("ISKOLARTUNES_LAUNCH_FIXTURE") == "isolated-docker":
+    # Model a confirmed mailbox without sending mail. Only the freshly created .invalid account is eligible.
+    assert re.fullmatch(r"[0-9a-f]{12}@example[.]invalid", applicant_address)
+    subprocess.run(["docker", "exec", "-i", "iskolar-qa", "sh", "-c",
+                    '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" '
+                    '-C -b -d IskolarTunesLaunchTest'],
+                   input=f"UPDATE AspNetUsers SET EmailConfirmed=1 WHERE Email='{applicant_address}' AND EmailConfirmed=0;\nGO\n",
+                   text=True, check=True)
+    queue = request("/admin/artists")
+    assert 'name="sampleReviewed"' in queue
+    reason = "Please add your songwriting credit " + secrets.token_hex(6)
+    assert "Artist application rejected" in request("/admin/reject", {**decision, "reason": reason})
+    admin_client = client
+    client = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    sign_in(applicant_address, applicant_password)
+    status = request("/Account/ArtistPending")
+    assert reason in status and reason in request("/studio/notifications")
+    prior = Form(status)
+    assert prior.fields["SubmissionId"] == decision["submissionId"]
+    reapply = "/Account/ArtistPending?handler=Reapply"
+    revision = {"__RequestVerificationToken": prior.token, "SubmissionId": prior.fields["SubmissionId"],
+                "Input.SampleUrl": "https://music.example.org/revised",
+                "Input.Contribution": "I wrote the chorus and played guitar on the demo."}
+    assert "Confirm that you have the rights" in request(reapply, revision)
+    revision["Input.RightsConfirmed"] = "true"
+    assert "pending review" in request(reapply, revision)
+    assert "You can save drafts" in request("/studio")
+    print("PASS rejection feedback in status and inbox, fresh consent and draft-only resubmission")
+
+    artist_client, client = client, admin_client
+    queue = request("/admin/approve", decision)
+    assert "application changed" in queue and "revised" in queue
+    current = Form(queue)
+    assert current.fields["submissionId"] != decision["submissionId"]
+    private_note = "QA verified sample " + secrets.token_hex(5)
+    approved = request("/admin/approve", {**decision, "submissionId": current.fields["submissionId"],
+                       "__RequestVerificationToken": current.token, "reason": private_note})
+    assert "Artist approved" in approved
+    assert private_note in request("/admin/audit?" + urllib.parse.urlencode({"search": private_note}))
+    client = artist_client
+    inbox = request("/studio/notifications")
+    assert "request was approved" in inbox and private_note not in inbox
+    assert "Approved artist" in request("/studio")
+    print("PASS stale decision blocked, current application approved, artist access and private audit record")

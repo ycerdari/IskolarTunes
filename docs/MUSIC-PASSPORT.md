@@ -5,7 +5,7 @@ Branch: `feature/music-passport` | Base: supplied IskolarTunes v2 + UI v2 change
 ## Scope
 
 - `/music-passport` is authenticated and private, using the current account's existing `TrackPlays`.
-- One stamp for each of `Colleges.Filters` (CCIS, CAL, CE, COC); no stamp for Other. Existing recorded eligible plays count. Repeated plays count once per track; artist counts are distinct. Own tracks, nonpublic tracks, and unavailable or unapproved artists are excluded by the existing PublicTracks policy. Progress can change if the catalogue or eligibility changes; it is not a permanent award record.
+- One stamp for each of `Colleges.Filters` (the named PUP units available on the artist application); no stamp for Other. Existing recorded eligible plays count. Repeated plays count once per track; artist counts are distinct. Own tracks, nonpublic tracks, and unavailable or unapproved artists are excluded by the existing PublicTracks policy. Progress can change if the catalogue or eligibility changes; it is not a permanent award record.
 - Discover suggestions use the existing player; the first choice is an unrecorded track, then low play count, newest upload and track ID. At most one suggestion per college. No extra play tracking or incentives to repeatedly stream. Existing private session behavior remains unchanged. The passport shows the last recorded history; reload after a new play (normally recorded after 30 seconds by the player). No public leaderboard, sharing, streaks or external services.
 - No DB schema change, EF migration, new package or prior feature dependency. The query uses existing tables only; ensure base migrations are already applied.
 

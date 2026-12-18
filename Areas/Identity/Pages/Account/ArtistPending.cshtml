@@ -1,21 +1,31 @@
 @page "/Account/ArtistPending"
 @model ArtistPendingModel
 @{
-    ViewData["Title"] = Model.IsDeactivated ? "Reactivate artist account" : "Artist account pending";
+    ViewData["Title"] = Model.IsDeactivated ? "Reactivate artist account" : "Artist application";
     Layout = "_AuthLayout";
     ViewData["ExternalIsArtist"] = true;
 }
 
 <div class="it-auth-card">
-    @if (Model.IsRejected)
+    @if (Model.IsRejected || (!Model.IsDeactivated && Model.SubmissionId == null))
     {
-        <h1 class="it-auth-title">Your artist application was not approved</h1>
-        <p class="it-auth-sub">@Model.ReviewNote</p>
-        <form method="post" asp-page-handler="Reapply">
-            <button type="submit" class="it-auth-go">Reapply for artist account</button>
+        <h1 class="it-auth-title">@(Model.IsRejected ? "Revise your artist application" : "Complete your artist application")</h1>
+        @if (Model.IsRejected)
+        {
+            <p class="it-auth-sub">Your application was declined. Review the feedback before applying again.</p>
+            <blockquote class="text-break">@Model.ReviewNote</blockquote>
+        }
+        else
+        {
+            <p class="it-auth-sub">An admin needs a music sample to review your account. You can still <a href="/studio">work on drafts</a>.</p>
+        }
+        <form method="post" asp-page-handler="Reapply" class="it-auth-form">
+            <input asp-for="SubmissionId" type="hidden" />
+            <partial name="_ArtistEvidence" for="Input" />
+            <button type="submit" class="it-auth-go">Submit for review</button>
         </form>
         <a class="it-auth-go" asp-area="" asp-controller="StudioNotifications" asp-action="Index">Studio notifications</a>
-        <a class="it-auth-go" asp-controller="Home" asp-action="Index">Back to IskolarTunes</a>
+        <a class="it-auth-go" asp-area="" asp-controller="Home" asp-action="Index">Back to IskolarTunes</a>
     }
     else if (Model.IsDeactivated)
     {

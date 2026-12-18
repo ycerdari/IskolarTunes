@@ -41,7 +41,7 @@ public class ArtistRegisterModel : PageModel
     [TempData]
     public string? ErrorMessage { get; set; }
 
-    public class InputModel
+    public class InputModel : IskolarTunes.ViewModels.ArtistEvidence
     {
         [Required, StringLength(60)]
         public string StageName { get; set; } = string.Empty;
@@ -65,8 +65,6 @@ public class ArtistRegisterModel : PageModel
 
         [StringLength(100)]
         public string? CollegeOther { get; set; }
-
-        public bool RightsConfirmed { get; set; }
     }
 
     public async Task OnGetAsync()
@@ -88,8 +86,7 @@ public class ArtistRegisterModel : PageModel
             ModelState.AddModelError("Input.College", "Choose a valid college or department.");
         else if (Input.College == IskolarTunes.Models.Colleges.Other && string.IsNullOrWhiteSpace(Input.CollegeOther))
             ModelState.AddModelError("Input.CollegeOther", "Enter the name of your college or department.");
-        if (!Input.RightsConfirmed)
-            ModelState.AddModelError("Input.RightsConfirmed", "Confirm that you own the rights to the music you upload.");
+        Input.ValidateEvidence(ModelState);
 
         if (!ModelState.IsValid) return Page();
 
@@ -132,7 +129,7 @@ public class ArtistRegisterModel : PageModel
             }
         }
 
-        var profileResult = await _artists.CreatePendingProfileAsync(user.Id, Input.StageName);
+        var profileResult = await _artists.CreatePendingProfileAsync(user.Id, Input.StageName, Input);
         if (!profileResult.Ok)
         {
             ModelState.AddModelError("Input.StageName", profileResult.Message!);

@@ -142,13 +142,16 @@ public sealed class AdminController : Controller
     }
 
     [HttpGet("artists")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Artists()
     {
         var artists = await _db.ArtistProfiles.AsNoTracking().IgnoreQueryFilters()
             .Where(profile => profile.Status == ArtistStatus.Pending
                 && profile.User.AdminSuspendedAt == null
                 && profile.User.AdminArchivedAt == null)
-            .OrderBy(profile => profile.CreatedAt)
+            .OrderByDescending(profile => profile.User.EmailConfirmed && profile.SubmissionId != null)
+            .ThenBy(profile => profile.SubmittedAt ?? profile.CreatedAt)
+            .ThenBy(profile => profile.Id)
             .Select(profile => new PendingArtistViewModel
             {
                 ProfileId = profile.Id,
@@ -156,7 +159,11 @@ public sealed class AdminController : Controller
                 StageName = profile.StageName,
                 Email = profile.User.Email,
                 College = profile.User.College,
-                CreatedAt = profile.CreatedAt
+                CreatedAt = profile.SubmittedAt ?? profile.CreatedAt,
+                EmailConfirmed = profile.User.EmailConfirmed,
+                SubmissionId = profile.SubmissionId,
+                SampleUrl = profile.SampleUrl,
+                Contribution = profile.Contribution
             })
             .ToListAsync();
 
@@ -164,20 +171,22 @@ public sealed class AdminController : Controller
     }
 
     [HttpPost("approve"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Approve(int id, string? reason = null)
+    public async Task<IActionResult> Approve(int id, Guid? submissionId, bool sampleReviewed, string? reason = null)
     {
-        if (reason?.Length > 300) return BadRequest();
-        var updated = await ReviewArtistAsync(id, ArtistStatus.Approved, null, reason);
+        if (!ModelState.IsValid || submissionId == null || !sampleReviewed || reason?.Length > 300)
+            return BadRequest();
+        var updated = await ReviewArtistAsync(id, submissionId, ArtistStatus.Approved, null, reason);
 
         TempData[updated == 1 ? "Success" : "Error"] = updated == 1
             ? "Artist approved. They can now publish tracks."
-            : "That pending artist could not be found or has already been reviewed.";
+            : "This application changed or is not eligible. Check the current review queue.";
         return RedirectToAction(nameof(Artists));
     }
 
     [HttpPost("reject"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Reject(int id, string? reason)
+    public async Task<IActionResult> Reject(int id, Guid? submissionId, string? reason)
     {
+        if (!ModelState.IsValid) return BadRequest();
         var note = reason?.Trim();
         if (string.IsNullOrWhiteSpace(note) || note.Length > 300)
         {
@@ -185,33 +194,47 @@ public sealed class AdminController : Controller
             return RedirectToAction(nameof(Artists));
         }
 
-        var updated = await ReviewArtistAsync(id, ArtistStatus.Rejected, note);
+        var updated = await ReviewArtistAsync(id, submissionId, ArtistStatus.Rejected, note);
 
         TempData[updated == 1 ? "Success" : "Error"] = updated == 1
             ? "Artist application rejected."
-            : "That pending artist could not be found or has already been reviewed.";
+            : "This application changed or is not eligible. Check the current review queue.";
         return RedirectToAction(nameof(Artists));
     }
 
-    private async Task<int> ReviewArtistAsync(int id, ArtistStatus status, string? note, string? auditReason = null)
+    private async Task<int> ReviewArtistAsync(int id, Guid? submissionId, ArtistStatus status, string? note, string? auditReason = null)
     {
         var actor = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(actor)) return 0;
+        var approved = status == ArtistStatus.Approved;
+        var pending = _db.ArtistProfiles
+            .Where(p => p.Id == id && p.UserId != actor && p.Status == ArtistStatus.Pending
+                && p.SubmissionId == submissionId);
+
         await using var transaction = await _db.Database.BeginTransactionAsync();
-        var updated = await _db.ArtistProfiles
-            .Where(profile => profile.Id == id && profile.Status == ArtistStatus.Pending)
-            .ExecuteUpdateAsync(updates => updates
-                .SetProperty(profile => profile.Status, status)
-                .SetProperty(profile => profile.ReviewNote, note));
-        if (updated == 1)
+        var entry = await pending.Select(p => new PendingArtistViewModel
         {
-            var artistId = await _db.ArtistProfiles.Where(profile => profile.Id == id)
-                .Select(profile => profile.UserId).SingleAsync();
-            _db.RecordAdmin(actor, status == ArtistStatus.Approved ? "Artist approved" : "Artist rejected",
-                "Artist profile", id, auditReason ?? note, artistId);
-            await _notifications.AddArtistReviewAsync(artistId, status == ArtistStatus.Approved);
-            await _db.SaveChangesAsync();
-        }
+            UserId = p.UserId, SubmissionId = p.SubmissionId,
+            SampleUrl = p.SampleUrl, Contribution = p.Contribution
+        }).SingleOrDefaultAsync();
+        if (entry == null || (approved && !entry.HasEvidence)) return 0;
+
+        // Recheck the submission and account state in the write, including after a concurrent review.
+        if (approved)
+            pending = pending.Where(p => p.User.EmailConfirmed && p.SubmittedAt != null);
+        var reviewedAt = DateTime.UtcNow;
+        var updated = await pending.ExecuteUpdateAsync(updates => updates
+            .SetProperty(p => p.Status, status)
+            .SetProperty(p => p.IsVerified, approved)
+            .SetProperty(p => p.ReviewedById, actor)
+            .SetProperty(p => p.ReviewedAt, reviewedAt)
+            .SetProperty(p => p.ReviewNote, note));
+        if (updated != 1) return 0;
+
+        _db.RecordAdmin(actor, approved ? "Artist approved" : "Artist rejected",
+            "Artist profile", id, auditReason ?? note, entry.UserId);
+        await _notifications.AddArtistReviewAsync(entry.UserId, approved, note);
+        await _db.SaveChangesAsync();
         await transaction.CommitAsync();
         return updated;
     }

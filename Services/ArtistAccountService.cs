@@ -1,4 +1,6 @@
 using IskolarTunes.Data;
+using IskolarTunes.ViewModels;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,10 +29,9 @@ public class ArtistAccountService
         .Select(profile => (ArtistStatus?)profile.Status)
         .SingleOrDefaultAsync();
 
-    public Task<string?> GetReviewNoteAsync(string userId) => _db.ArtistProfiles
+    public Task<ArtistProfile?> GetApplicationAsync(string userId) => _db.ArtistProfiles
         .AsNoTracking()
         .Where(profile => profile.UserId == userId)
-        .Select(profile => profile.ReviewNote)
         .SingleOrDefaultAsync();
 
     public async Task<bool> DeactivateAsync(string userId) =>
@@ -43,8 +44,12 @@ public class ArtistAccountService
             .Where(profile => profile.UserId == userId && profile.Status == ArtistStatus.Deactivated)
             .ExecuteUpdateAsync(setters => setters.SetProperty(profile => profile.Status, ArtistStatus.Approved)) > 0;
 
-    public async Task<ArtistProfileResult> CreatePendingProfileAsync(string userId, string? stageName)
+    public async Task<ArtistProfileResult> CreatePendingProfileAsync(string userId, string? stageName, ArtistEvidence evidence)
     {
+        var errors = new ModelStateDictionary();
+        evidence.ValidateEvidence(errors);
+        if (!errors.IsValid)
+            return ArtistProfileResult.Fail("Complete the music sample, contribution and rights confirmation.");
         stageName = stageName?.Trim();
         if (string.IsNullOrWhiteSpace(stageName) || stageName.Length > 60)
             return ArtistProfileResult.Fail("Enter a stage name up to 60 characters.");
@@ -56,6 +61,10 @@ public class ArtistAccountService
         {
             UserId = userId,
             StageName = stageName,
+            SampleUrl = evidence.SampleUrl,
+            Contribution = evidence.Contribution,
+            SubmittedAt = DateTime.UtcNow,
+            SubmissionId = Guid.NewGuid(),
             Status = ArtistStatus.Pending,
             CreatedAt = DateTime.UtcNow
         };
@@ -89,10 +98,35 @@ public class ArtistAccountService
         return false;
     }
 
-    public async Task<bool> ReapplyAsync(string userId) =>
-    await _db.ArtistProfiles
-        .Where(p => p.UserId == userId && p.Status == ArtistStatus.Rejected)
-        .ExecuteUpdateAsync(s => s
-            .SetProperty(p => p.Status, ArtistStatus.Pending)
-            .SetProperty(p => p.ReviewNote, (string?)null)) > 0;
+    public async Task<bool> ReapplyAsync(string userId, Guid? previousSubmission, ArtistEvidence evidence)
+    {
+        var errors = new ModelStateDictionary();
+        evidence.ValidateEvidence(errors);
+        if (!errors.IsValid) return false;
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        var submissionId = Guid.NewGuid();
+        var submittedAt = DateTime.UtcNow;
+        var updated = await _db.ArtistProfiles
+            .Where(p => p.UserId == userId && p.SubmissionId == previousSubmission
+                && (p.Status == ArtistStatus.Rejected ||
+                    (p.Status == ArtistStatus.Pending && p.SubmissionId == null)))
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(p => p.Status, ArtistStatus.Pending)
+                .SetProperty(p => p.SubmissionId, submissionId)
+                .SetProperty(p => p.SubmittedAt, submittedAt)
+                .SetProperty(p => p.SampleUrl, evidence.SampleUrl)
+                .SetProperty(p => p.Contribution, evidence.Contribution)
+                .SetProperty(p => p.IsVerified, false)
+                .SetProperty(p => p.ReviewedById, (string?)null)
+                .SetProperty(p => p.ReviewedAt, (DateTime?)null)
+                .SetProperty(p => p.ReviewNote, (string?)null));
+        if (updated != 1) return false;
+
+        var name = await _db.ArtistProfiles.Where(p => p.UserId == userId).Select(p => p.StageName).SingleAsync();
+        await _notifications.AddArtistApplicationAsync(name);
+        await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return true;
+    }
 }

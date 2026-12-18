@@ -33,6 +33,10 @@
             <div>
                 <small>@(note.IsRead ? "Read" : "Unread") · <time datetime="@note.CreatedAt.ToString("s")Z">@note.CreatedAt.ToString("dd MMM yyyy, HH:mm") UTC</time></small>
                 <p><strong>@note.ActorName</strong> @note.Text</p>
+                @if (note.Type == NotificationType.ArtistReview)
+                {
+                    <a asp-area="Identity" asp-page="/Account/ArtistPending">Open artist account</a>
+                }
             </div>
             <form method="post" asp-action="Update" asp-route-id="@note.Id" asp-route-tab="@Model.Tab" asp-route-page="@Model.Page">
                 @if (note.CanFollowBack)

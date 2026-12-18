@@ -23,10 +23,7 @@
             <input asp-for="CollegeOther" class="it-auth-in" />
             <span asp-validation-for="CollegeOther" class="it-auth-err"></span>
         </div>
-        <label class="it-auth-chk">
-            <input asp-for="RightsConfirmed" /> I only upload original music that I own the rights to.
-        </label>
-        <span asp-validation-for="RightsConfirmed" class="it-auth-err"></span>
+        <partial name="_ArtistEvidence" model="Model" />
         <button type="submit" class="it-auth-go">Create artist account</button>
     </form>
 </section>

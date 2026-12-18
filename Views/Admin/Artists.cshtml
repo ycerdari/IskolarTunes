@@ -27,44 +27,49 @@
     }
     else
     {
-        <div class="table-responsive">
-            <table class="table align-middle">
-                <thead>
-                    <tr>
-                        <th scope="col">Stage name</th>
-                        <th scope="col">Email</th>
-                        <th scope="col">College</th>
-                        <th scope="col">Applied</th>
-                        <th scope="col">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var artist in Model.Artists)
+        <p>Review the music and the applicant’s role before approving. A confirmed university email alone does not establish enrollment or music ownership.</p>
+        @foreach (var artist in Model.Artists)
+        {
+            <article class="it-card p-3 p-md-4 mb-3 text-break" aria-labelledby="artist-@artist.ProfileId">
+                <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+                    <h2 class="h4" id="artist-@artist.ProfileId">@artist.StageName</h2>
+                    <time datetime="@artist.CreatedAt.ToString("s")Z">@TimeHelper.ToManila(artist.CreatedAt).ToString("g") Manila</time>
+                </div>
+                <p>@artist.Email · @(artist.HasPupEmail ? "PUP email confirmed" : artist.EmailConfirmed ? "Email confirmed" : "Awaiting email confirmation") · @(artist.College ?? "No college listed")</p>
+                @if (artist.HasEvidence && artist.Sample is { } sample)
+                {
+                    <p class="mb-1"><strong>Contribution</strong></p>
+                    <p>@artist.Contribution</p>
+                    <p><a href="@sample.AbsoluteUri" target="_blank" rel="noopener noreferrer nofollow">Open sample on @sample.IdnHost (new tab)</a> · Rights confirmed by applicant</p>
+                    <p class="small">External link supplied by the applicant. Avoid downloads and sign-in prompts.</p>
+                }
+                else
+                {
+                    <p role="status">Waiting for the artist to complete their sample and rights confirmation.</p>
+                }
+                <div class="row g-3">
+                    @if (artist.EmailConfirmed && artist.HasEvidence)
                     {
-                        <tr>
-                            <td>@artist.StageName</td>
-                            <td>@artist.Email</td>
-                            <td>@artist.College</td>
-                            <td><time datetime="@artist.CreatedAt.ToString("O")">@TimeHelper.ToManila(artist.CreatedAt).ToString("g")</time></td>
-                            <td>
-                                <div class="d-flex flex-column flex-lg-row gap-2">
-                                    <form asp-controller="Admin" asp-action="Approve" method="post">
-                                        <label class="small">Audit reason (optional)<input class="form-control form-control-sm" name="reason" maxlength="300" /></label>
-                                        <input type="hidden" name="id" value="@artist.ProfileId" />
-                                        <button type="submit" class="it-pill">Approve</button>
-                                    </form>
-                                    <form asp-controller="Admin" asp-action="Reject" method="post" class="d-flex flex-wrap gap-2">
-                                        <input type="hidden" name="id" value="@artist.ProfileId" />
-                                        <label class="visually-hidden" for="reason-@artist.ProfileId">Rejection reason</label>
-                                        <input id="reason-@artist.ProfileId" name="reason" class="form-control" maxlength="300" placeholder="Short reason" required />
-                                        <button type="submit" class="it-pill it-pill-ghost">Reject</button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
+                        <form asp-controller="Admin" asp-action="Approve" method="post" class="col-12 col-lg-6">
+                            <input type="hidden" name="id" value="@artist.ProfileId" />
+                            <input type="hidden" name="submissionId" value="@artist.SubmissionId" />
+                            <label class="d-block mb-2">Private audit note (optional)
+                                <input class="form-control" name="reason" maxlength="300" />
+                            </label>
+                            <label class="d-block mb-2"><input type="checkbox" name="sampleReviewed" value="true" required /> I reviewed the music and the applicant’s contribution.</label>
+                            <button type="submit" class="it-pill">Approve artist</button>
+                        </form>
                     }
-                </tbody>
-            </table>
-        </div>
+                    <form asp-controller="Admin" asp-action="Reject" method="post" class="col-12 col-lg-6">
+                        <input type="hidden" name="id" value="@artist.ProfileId" />
+                        <input type="hidden" name="submissionId" value="@artist.SubmissionId" />
+                        <label class="d-block mb-2">Reason sent to the artist
+                            <textarea name="reason" class="form-control" rows="2" maxlength="300" required></textarea>
+                        </label>
+                        <button type="submit" class="it-pill it-pill-ghost">Decline and send feedback</button>
+                    </form>
+                </div>
+            </article>
+        }
     }
 </div>

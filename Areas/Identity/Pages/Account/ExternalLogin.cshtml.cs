@@ -89,7 +89,7 @@ public class ExternalLoginModel : PageModel
     ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
     ///     directly from your code. This API may change or be removed in future releases.
     /// </summary>
-    public class InputModel
+    public class InputModel : IskolarTunes.ViewModels.ArtistEvidence
     {
         /// <summary>
         ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
@@ -110,8 +110,6 @@ public class ExternalLoginModel : PageModel
 
         [StringLength(100)]
         public string? CollegeOther { get; set; }
-
-        public bool RightsConfirmed { get; set; }
     }
 
     public IActionResult OnGet() => RedirectToPage("./Login");
@@ -228,8 +226,7 @@ public class ExternalLoginModel : PageModel
                 ModelState.AddModelError("Input.College", "Choose a valid college or department.");
             else if (Input.College == IskolarTunes.Models.Colleges.Other && string.IsNullOrWhiteSpace(Input.CollegeOther))
                 ModelState.AddModelError("Input.CollegeOther", "Enter the name of your college or department.");
-            if (!Input.RightsConfirmed)
-                ModelState.AddModelError("Input.RightsConfirmed", "Confirm that you own the rights to the music you upload.");
+            Input.ValidateEvidence(ModelState);
 
             college = Input.College switch
             {
@@ -272,7 +269,7 @@ public class ExternalLoginModel : PageModel
 
                 if (result.Succeeded && isArtist)
                 {
-                    var profileResult = await _artists.CreatePendingProfileAsync(user.Id, Input.StageName);
+                    var profileResult = await _artists.CreatePendingProfileAsync(user.Id, Input.StageName, Input);
                     if (!profileResult.Ok)
                     {
                         ModelState.AddModelError("Input.StageName", profileResult.Message!);

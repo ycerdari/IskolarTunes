@@ -38,7 +38,7 @@ public sealed class CatalogueTests
         Assert.Equal(1, catalogue.DedicatedSongCount);
         Assert.Equal(44, catalogue.Genres.Count);
         Assert.Equal(14, catalogue.ReleaseTypes.Count);
-        Assert.Equal(4, catalogue.Colleges.Count);
+        Assert.Equal(Colleges.Filters, catalogue.Colleges.Select(college => college.Value));
         Assert.Equal(1, catalogue.Genres.Single(g => g.Name == "Pop").SongCount);
         Assert.Equal(1, catalogue.Genres.Single(g => g.Name == "Jazz").SongCount);
         Assert.Equal(0, catalogue.Genres.Single(g => g.Name == "Blues").SongCount);
