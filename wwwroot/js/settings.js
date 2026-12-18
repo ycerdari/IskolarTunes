@@ -88,9 +88,7 @@
     // ---- Applying settings ----
     function change(key, value) {
         if (key === 'theme') {
-            var theme = value === '1' ? 'light' : 'dark';
-            root.setAttribute('data-bs-theme', theme);
-            try { localStorage.setItem('it-theme', theme); } catch (e) { }
+            window.itTheme.set(value === '1' ? 'light' : 'dark');
         } else if (window.itPrefs && CLIENT.indexOf(key) !== -1) {
             window.itPrefs.set(key, value);
         }
@@ -152,18 +150,15 @@
     // ---- Apply saved values when the page opens ----
     var themeGroup = shell.querySelector('.st-chips[data-key="theme"]');
     if (themeGroup) {
-        var current = root.getAttribute('data-bs-theme') === 'light' ? '1' : '0';
-        selectChip(themeGroup, themeGroup.querySelector('.st-chip[data-value="' + current + '"]'));
-    }
-
-    // The header can also change the theme while Settings is open.
-    if (themeGroup) {
-        var syncTheme = new MutationObserver(function () {
-            var current = root.getAttribute('data-bs-theme') === 'light' ? '1' : '0';
+        function syncTheme() {
+            var current = root.dataset.bsTheme === 'light' ? '1' : '0';
             selectChip(themeGroup, themeGroup.querySelector('.st-chip[data-value="' + current + '"]'));
-        });
-        syncTheme.observe(root, { attributes: true, attributeFilter: ['data-bs-theme'] });
-        window.addEventListener('it:before-swap', function () { syncTheme.disconnect(); }, { once: true });
+        }
+        syncTheme();
+        window.addEventListener('it:theme-changed', syncTheme);
+        window.addEventListener('it:before-swap', function () {
+            window.removeEventListener('it:theme-changed', syncTheme);
+        }, { once: true });
     }
 
     function domValue(key) {

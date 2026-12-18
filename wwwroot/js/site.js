@@ -352,31 +352,6 @@ window.itAnnounceStatus = function (message) {
     window.initPage();
 })();
 
-// ===== Theme toggle =====
-(function () {
-    var root = document.documentElement;
-    var btn = document.getElementById('themeToggle');
-    if (!btn) return;
-
-    function refresh() {
-        var dark = root.getAttribute('data-bs-theme') === 'dark';
-        var label = dark ? 'Switch to light mode' : 'Switch to dark mode';
-        btn.setAttribute('aria-label', label);
-        btn.setAttribute('title', label);
-    }
-
-    btn.addEventListener('click', function () {
-        var next = root.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
-        root.setAttribute('data-bs-theme', next);
-        try { localStorage.setItem('it-theme', next); } catch (e) { }
-        refresh();
-    });
-
-    if (typeof MutationObserver === 'function')
-        new MutationObserver(refresh).observe(root, { attributes: true, attributeFilter: ['data-bs-theme'] });
-    refresh();
-})();
-
 // IskolarTunes: load the per-user display preferences (text size, density, accessibility).
 (function () {
     var cur = document.currentScript;

@@ -1113,13 +1113,18 @@ summary:focus-visible {
     }
 }
 
-/* ---- Theme toggle icon ---- */
-[data-bs-theme="light"] .it-theme-sun {
-    display: none;
+/* Keep both icons in one fixed slot so switching never resizes the button. */
+#themeToggle:has(.it-icon) {
+    display: inline-grid;
+    place-items: center;
 }
-
+#themeToggle .it-icon {
+    grid-area: 1 / 1;
+    pointer-events: none;
+}
+[data-bs-theme="light"] .it-theme-sun,
 [data-bs-theme="dark"] .it-theme-moon {
-    display: none;
+    visibility: hidden;
 }
 
 /* ---- Shared bits ---- */
