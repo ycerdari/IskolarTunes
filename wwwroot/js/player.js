@@ -1930,6 +1930,13 @@
         details: () => refreshTracks(state.queue.slice(state.index, state.index + 1)),
         updateFromPage: loadQueueFromPage,
         togglePlay: toggle,
+        sound: () => ({ volume: userVolume, muted: muted }),
+        setVolume: value => { if (Number.isFinite(value)) setVolume(value); },
+        toggleMute: () => toggleMute(),
+        toggleShuffle, toggleRepeat,
+        playQueueIndex: i => {
+            if (Number.isInteger(i) && i >= 0 && i < state.queue.length) goTo(i, true);
+        },
         play: function () { if (audio.paused || failed) toggle(); },
         pause: () => pause(),
         yieldPlayback: () => pause(true),

@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217230300_AddDedicationScrapbook";
+    public override string LastMigrationId => "20261219000100_AddSecretShelves";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -943,6 +943,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("SessionAuditions");
             });
 
+        modelBuilder.Entity("IskolarTunes.Models.SecretShelf", b =>
+            {
+                b.Property<string>("UserId")
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("Document")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<Guid>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("UserId");
+
+                b.ToTable("SecretShelves");
+            });
+
         modelBuilder.Entity("IskolarTunes.Models.SmartMix", b =>
             {
                 var id = b.Property<int>("Id")
@@ -1790,6 +1809,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Artist");
 
                 b.Navigation("Session");
+            });
+
+        modelBuilder.Entity("IskolarTunes.Models.SecretShelf", b =>
+            {
+                b.HasOne("IskolarTunes.Models.ApplicationUser", null)
+                    .WithOne()
+                    .HasForeignKey("IskolarTunes.Models.SecretShelf", "UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("IskolarTunes.Models.SmartMix", b =>

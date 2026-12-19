@@ -26,6 +26,13 @@ public class DedicationService
     private static readonly HashSet<string> PrivacyOptions = new(StringComparer.Ordinal) { "Public", "Unlisted", "Private" };
     private static string Pick(string? value, HashSet<string> allowed, string fallback) =>
         value is not null && allowed.Contains(value) ? value : fallback;
+    // A vinyl sticker carries only two pigment colors and numeric preset IDs.
+    public static bool IsPressing(string? value) => value is { Length: 18 } &&
+        Regex.IsMatch(value, @"\Av1[01][0-9][0-4][0-9a-f][0-9a-f]{12}\z");
+
+    private static string StickerFor(string? value) =>
+        IsPressing(value) ? value! : Pick(value, Stickers, "heart");
+
     private IQueryable<Dedication> Visible() =>
         _db.Dedications.AsNoTracking()
             .Where(d => d.OwnerDeletedAt == null && !d.IsArchived && !d.IsHidden
@@ -219,7 +226,7 @@ public class DedicationService
             PaperTemplate = Pick(paperTemplate, Templates, "notebook"),
             PaperColor = Pick(paperColor, Colors, "cream"),
             Handwriting = Pick(handwriting, Fonts, "diary"),
-            Sticker = Pick(sticker, Stickers, "heart"),
+            Sticker = StickerFor(sticker),
             Privacy = selectedPrivacy,
             ShareToken = selectedPrivacy == "Unlisted" ? Guid.NewGuid().ToString("N") : null,
             CreatedAt = DateTime.UtcNow
@@ -268,7 +275,7 @@ public class DedicationService
         note.PaperTemplate = Pick(paperTemplate, Templates, "notebook");
         note.PaperColor = Pick(paperColor, Colors, "cream");
         note.Handwriting = Pick(handwriting, Fonts, "diary");
-        note.Sticker = Pick(sticker, Stickers, "heart");
+        note.Sticker = StickerFor(sticker);
         note.Privacy = Pick(privacy, PrivacyOptions, "Public");
         note.ShareToken = note.Privacy == "Unlisted" ? note.ShareToken ?? Guid.NewGuid().ToString("N") : null;
         note.UpdatedAt = DateTime.UtcNow;

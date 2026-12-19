@@ -262,3 +262,18 @@
 [data-sticker="sparkle"] {--sticker:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='none' stroke='black' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.8' d='M12 1Q12 12 1 12Q12 12 12 23Q12 12 23 12Q12 12 12 1Z'/></svg>")}
 [data-sticker="flower"] {--sticker:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='none' stroke='black' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.8' d='M9 8C6 0 18 0 15 8C23 4 25 16 17 14C24 21 12 25 12 17C12 25 0 21 7 14C-1 16 1 4 9 8ZM14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0'/></svg>")}
 [data-sticker="none"] {--sticker:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='none' stroke='black' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.8' d='M6 6l12 12M6 18L18 6'/></svg>")}
+
+/* An unobtrusive record pin, placed above the clipped illustrated header. */
+#dedicationsWall [data-vinyl-spot] {position:absolute;top:2px;right:4px;z-index:2}
+#dedicationsWall [data-vinyl-spot] button, .vault [data-vinyl-return] button {
+    display:inline-grid;place-items:center;width:44px;height:44px;vertical-align:middle;
+    padding:0;background:transparent;border:0;cursor:pointer;color:inherit;touch-action:manipulation;
+    user-select:none;-webkit-touch-callout:none;
+}
+:is([data-vinyl-spot],[data-vinyl-return]) button:focus-visible {outline:2px solid currentColor}
+[data-vinyl-spot] button:active svg {transform:rotate(50deg)}
+:is(.ded-workspace,#dedicationReader) [data-sticker^="v1"] {
+    mask:none;border-radius:100%;background:radial-gradient(circle,#fff 5%,#cd9950 6% 34%,#141918 35% 63%,#aeaba1 64% 68%,#141918 69%);
+}
+[data-pressing-choice][hidden],#dedicationReader [data-pressing][hidden] {display:none!important}
+#dedicationReader [data-pressing] {display:block;margin:12px auto;text-decoration:underline;font-weight:bold}

@@ -1,4 +1,6 @@
+@using Microsoft.Extensions.Configuration
 @using System.Security.Claims
+@inject Microsoft.Extensions.Configuration.IConfiguration SessionConfig
 @inject IskolarTunes.Services.UserSettingsService PlayerSettings
 @{
     var listener = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -309,6 +311,11 @@
     <script src="~/js/after-class-express.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/feature-navigation.js" asp-append-version="true"></script>
+    @if (listener != null && SessionConfig.GetValue("SecretSessions:Enabled", true))
+    {
+        <script type="module" src="~/secret-sessions/discovery.js" asp-append-version="true"
+                data-shelf-url="@Url.Content("~/secret-sessions/shelf")" id="ss-entry"></script>
+    }
     <script src="~/js/dedications.js" asp-append-version="true"></script>
     <script src="~/js/notifications.js" asp-append-version="true"></script>
     <script src="~/js/search.js" asp-append-version="true"></script>
