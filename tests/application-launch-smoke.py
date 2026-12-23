@@ -472,4 +472,12 @@ if os.environ.get("ISKOLARTUNES_LAUNCH_FIXTURE") == "isolated-docker":
         from part_vii_browser import check_browser
         jar = next(handler.cookiejar for handler in artist_client.handlers
                    if isinstance(handler, urllib.request.HTTPCookieProcessor))
-        check_browser([{"name": cookie.name, "value": cookie.value, "url": BASE} for cookie in jar])
+        cookies = [{"name": cookie.name, "value": cookie.value, "url": BASE} for cookie in jar]
+        check_browser(cookies)
+        if (os.getenv("GITHUB_ACTIONS") == "true" and os.getenv("RUNNER_OS") == "Linux"
+                or os.getenv("ISKOLARTUNES_MPRIS_QA") == "1"):
+            import sys
+            # A separate desktop session prevents controlling any other browser or player.
+            subprocess.run(["dbus-run-session", "--", "xvfb-run", "-a", sys.executable,
+                            os.path.join(os.path.dirname(__file__), "part_vii_mpris.py")],
+                           input=json.dumps(cookies), text=True, check=True, timeout=90)
