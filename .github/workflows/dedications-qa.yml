@@ -4,6 +4,7 @@ on:
     branches:
       - fix/part-vii-regressions
       - fix/secret-sessions-integration
+      - fix/global-style-recovery-integration
       - fix/moderation-integrity
       - fix/admin-audit-trail
       - fix/account-security

@@ -45,12 +45,13 @@ function navigation(fetch, parsed, elements = {}) {
         replaceChildren: (...nodes) => visits.push(nodes), querySelectorAll: () => [], querySelector: () => null
     };
     const document = {
-        addEventListener() {}, getElementById: name => name === 'content' ? content : elements[name],
+        addEventListener(name, handler) { events[name] = handler; },
+        getElementById: name => name === 'content' ? content : elements[name],
         querySelector: selector => elements[selector], querySelectorAll: () => []
     };
     class HTMLFormElement {}
     const app = {
-        document, URL, URLSearchParams, HTMLFormElement, fetch, location, scrollY: 24,
+        document, URL, URLSearchParams, HTMLFormElement, Element: class {}, AbortController, fetch, location, scrollY: 24,
         scrollTo() {}, dispatchEvent() {}, addEventListener(name, handler) { events[name] = handler; },
         Event: class {}, DOMParser: class { parseFromString() { return parsed; } },
         FormData: class { constructor(form) { return form.data; } },
@@ -61,6 +62,35 @@ function navigation(fetch, parsed, elements = {}) {
     vm.runInNewContext(read('wwwroot/js/site.js'), app);
     return { app, visits, events, location, form: new HTMLFormElement() };
 }
+
+test('repeated clicks share a pending read and a later visit can fetch again', async () => {
+    const requests = [];
+    const { app, events, visits } = navigation((url, options) =>
+        new Promise(resolve => requests.push({ url, signal: options.signal, resolve })),
+        { getElementById: () => ({ childNodes: ['page'] }), querySelectorAll: () => [] });
+    const click = href => {
+        const link = Object.assign(new app.Element(), { href, closest: () => link, hasAttribute: () => false });
+        events.click({ target: link, button: 0, preventDefault() {} });
+    };
+    const response = { ok: true, headers: new Map(), text: async () => '' };
+    for (let i = 0; i < 100; i++) click('/tracks');
+    assert.equal(requests[0].signal.aborted, false);
+    requests[0].resolve(response);
+    await settle();
+    assert.equal(requests.length, 1);
+    assert.equal(visits.length, 1);
+    click('/tracks');
+    assert.equal(requests.length, 2);
+    click('/library');
+    click('/tracks');
+    assert.equal(requests[1].signal.aborted, true);
+    await settle();
+    assert.equal(requests.length, 3);
+    assert.equal(requests[2].url, 'https://example.test/tracks');
+    requests[2].resolve(response);
+    await settle();
+    assert.equal(visits.length, 2);
+});
 
 test('only the latest pending destination replaces a slow listener page', async () => {
     const calls = [];
