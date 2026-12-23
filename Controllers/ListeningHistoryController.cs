@@ -71,7 +71,7 @@ public sealed class ListeningHistoryController(ApplicationDbContext db, UserSett
         var removed = await Removable(user).Where(p => p.Id == id).ExecuteDeleteAsync(ct);
         TempData["HistoryNotice"] = removed == 1 ? "Play removed." : "This play cannot be removed.";
         if (removed == 1 && lastOnPage && page > 1) page--;
-        return RedirectToAction(nameof(Index), new { q, days, page });
+        return LocalRedirect(Url.PagedAction(nameof(Index), page, new { q, days }));
     }
 
     [HttpPost("clear")]

@@ -18,7 +18,9 @@
         <a asp-action="Index" asp-route-tab="unread" aria-current="@(Model.Tab == "unread" ? "page" : null)">Unread</a>
         @if (Model.UnreadCount > 0)
         {
-            <form method="post" asp-action="Update" asp-route-tab="@Model.Tab" asp-route-page="@Model.Page">
+            <form method="post" asp-action="Update">
+                <input type="hidden" name="tab" value="@Model.Tab" />
+                <input type="hidden" name="page" value="@Model.Page" />
                 <button name="command" value="all">Mark all as read</button>
             </form>
         }
@@ -38,7 +40,9 @@
                     <a asp-area="Identity" asp-page="/Account/ArtistPending">Open artist account</a>
                 }
             </div>
-            <form method="post" asp-action="Update" asp-route-id="@note.Id" asp-route-tab="@Model.Tab" asp-route-page="@Model.Page">
+            <form method="post" asp-action="Update" asp-route-id="@note.Id">
+                <input type="hidden" name="tab" value="@Model.Tab" />
+                <input type="hidden" name="page" value="@Model.Page" />
                 @if (note.CanFollowBack)
                 {
                     <button name="command" value="follow">Follow back</button>
@@ -53,11 +57,11 @@
         <nav aria-label="Studio notification pages">
             @if (Model.Page > 1)
             {
-                <a asp-action="Index" asp-route-tab="@Model.Tab" asp-route-page="@(Model.Page - 1)">Previous page</a>
+                <a href="@Url.PagedAction("Index", Model.Page - 1, new { tab = Model.Tab })">Previous page</a>
             }
             @if (Model.HasNextPage)
             {
-                <a asp-action="Index" asp-route-tab="@Model.Tab" asp-route-page="@(Model.Page + 1)">Next page</a>
+                <a href="@Url.PagedAction("Index", Model.Page + 1, new { tab = Model.Tab })">Next page</a>
             }
         </nav>
     }

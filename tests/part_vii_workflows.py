@@ -1,4 +1,5 @@
 """Additional Part VII checks. Only the launch suite's disposable local accounts are used."""
+import html
 import json
 import re
 import secrets
@@ -255,6 +256,46 @@ def together(me, other, tracks):
     print("PASS TC-162 TC-163 TC-165")
 
 
+def inboxes(me, form):
+    def unread(page):
+        return int(re.search(r'(\d+) unread', page)[1])
+
+    def listener_count():
+        return json.loads(me.get("/notifications/count"))["data"]["unreadCount"]
+
+    def submit(page, command):
+        segment = next(f for f in page.split("</form>") if f'value="{command}"' in f)
+        markup = segment[segment.rindex("<form"):]
+        path = html.unescape(re.search(r'action="([^"]+)"', markup)[1])
+        assert urllib.parse.urlsplit(path).path.lower() == "/studio/notifications/update"
+        fields = form(markup).fields
+        assert fields["tab"] == "unread" and fields["page"] == "1"
+        return me.post(path, {**fields, "command": command})
+
+    page = me.get("/studio/notifications?tab=unread")
+    assert "request was approved" in page and "request was approved" not in me.get("/notifications")
+    before, listener = unread(page), listener_count()
+    assert before >= 2
+    updated = submit(page, "read")
+    assert unread(updated) == before - 1 and listener_count() == listener
+    cleared = submit(updated, "all")
+    assert unread(cleared) == 0 and listener_count() == listener
+    print("PASS TC-252 TC-253")
+
+    # A missing play must still return to the attribute-routed history screen.
+    path = "/library/history/remove/0"
+    data = {"q": "Morning", "days": 7, "page": 1}
+    result = me.post(path, data)
+    assert 'id="historyTitle"' in result and 'value="Morning"' in result
+    request = urllib.request.Request(BASE + path, data=urllib.parse.urlencode(data).encode(),
+                                     headers={"X-Partial": "1", "RequestVerificationToken": me.token})
+    with me.client.open(request, timeout=30) as response:
+        target = urllib.parse.urlsplit(json.load(response)["data"]["location"])
+        assert target.path == "/library/history"
+        assert urllib.parse.parse_qs(target.query) == {key: [str(value)] for key, value in data.items()}
+    print("PASS filtered history return path for full and partial navigation")
+
+
 def run_workflows(client, admin, form):
     me, other = Fixture(client, form), Fixture(admin, form)
     tracks = json.loads(me.get("/Tracks?queue=true"))["data"]["tracks"]
@@ -264,3 +305,4 @@ def run_workflows(client, admin, form):
     playlists(me, other, tracks)
     together(me, other, tracks)
     folders_and_sharing(me, other, tracks)
+    inboxes(me, form)

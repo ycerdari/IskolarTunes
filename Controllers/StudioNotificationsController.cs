@@ -44,6 +44,6 @@ public sealed class StudioNotificationsController(NotificationInboxService inbox
                 return BadRequest();
         }
 
-        return RedirectToAction(nameof(Index), new { tab, page });
+        return LocalRedirect(Url.PagedAction(nameof(Index), page, new { tab }));
     }
 }
