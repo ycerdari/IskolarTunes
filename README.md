@@ -71,7 +71,8 @@ Register the application’s HTTPS origin with the corresponding callback path, 
 
 - Google requests account selection on every sign-in and linking attempt. Google controls the chooser in the current tab.
 - GitHub requests `read:user` and `user:email`. A new listener with a verified, unused email selects **Create listener account** once. Later GitHub sign-ins use the linked account and respect two-factor authentication.
-- If the email already belongs to an IskolarTunes account, sign in with the original method. On **Linked accounts**, check the signed-in account and choose **Connect GitHub** or **Connect Google**. Matching email addresses alone never link accounts. You can also reach Linked accounts through Settings > Security > Manage. Set a password before removing the only sign-in method.
+- When a verified GitHub email matches your existing Google-linked listener profile, choose **Connect GitHub with Google** and select the Google account you already use for that profile within five minutes. Cancellation and a different Google identity leave sign-in methods unchanged. If prompted for two-factor authentication, complete it and choose **Connect GitHub** under **Linked accounts**.
+- For other matching emails, sign in with your original method. On **Linked accounts**, check the signed-in account and choose **Connect GitHub** or **Connect Google**. Matching email addresses alone never link accounts. You can also reach Linked accounts through Settings > Security > Manage. Set a password before removing the only sign-in method.
 - Artist sign-up collects full name, stage name, college or department, and rights confirmation, then creates a pending Artist profile. Custom departments require the `ExpandUserCollegeDepartment` migration. Artist sign-in requires an external login already linked to an Artist account.
 
 ## Account security rollout

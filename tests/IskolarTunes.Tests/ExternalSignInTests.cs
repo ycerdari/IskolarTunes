@@ -23,28 +23,35 @@ public class ExternalSignInTests
     private const string Email = "listener@example.invalid";
     private const string Destination = "/Library?filter=playlists&sort=recent";
 
-    private sealed class Provider(bool verified) : HttpMessageHandler
+    private sealed class Provider(bool verified, string googleId) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             object data = request.RequestUri!.AbsolutePath switch
             {
                 "/token" or "/login/oauth/access_token" => new { access_token = "test-only", token_type = "Bearer" },
-                "/user" => new { id = 4321, name = "Test Listener" },
+                "/user" => new { id = 4321, login = "campus-listener", name = "Test Listener" },
                 "/user/emails" => new[]
                 {
                     new { email = "other@example.invalid", verified = false, primary = true },
                     new { email = Email, verified, primary = false }
                 },
                 "/oauth2/v2/userinfo" or "/oauth2/v3/userinfo" or "/userinfo" =>
-                    new { id = "g1", sub = "g1", name = "Test Listener", email = Email, verified_email = true },
+                    new { id = googleId, sub = googleId, name = "Test Listener", email = Email, verified_email = true },
                 _ => throw new InvalidOperationException("Unexpected provider endpoint")
             };
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(data) });
         }
     }
 
-    private static async Task WithSite(Func<HttpClient, ApplicationDbContext, Task> check, bool verified = true)
+    private sealed class TestClock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private static async Task WithSite(Func<HttpClient, ApplicationDbContext, Task> check,
+        bool verified = true, string googleId = "g1", bool delayGoogle = false)
     {
         await DedicationSqlMigrationTests.WithFreshDatabaseAsync(async db =>
         {
@@ -63,8 +70,19 @@ public class ExternalSignInTests
                 }
                 host.ConfigureServices(services =>
                 {
-                    services.PostConfigure<GoogleOptions>("Google", o => o.Backchannel = new HttpClient(new Provider(verified)));
-                    services.PostConfigure<OAuthOptions>("GitHub", o => o.Backchannel = new HttpClient(new Provider(verified)));
+                    var clock = new TestClock();
+                    services.AddSingleton<TimeProvider>(clock);
+                    services.PostConfigure<GoogleOptions>("Google", o =>
+                    {
+                        o.Backchannel = new HttpClient(new Provider(verified, googleId));
+                        if (delayGoogle)
+                            o.Events.OnCreatingTicket = _ =>
+                            {
+                                clock.Now = clock.Now.AddMinutes(6);
+                                return Task.CompletedTask;
+                            };
+                    });
+                    services.PostConfigure<OAuthOptions>("GitHub", o => o.Backchannel = new HttpClient(new Provider(verified, googleId)));
                 });
             });
             using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
@@ -97,11 +115,19 @@ public class ExternalSignInTests
     private static async Task<HttpResponseMessage> Authorize(HttpClient client, string page, string provider,
         bool link = false, bool cancel = false)
     {
-        var html = await client.GetStringAsync(page);
-        var form = link ? "link-login-form" : "external-account";
+        return await SubmitChallenge(client, await client.GetStringAsync(page), provider,
+            link ? "link-login-form" : "external-account", cancel);
+    }
+
+    private static async Task<HttpResponseMessage> SubmitChallenge(HttpClient client, string html, string provider,
+        string form, bool cancel = false)
+    {
         var action = Regex.Match(html, $"<form id=\"{form}\"[^>]*action=\"([^\"]+)\"");
         Assert.True(action.Success, $"Missing {form}");
-        var location = Redirect(await Post(client, WebUtility.HtmlDecode(action.Groups[1].Value), html, "provider", provider));
+        var url = WebUtility.HtmlDecode(action.Groups[1].Value);
+        var location = Redirect(form == "connect-github"
+            ? await Post(client, url, html, "githubId", Regex.Match(html, """name="githubId" value="([^"]+)""").Groups[1].Value)
+            : await Post(client, url, html, "provider", provider));
         var challenge = new Uri(location);
         Assert.Equal(provider == "Google" ? "accounts.google.com" : "github.com", challenge.Host);
         var query = QueryHelpers.ParseQuery(challenge.Query);
@@ -186,35 +212,103 @@ public class ExternalSignInTests
         Assert.Single(await db.Users.ToListAsync());
     });
 
-    [DedicationSqlFact]
-    public Task MatchingGitHubEmailRequiresSignInThenExplicitLinkAndPreservesLibrary() => WithSite(async (client, db) =>
+    private static async Task<string> StartGoogleLink(HttpClient client, ApplicationDbContext db, bool requireMfa = false)
     {
         var user = new ApplicationUser
         {
-            Id = "original", UserName = Email, NormalizedUserName = Email.ToUpperInvariant(),
+            Id = "original", TwoFactorEnabled = requireMfa, UserName = Email, NormalizedUserName = Email.ToUpperInvariant(),
             Email = Email, NormalizedEmail = Email.ToUpperInvariant(), EmailConfirmed = true, SecurityStamp = "test"
         };
         db.Users.Add(user);
         db.UserLogins.Add(new() { UserId = user.Id, LoginProvider = "Google", ProviderKey = "g1", ProviderDisplayName = "Google" });
         await db.SaveChangesAsync();
         var start = QueryHelpers.AddQueryString(Login, "returnUrl", Destination);
-        var recovery = Redirect(await Authorize(client, start, "GitHub"));
-        Assert.StartsWith(Login, recovery);
-        Assert.Equal(recovery, Redirect(await Authorize(client, recovery, "GitHub")));
-        Assert.Contains("Connect GitHub", await client.GetStringAsync(recovery));
+        var response = await Authorize(client, start, "GitHub");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Connect GitHub with Google", html);
+        Assert.Contains("campus-listener", html);
+        Assert.DoesNotContain("Input.Password", html);
+        Assert.DoesNotContain("Create listener account", html);
         Assert.Single(await db.UserLogins.ToListAsync());
         Redirect(await client.GetAsync("/Library"));
-        var linkPage = Redirect(await Authorize(client, recovery, "Google"));
-        Assert.StartsWith(Manage, linkPage);
-        Assert.Contains("Connect GitHub", await client.GetStringAsync(linkPage));
-        Assert.Single(await db.UserLogins.ToListAsync());
-        var retry = Redirect(await Authorize(client, linkPage, "GitHub", link: true, cancel: true));
-        Assert.StartsWith(Manage, retry);
-        Assert.Single(await db.UserLogins.ToListAsync());
-        Assert.Equal(Destination, Redirect(await Authorize(client, retry, "GitHub", link: true)));
-        Assert.Equal(user.Id, (await db.UserLogins.SingleAsync(l => l.LoginProvider == "GitHub")).UserId);
-        await SignOut(client);
-        Assert.Equal(Destination, Redirect(await Authorize(client, start, "GitHub")));
+        return html;
+    }
+
+    [DedicationSqlFact]
+    public Task GoogleConfirmsGitHubOnceThenBothLoginsOpenTheOriginalLibrary() => WithSite(async (client, db) =>
+    {
+        var html = await StartGoogleLink(client, db);
+        Assert.Equal(Destination, Redirect(await SubmitChallenge(client, html, "Google", "connect-github")));
+        Assert.Equal("original", (await db.UserLogins.SingleAsync(l => l.LoginProvider == "GitHub")).UserId);
+        Assert.Contains(">GitHub</strong>", await client.GetStringAsync(Manage));
+        var start = QueryHelpers.AddQueryString(Login, "returnUrl", Destination);
+        foreach (var provider in new[] { "GitHub", "Google" })
+        {
+            await SignOut(client);
+            Assert.Equal(Destination, Redirect(await Authorize(client, start, provider)));
+            Assert.Contains("remove-login-GitHub", await client.GetStringAsync(Manage));
+        }
         Assert.Single(await db.Users.ToListAsync());
+        Assert.Equal(2, await db.UserLogins.CountAsync());
+    });
+
+    [DedicationSqlFact]
+    public Task DifferentGoogleSubjectWithMatchingEmailCannotConfirmGitHub() => WithSite(async (client, db) =>
+    {
+        var html = await StartGoogleLink(client, db);
+        var retry = Redirect(await SubmitChallenge(client, html, "Google", "connect-github"));
+        Assert.StartsWith(Login, retry);
+        Assert.Contains("GitHub was not connected", await client.GetStringAsync(retry));
+        Redirect(await client.GetAsync("/Library"));
+        Assert.Single(await db.UserLogins.ToListAsync());
+        Assert.Single(await db.Users.ToListAsync());
+    }, googleId: "another-google-subject");
+
+    [DedicationSqlFact]
+    public Task CancellingGoogleVerificationLeavesGitHubDisconnected() => WithSite(async (client, db) =>
+    {
+        var html = await StartGoogleLink(client, db);
+        var retry = Redirect(await SubmitChallenge(client, html, "Google", "connect-github", cancel: true));
+        Assert.StartsWith(Login, retry);
+        Assert.Contains("GitHub was not connected", await client.GetStringAsync(retry));
+        Redirect(await client.GetAsync("/Library"));
+        Assert.Single(await db.UserLogins.ToListAsync());
+    });
+
+    [DedicationSqlFact]
+    public Task ExpiredGoogleConfirmationDoesNotSignInOrConnectGitHub() => WithSite(async (client, db) =>
+    {
+        var html = await StartGoogleLink(client, db);
+        var retry = Redirect(await SubmitChallenge(client, html, "Google", "connect-github"));
+        Assert.StartsWith(Login, retry);
+        Assert.Contains("GitHub was not connected", await client.GetStringAsync(retry));
+        Redirect(await client.GetAsync("/Library"));
+        Assert.Single(await db.UserLogins.ToListAsync());
+    }, delayGoogle: true);
+
+    [DedicationSqlFact]
+    public Task GoogleLinkCannotSkipTwoFactorAuthentication() => WithSite(async (client, db) =>
+    {
+        var html = await StartGoogleLink(client, db, requireMfa: true);
+        var verify = Redirect(await SubmitChallenge(client, html, "Google", "connect-github"));
+        Assert.StartsWith("/Identity/Account/LoginWith2fa", verify);
+        Assert.Contains("ExternalLogins", verify);
+        Assert.Contains("Input.TwoFactorCode", await client.GetStringAsync(verify));
+        Redirect(await client.GetAsync("/Library"));
+        Assert.Single(await db.UserLogins.ToListAsync());
+    });
+
+    [DedicationSqlFact]
+    public Task ChangedGitHubAccountInAnotherTabRequiresARestart() => WithSite(async (client, db) =>
+    {
+        var html = await StartGoogleLink(client, db);
+        var form = Regex.Match(html, """<form id="connect-github"[^>]*action="([^"]+)""");
+        Assert.True(form.Success);
+        var retry = Redirect(await Post(client, WebUtility.HtmlDecode(form.Groups[1].Value), html, "githubId", "9876"));
+        Assert.StartsWith(Login, retry);
+        Assert.Contains("GitHub was not connected", await client.GetStringAsync(retry));
+        Redirect(await client.GetAsync("/Library"));
+        Assert.Single(await db.UserLogins.ToListAsync());
     });
 }

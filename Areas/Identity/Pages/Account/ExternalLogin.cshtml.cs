@@ -35,6 +35,7 @@ public class ExternalLoginModel : PageModel
     private readonly IEmailSender _emailSender;
     private readonly ApplicationDbContext _db;
     private readonly ArtistAccountService _artists;
+    private readonly TimeProvider _clock;
     private readonly ILogger<ExternalLoginModel> _logger;
 
     public ExternalLoginModel(
@@ -44,7 +45,8 @@ public class ExternalLoginModel : PageModel
         ILogger<ExternalLoginModel> logger,
         IEmailSender emailSender,
         ApplicationDbContext db,
-        ArtistAccountService artists)
+        ArtistAccountService artists,
+        TimeProvider clock)
     {
         _signInManager = signInManager;
         _userManager = userManager;
@@ -54,6 +56,7 @@ public class ExternalLoginModel : PageModel
         _emailSender = emailSender;
         _db = db;
         _artists = artists;
+        _clock = clock;
     }
 
     /// <summary>
@@ -74,6 +77,9 @@ public class ExternalLoginModel : PageModel
     ///     directly from your code. This API may change or be removed in future releases.
     /// </summary>
     public string? ReturnUrl { get; set; }
+
+    public string? GitHubId { get; private set; }
+    public string? GitHubName { get; private set; }
 
     public bool IsArtistRegistration { get; private set; }
 
@@ -174,7 +180,7 @@ public class ExternalLoginModel : PageModel
                 : "This provider did not supply an email address. Please use another sign-in method.", isRegistration, returnUrl);
 
         if (await EmailAlreadyInUseAsync(email))
-            return ResolveEmailConflict(info.LoginProvider, isArtist, returnUrl);
+            return await ResolveEmailConflictAsync(info, isArtist, returnUrl);
 
         ReturnUrl = returnUrl;
         ProviderDisplayName = info.ProviderDisplayName;
@@ -242,7 +248,7 @@ public class ExternalLoginModel : PageModel
         {
             if (await EmailAlreadyInUseAsync(verifiedEmail))
             {
-                return ResolveEmailConflict(info.LoginProvider, isArtist, returnUrl);
+                return await ResolveEmailConflictAsync(info, isArtist, returnUrl);
             }
             else
             {
@@ -325,12 +331,109 @@ public class ExternalLoginModel : PageModel
         .Prepend(new SelectListItem("Select your college or department", string.Empty))
         .ToArray();
 
-    private IActionResult ResolveEmailConflict(string provider, bool isArtist, string? returnUrl)
+    // A verified GitHub email can suggest a link. The existing Google identity
+    // must still authenticate, even when both providers return the same email.
+    private async Task<ApplicationUser?> GoogleAccountForGitHubAsync(ExternalLoginInfo info)
     {
+        if (info.LoginProvider != "GitHub" || User.Identity?.IsAuthenticated == true ||
+            info.Principal.FindFirstValue(ClaimTypes.Email) is not { Length: > 0 } email)
+            return null;
+
+        var user = await _userManager.FindByEmailAsync(email);
+        if (user == null || !user.EmailConfirmed || user.AdminSuspendedAt != null || user.AdminArchivedAt != null)
+            return null;
+        var logins = await _userManager.GetLoginsAsync(user);
+        if (!logins.Any(x => x.LoginProvider == "Google") || logins.Any(x => x.LoginProvider == "GitHub"))
+            return null;
+        var schemes = await _signInManager.GetExternalAuthenticationSchemesAsync();
+        return schemes.Any(s => s.Name == "Google") ? user : null;
+    }
+
+    private const string LinkUser = "IskolarTunes.Link.User";
+    private const string LinkGitHub = "IskolarTunes.Link.GitHub";
+    private const string LinkEmail = "IskolarTunes.Link.Email";
+    private const string LinkDeadline = "IskolarTunes.Link.Deadline";
+
+    public async Task<IActionResult> OnPostConnectGitHubAsync(string githubId, string? returnUrl = null)
+    {
+        returnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/");
+        var github = await _signInManager.GetExternalLoginInfoAsync();
+        // A newer sign-in in another tab can replace the external cookie.
+        if (github == null || github.ProviderKey != githubId || await GoogleAccountForGitHubAsync(github) is not { } user)
+            return RedirectToEntryPage(false, "GitHub was not connected. Start again with GitHub.", returnUrl: returnUrl);
+
+        await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+        var callback = Url.Page("./ExternalLogin", "ConnectGitHubCallback", new { returnUrl });
+        var properties = _signInManager.ConfigureExternalAuthenticationProperties("Google", callback);
+        // These values travel in the middleware's protected Google state. Never
+        // use the posted ID as the credential or carry an OAuth access token.
+        properties.Items[LinkUser] = user.Id;
+        properties.Items[LinkGitHub] = github.ProviderKey;
+        properties.Items[LinkEmail] = user.NormalizedEmail;
+        properties.Items[LinkDeadline] = _clock.GetUtcNow().AddMinutes(5).ToUnixTimeSeconds().ToString();
+        return new ChallengeResult("Google", properties);
+    }
+
+    public async Task<IActionResult> OnGetConnectGitHubCallbackAsync(string? returnUrl = null, string? remoteError = null)
+    {
+        returnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/")!;
+        var google = remoteError == null ? await _signInManager.GetExternalLoginInfoAsync() : null;
+        var state = google?.AuthenticationProperties?.Items;
+        var user = google?.LoginProvider == "Google"
+            ? await _userManager.FindByLoginAsync("Google", google.ProviderKey) : null;
+        if (user == null || !user.EmailConfirmed || state == null ||
+            !state.TryGetValue(LinkUser, out var target) || target != user.Id ||
+            !state.TryGetValue(LinkEmail, out var email) || email != user.NormalizedEmail ||
+            !state.TryGetValue(LinkGitHub, out var key) || string.IsNullOrWhiteSpace(key) ||
+            !state.TryGetValue(LinkDeadline, out var deadline) || !long.TryParse(deadline, out var expires) ||
+            expires <= _clock.GetUtcNow().ToUnixTimeSeconds())
+        {
+            await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+            return RedirectToEntryPage(false, "GitHub was not connected. Start again with GitHub and choose your original Google account.", returnUrl: returnUrl);
+        }
+
+        var result = await _signInManager.ExternalLoginSignInAsync("Google", google!.ProviderKey,
+            isPersistent: false, bypassTwoFactor: false);
+        var manage = Url.Page("/Account/Manage/ExternalLogins", new { returnUrl });
+        if (result.RequiresTwoFactor)
+        {
+            // Complete MFA before the standard authenticated linking flow.
+            await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+            TempData["StatusMessage"] = "Google verified. Choose Connect GitHub below to finish linking your account.";
+            return RedirectToPage("./LoginWith2fa", new { ReturnUrl = manage, RememberMe = false });
+        }
+        if (result.IsLockedOut) return RedirectToPage("./Lockout");
+        if (!result.Succeeded)
+            return RedirectToEntryPage(false, "GitHub was not connected. Sign in with your existing account.", returnUrl: returnUrl);
+
+        if ((await _userManager.GetLoginsAsync(user)).Any(x => x.LoginProvider == "GitHub"))
+            return LocalRedirect(manage!);
+
+        var connected = await _userManager.AddLoginAsync(user, new UserLoginInfo("GitHub", key, "GitHub"));
+        if (!connected.Succeeded)
+        {
+            TempData["StatusMessage"] = "Error connecting GitHub. Review your sign-in methods and try again.";
+            return LocalRedirect(manage!);
+        }
+        return LocalRedirect(returnUrl);
+    }
+
+    private async Task<IActionResult> ResolveEmailConflictAsync(ExternalLoginInfo info, bool isArtist, string? returnUrl)
+    {
+        var provider = info.LoginProvider;
         if (isArtist)
             return RedirectToEntryPage(true,
                 $"This email already has an IskolarTunes account. Sign in to that account and connect {provider} under Linked accounts.",
                 isRegistration: true);
+
+        if (await GoogleAccountForGitHubAsync(info) != null)
+        {
+            GitHubId = info.ProviderKey;
+            GitHubName = info.Principal.FindFirstValue("github:login") ?? info.ProviderKey;
+            Input = new InputModel { Email = info.Principal.FindFirstValue(ClaimTypes.Email)! };
+            ReturnUrl = returnUrl;
+            return Page();
+        }
 
         // An email match is not proof of ownership. Require the existing sign-in
         // method (including MFA), then let the user explicitly connect the provider.

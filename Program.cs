@@ -139,6 +139,7 @@ if (!string.IsNullOrWhiteSpace(githubClientId) && !string.IsNullOrWhiteSpace(git
         options.Scope.Add("read:user");
         options.Scope.Add("user:email");
         options.ClaimActions.MapJsonKey(ClaimTypes.NameIdentifier, "id");
+        options.ClaimActions.MapJsonKey("github:login", "login");
         options.ClaimActions.MapJsonKey(ClaimTypes.Name, "name");
         options.Events.OnRemoteFailure = HandleExternalAuthenticationFailure;
         options.Events.OnCreatingTicket = async context =>

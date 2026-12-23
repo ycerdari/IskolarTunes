@@ -1,9 +1,26 @@
 @page
 @model ExternalLoginModel
 @{
-    ViewData["Title"] = Model.IsArtistRegistration ? "Complete artist sign up" : "Complete sign up";
+    ViewData["Title"] = Model.GitHubId != null ? "Connect GitHub" : Model.IsArtistRegistration ? "Complete artist sign up" : "Complete sign up";
     Layout = "_AuthLayout";
     ViewData["ExternalIsArtist"] = Model.IsArtistRegistration;
+}
+
+@if (Model.GitHubId != null)
+{
+    <div class="it-auth-card">
+        <p class="ac-entry-role">Listener account</p>
+        <h1 class="it-auth-title">Connect GitHub</h1>
+        <p class="it-auth-sub">You signed in to GitHub as <strong>@Model.GitHubName</strong>.
+            Choose the Google account you already use for <strong>@Model.Input.Email</strong> to connect both sign-in methods.</p>
+        <p class="it-auth-sub">You’ll keep your library and playlists. Next time, just choose GitHub.</p>
+        <form id="connect-github" asp-page-handler="ConnectGitHub" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="it-auth-form">
+            <input type="hidden" name="githubId" value="@Model.GitHubId" />
+            <button type="submit" class="it-auth-go">Connect GitHub with Google</button>
+        </form>
+        <a class="it-auth-link" asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Cancel and return to sign in</a>
+    </div>
+    return;
 }
 
 <div class="it-auth-card">
