@@ -74,6 +74,18 @@
         toggle.setAttribute('aria-expanded', 'true');
     });
     drawer.addEventListener('close', () => toggle.setAttribute('aria-expanded', String(drawer.open)));
+    drawer.addEventListener('keydown', event => {
+        if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey || !drawer.open) return;
+        // The order switch moves the links between lists while the drawer is open.
+        const items = Array.from(drawer.querySelectorAll('button:enabled, a[href]'))
+            .filter(item => item.tabIndex >= 0 && item.getClientRects().length);
+        const first = items[0], last = items[items.length - 1];
+        const edge = event.shiftKey ? first : last;
+        if (edge && document.activeElement === edge) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+        }
+    });
     drawer.addEventListener('click', event => {
         const target = event.target;
         if (!(target instanceof Element)) return;

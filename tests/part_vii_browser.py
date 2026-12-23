@@ -357,6 +357,58 @@ def offline(page):
     page.evaluate("itPrefs.set('priv','0')")
 
 
+def header(page):
+    visit(page, "/Tracks")
+    toggle = page.locator("#itFeaturesToggle")
+    toggle.focus()
+    page.keyboard.press("Enter")
+    wait_for(page, "document.querySelector('#itFeatureDrawer').open")
+    for key in ("Shift+Tab", "Tab"):
+        page.keyboard.press(key)
+        assert page.evaluate("document.querySelector('#itFeatureDrawer').contains(document.activeElement)")
+    page.keyboard.press("Escape")
+    wait_for(page, "document.activeElement.id === 'itFeaturesToggle'")
+    passed("TC-302")
+
+    # Supply an unread count even when the disposable listener's inbox is empty.
+    viewport = page.viewport_size
+    for width in (320, 375, 414):
+        page.set_viewport_size({"width": width, "height": 812})
+        page.evaluate("""() => {
+            document.documentElement.style.setProperty('font-size', '200%', 'important');
+            const badge = document.querySelector('#itNotificationBell .it-notification-badge');
+            badge.textContent = '12';
+            badge.hidden = false;
+        }""")
+        page.wait_for_timeout(250)
+        box = page.locator("#itNotificationBell .it-notification-badge").bounding_box()
+        assert box and box["x"] >= 0 and box["y"] >= 0
+        assert box["x"] + box["width"] <= width and box["y"] + box["height"] <= 812
+    page.set_viewport_size(viewport)
+    passed("TC-303")
+
+    visit(page, "/Tracks")
+    page.locator('[data-play][data-title="Morning Signal"]').first.evaluate("b => b.click()")
+    wait_for(page, "itPlayer.isPlaying()")
+    page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    page.wait_for_timeout(200)
+    assert page.evaluate("""() => ['.it-header-persistent', '#sigDock [data-action=toggle]'].every(selector => {
+        const box = document.querySelector(selector).getBoundingClientRect();
+        return box.width > 0 && box.height > 0 && box.top >= -1 && box.bottom <= innerHeight + 1;
+    })""")
+    passed("TC-300")
+    page.evaluate("""() => {
+        window.startAudio = document.querySelector('#audio');
+        for (const path of ['/settings', '/library', '/dedications', '/Tracks', '/library'])
+            itNavigate(path, {method:'GET'}, true);
+    }""")
+    wait_for(page, "location.pathname.toLowerCase()==='/library' && !!document.querySelector('#newPlaylistDialog')")
+    assert page.evaluate("""() => window.startAudio === document.querySelector('#audio') &&
+        [...document.querySelectorAll('link[rel=stylesheet]')].some(link =>
+            link.href.includes('library.css') && link.sheet && !link.disabled)""")
+    passed("TC-304")
+
+
 def check_browser(cookies, checks=None):
     with sync_playwright() as driver:
         browser = driver.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"),
@@ -373,7 +425,7 @@ def check_browser(cookies, checks=None):
         if not checks or "themes" in checks:
             themes(page)
         context.add_cookies(cookies)
-        for check in (search, privacy, library, conflict, playback, device, lyrics, offline):
+        for check in (search, privacy, library, conflict, playback, device, lyrics, offline, header):
             if not checks or check.__name__ in checks:
                 check(page)
         assert not errors, errors

@@ -1,7 +1,8 @@
 .it-notification-bell { position: relative; flex: none; }
 .it-notification-badge {
     position: absolute;
-    inset: -.35rem -.45rem auto auto;
+    /* Keep the offset inside the header gutter as text scales up. */
+    inset: max(-.35rem, -6px) max(-.45rem, -7px) auto auto;
     min-width: 1.2rem;
     padding: .1rem .3rem;
     border-radius: 1rem;
