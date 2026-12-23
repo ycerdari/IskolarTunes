@@ -42,10 +42,20 @@ def exercise(page):
     tracks = page.request.get(BASE + "/Tracks?queue=true").json()["data"]["tracks"]
     first, second = [next(t for t in tracks if t["title"] == title)
                      for title in ("Morning Signal", "Paper Satellites")]
+    # Playwright's context.new_page() can create a separate visible window.
+    # Open a real sibling tab, then check that switching tabs hides the player.
+    with page.expect_popup(timeout=5000) as opened:
+        page.evaluate("() => { window.open('about:blank', '_blank'); }")
+    other = opened.value
+    other.bring_to_front()
+    wait_for(page, "document.hidden")
+    page.bring_to_front()
+    wait_for(page, "!document.hidden")
     page.evaluate("q => itPlayer.resumeQueue(q, q[0].id, 0, true, 'TC-75')", [first, second])
     wait_for(page, "itPlayer.isPlaying() && itPlayer.getPlaybackPosition().seconds > 0")
-    page.context.new_page().bring_to_front()
+    other.bring_to_front()
     wait_for(page, "document.hidden")
+    print("TC-75 confirmed background playback", flush=True)
     name = wait_until(desktop_player, "Chrome MPRIS registration")
     print("TC-75 Linux desktop service", name, flush=True)
 
@@ -100,5 +110,13 @@ if __name__ == "__main__":
         context.route("**/*", lambda route: route.continue_() if route.request.url.startswith(BASE + "/")
                       else route.abort())
         context.add_cookies(cookies)
-        exercise(context.new_page())
+        page = context.new_page()
+        try:
+            exercise(page)
+        except Exception:
+            print("TC-75 diagnostic", page.evaluate("""() => ({
+                hidden: document.hidden, playback: navigator.mediaSession?.playbackState,
+                position: window.itPlayer?.getPlaybackPosition()
+            })"""), flush=True)
+            raise
         browser.close()
