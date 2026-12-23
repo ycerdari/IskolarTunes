@@ -31,6 +31,51 @@ def passed(*cases):
     print("PASS", *cases, flush=True)
 
 
+def discover_music(page):
+    visit(page, "/")
+    sections = page.locator(".ac-home > section").evaluate_all("rows => rows.map(s => s.getAttribute('aria-labelledby'))")
+    start = sections.index("shelfTitle")
+    assert sections[start:start + 6] == ["shelfTitle", "collegeTitle", "newAlbumsTitle",
+                                         "newSinglesTitle", "musicForYouTitle", "playlistsForYouTitle"]
+    assert sections.index("genresTitle") > start + 5
+    assert "Launch EP" in page.locator('[aria-labelledby="newAlbumsTitle"]').inner_text()
+    assert "Launch EP" not in page.locator('[aria-labelledby="newSinglesTitle"]').inner_text()
+    latest = page.locator("#shelf .it-shelf-title").all_text_contents()
+    assert "Morning Signal" in latest and "Open Window" in latest
+    page.locator("#browse").get_by_text("CCIS", exact=True).click()
+    wait_for(page, "location.hash === '#browse' && location.search.includes('college=CCIS')")
+    results = page.locator("#browse .it-shelf-title").all_text_contents()
+    assert "Morning Signal" in results and "Open Window" not in results
+    assert page.locator("#shelf .it-shelf-title").all_text_contents() == latest
+    page.locator("#browse").get_by_text("All", exact=True).click()
+    wait_for(page, "location.hash === '#browse' && !location.search.includes('college=')")
+    assert "Open Window" in page.locator("#browse .it-shelf-title").all_text_contents()
+
+    # This launch fixture has two known playable demo tracks and a freshly published EP.
+    ids = [int(page.locator(f'#shelf [data-title="{title}"]').get_attribute("data-play"))
+           for title in ("Morning Signal", "Open Window")]
+    csrf = {"RequestVerificationToken": page.locator('#itPlayer input[name="__RequestVerificationToken"]').input_value()}
+    created = page.request.post("/Playlists/Create", form={"Name": "Discover music QA", "IsPublic": "true"}, headers=csrf)
+    assert created.ok
+    pid = int(urlsplit(created.url).path.split("/")[-1])
+    for tid in ids:
+        assert page.request.post("/Playlists/AddTrack", form={"playlistId": pid, "trackId": tid}, headers=csrf).ok
+    visit(page, "/")
+    viewport = page.viewport_size
+    for width in (375, 1280):
+        page.set_viewport_size({"width": width, "height": 812})
+        assert page.locator(".ac-music-row").evaluate_all("""rows => rows.every(row =>
+            row.getBoundingClientRect().right <= innerWidth + 1 && row.scrollWidth <= row.clientWidth + 16)""")
+    page.set_viewport_size(viewport)
+    if page.evaluate("itPlayer.getControls().shuffle"):
+        page.evaluate("itPlayer.toggleShuffle()")
+    page.locator(f'[data-playlist-id="{pid}"] [data-bulk="play"]').click()
+    wait_for(page, f"itPlayer.sourcePlaylist() === '{pid}' && itPlayer.isPlaying()")
+    assert page.evaluate("itPlayer.getState().queue.map(t => t.id)") == ids
+    page.evaluate("itPlayer.pause()")
+    passed("Discover shelf order, college filtering, phone and desktop layout, public playlist playback")
+
+
 def search(page):
     visit(page, "/")
     field = page.locator("#itSearchInput")
@@ -460,7 +505,7 @@ def check_browser(cookies, checks=None):
         if not checks or "themes" in checks:
             themes(page)
         context.add_cookies(cookies)
-        for check in (search, privacy, library, conflict, playback, device, lyrics, offline, header, unavailable_mail):
+        for check in (search, privacy, library, conflict, playback, device, lyrics, offline, header, discover_music, unavailable_mail):
             if not checks or check.__name__ in checks:
                 check(page)
         assert not errors, errors

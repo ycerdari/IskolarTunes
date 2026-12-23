@@ -246,19 +246,36 @@
     left: calc(var(--ac-space) / -2);
     border-left: 1px solid var(--it-ln);
 }
-.ac-cinema #shelf .it-shelf-grid { padding: 8px 7px 16px; margin-inline: -7px; scroll-padding-inline: 7px; }
-.ac-cinema #shelf .it-shelf { height: 100%; align-items: stretch; }
-.ac-cinema #shelf .ac-credit { padding: 12px 0; }
-.ac-cinema #shelf .ac-cue { margin-top: auto; }
-.ac-cinema #shelf .it-song-tile .it-song-more {
+.ac-cinema :is(#shelf, .ac-music-row) .it-shelf-grid { padding: 8px 7px 16px; margin-inline: -7px; scroll-padding-inline: 7px; }
+.ac-cinema :is(#shelf, .ac-music-row) .it-shelf { height: 100%; align-items: stretch; }
+.ac-cinema :is(#shelf, .ac-music-row) .ac-credit { padding: 12px 0; }
+.ac-cinema :is(#shelf, .ac-music-row) .ac-cue { margin-top: auto; }
+.ac-cinema :is(#shelf, .ac-music-row) .it-song-tile .it-song-more {
     position: absolute;
     left: 52px;
     bottom: 0;
     top: auto;
     right: auto;
 }
+.ac-cinema #browse {
+    display: block;
+    scroll-margin-top: calc(var(--it-sticky-header-h, 72px) + 1rem);
+}
+.ac-cinema .ac-music-row { min-width: 0; }
+.ac-cinema .ac-music-row .it-section-head { flex-wrap: wrap; }
+.ac-cinema #browse .it-h2 { font-size: clamp(1.75rem, 2.8vw, 2.65rem); }
+.ac-cinema .ac-music-row .ac-record-link .it-shelf-title { display: block; margin-top: 12px; }
+.ac-cinema .ac-music-row .ac-record-link + .ac-credit { padding-top: 0; }
+.ac-cinema .ac-music-row .it-shelf .ac-cue[data-bulk] { padding: 0; }
+.ac-cinema .ac-music-row .ac-record-type {
+    display: block;
+    margin-top: 4px;
+    font-size: .85rem;
+    color: var(--it-ac);
+}
+.ac-cinema .ac-music-row .it-muted { margin: 0; }
 .ac-cinema #browse .it-chip.on::before { content: "✓"; font-weight: 700; margin-right: 5px; }
-.ac-cinema #browse .it-chips { flex-wrap: wrap; }
+.ac-cinema #browse .it-chips { flex-wrap: wrap; margin-bottom: 12px; }
 /* Keep the first group in normal flow while the second unfolds below it. */
 .ac-cinema .it-genres { container: genres / inline-size; }
 /* The in-app text size setting can narrow the grid without changing the viewport. */

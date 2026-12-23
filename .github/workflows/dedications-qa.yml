@@ -18,6 +18,7 @@ on:
       - perf/search-media
       - feature/guest-discovery
       - feature/discover-genre-waterfall
+      - feature/discover-music-shelves
       - ui/discovery-refinement
       - ui/library-refinement
       - ui/artist-studio-refinement

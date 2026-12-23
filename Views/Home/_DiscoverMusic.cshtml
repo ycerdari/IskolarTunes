@@ -1,0 +1,101 @@
+@using IskolarTunes.ViewModels
+@model HomeViewModel
+@{
+    async Task CollectionRow(List<HomeCollectionCard> cards, string emptyMessage)
+    {
+        if (cards.Count == 0)
+        {
+            <p class="it-muted">@emptyMessage</p>
+            return;
+        }
+        <div class="it-shelf-grid">
+            @foreach (var card in cards)
+            {
+                if (card.IsStandalone)
+                {
+                    if (card.Track != null)
+                    {
+                        <partial name="_DiscoverTrack" model="@((card.Track, string.Empty))" />
+                    }
+                    continue;
+                }
+
+                var playlist = card.Type == null;
+                var url = playlist
+                    ? Url.Action("Index", "Collections", new { kind = "playlist", id = card.Id })
+                    : Url.Action("Release", "Collections", new { id = card.Id });
+                var kind = playlist ? "Playlist" : CollectionService.ReleaseTypeLabel(card.Type!.Value, card.CustomType);
+                <article class="it-shelf" data-track-list="@card.Title" data-paged="true"
+                         data-list-url="@url" data-playlist-id="@(playlist ? card.Id : (int?)null)">
+                    <a href="@url" data-nav class="ac-record-link">
+                        <span class="it-art it-art-sq it-g@(card.Id % 5)">
+                            @if (card.CoverTrackId is int cover)
+                            {
+                                <img src="@Url.Action("Cover", "Media", new { id = cover })" width="320" height="320" alt="" loading="lazy" />
+                            }
+                        </span>
+                        <span class="it-shelf-title">@card.Title</span>
+                    </a>
+                    <span class="ac-credit">
+                        @if (!playlist)
+                        {
+                            <a class="it-shelf-sub" data-nav asp-controller="Artists" asp-action="Details"
+                               asp-route-id="@card.ArtistId">@card.Artist@(card.College == null ? "" : " · " + card.College)</a>
+                        }
+                        <span class="ac-record-type">@kind · @card.SongCount @(card.SongCount == 1 ? "song" : "songs")</span>
+                    </span>
+                    <button type="button" class="ac-cue" data-bulk="play" aria-label="Play @kind @card.Title">
+                        <svg class="it-icon it-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>
+                    </button>
+                </article>
+            }
+        </div>
+    }
+}
+
+<section id="browse" class="ac-music-row" aria-labelledby="collegeTitle">
+    <div class="it-section-head">
+        <h2 class="it-h2" id="collegeTitle">Browse by college</h2>
+        @if (Model.CollegeCatalogue.Count > 0)
+        {
+            <a class="it-link" data-nav asp-controller="Collections" asp-action="Index" asp-route-kind="filter"
+               asp-route-college="@Model.College">@(Model.College == null ? "See all songs" : $"See all {Model.College} songs")</a>
+        }
+    </div>
+    <nav class="it-chips" aria-label="Filter releases by college">
+        <a class="it-chip@(Model.College == null ? " on" : "")" aria-current="@(Model.College == null ? "true" : null)"
+           data-nav asp-controller="Home" asp-action="Index" asp-route-genre="@Model.Genre" asp-fragment="browse">All</a>
+        @foreach (var c in Colleges.Filters)
+        {
+            <a class="it-chip@(Model.College == c ? " on" : "")" aria-current="@(Model.College == c ? "true" : null)"
+               data-nav asp-controller="Home" asp-action="Index" asp-route-college="@c"
+               asp-route-genre="@Model.Genre" asp-fragment="browse">@c</a>
+        }
+    </nav>
+    @{ await CollectionRow(Model.CollegeCatalogue, $"No public releases from {Model.College} yet. Try another college or choose All."); }
+</section>
+
+<section class="ac-music-row" aria-labelledby="newAlbumsTitle">
+    <div class="it-section-head"><h2 class="it-h2" id="newAlbumsTitle">New Albums</h2></div>
+    @{ await CollectionRow(Model.NewAlbums, "No public albums yet."); }
+</section>
+
+<section class="ac-music-row" aria-labelledby="newSinglesTitle">
+    <div class="it-section-head"><h2 class="it-h2" id="newSinglesTitle">New Singles</h2></div>
+    @{ await CollectionRow(Model.NewSingles, "No public singles yet."); }
+</section>
+
+<section class="ac-music-row" aria-labelledby="musicForYouTitle">
+    <div class="it-section-head"><h2 class="it-h2" id="musicForYouTitle">Music For You</h2></div>
+    <div class="it-shelf-grid">
+        @foreach (var pick in Model.MusicForYou)
+        {
+            <partial name="_DiscoverTrack" model="pick" />
+        }
+    </div>
+</section>
+
+<section class="ac-music-row" aria-labelledby="playlistsForYouTitle">
+    <div class="it-section-head"><h2 class="it-h2" id="playlistsForYouTitle">Playlists For You</h2></div>
+    @{ await CollectionRow(Model.PlaylistsForYou, "No public playlists with playable songs yet."); }
+</section>

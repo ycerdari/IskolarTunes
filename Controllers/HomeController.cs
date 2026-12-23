@@ -34,41 +34,35 @@ namespace IskolarTunes.Controllers
             vm.Genre = genre;
 
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            var prefs = await _settings.GetAllAsync(userId!);
+            if (userId == null) return Challenge();
+            var prefs = await _settings.GetAllAsync(userId);
             var allowExplicit = prefs["expl"] != "0";
             var since = DateTime.UtcNow.AddDays(-7);
             var all = _context.Tracks.AsNoTracking().PublicTracks(allowExplicit);
 
-            vm.Latest = await Project(all.OrderByDescending(t => t.FirstPublishedAt ?? t.UploadedAt).ThenByDescending(t => t.Id).Take(10), userId, since)
+            vm.Latest = await DiscoverMusic.Project(all.OrderByDescending(t => t.FirstPublishedAt ?? t.UploadedAt).ThenByDescending(t => t.Id).Take(10), userId, since)
                 .ToListAsync();
 
-            if (vm.Filtered)
-            {
-                var shelf = all;
-                if (college != null) shelf = shelf.Where(t => t.College == college);
-                if (genre != null)
-                    shelf = shelf.InGenre(genre);
+            vm.Shelf = genre == null ? vm.Latest : await DiscoverMusic.Project(all.InGenre(genre)
+                .OrderByDescending(t => t.FirstPublishedAt ?? t.UploadedAt).ThenByDescending(t => t.Id)
+                .Take(10), userId, since).ToListAsync();
 
-                vm.Shelf = await Project(shelf.OrderByDescending(t => t.FirstPublishedAt ?? t.UploadedAt).ThenByDescending(t => t.Id).Take(10), userId, since)
-                    .ToListAsync();
-            }
-            else
-            {
-                vm.Shelf = vm.Latest;
-            }
+            if (vm.Latest.Count > 0)
+                await DiscoverMusic.LoadAsync(vm, _context, all, _settings, userId, since,
+                    prefs["priv"] == "1", HttpContext.RequestAborted);
 
             if (!vm.Filtered && prefs["priv"] != "1")
             {
                 var recent = all.Where(t => t.Plays.Any(p => p.UserId == userId))
                     .OrderByDescending(t => t.Plays.Where(p => p.UserId == userId).Max(p => p.PlayedAt))
                     .ThenBy(t => t.Id).Take(5);
-                vm.Recent = await Project(recent, userId, since).ToListAsync();
+                vm.Recent = await DiscoverMusic.Project(recent, userId, since).ToListAsync();
             }
 
             var weekly = all.Where(track => track.Plays.Any(play => play.PlayedAt >= since));
 
             vm.FairRotationEnabled = prefs["fair"] == "1";
-            var ranked = await Project(weekly, userId, since)
+            var ranked = await DiscoverMusic.Project(weekly, userId, since)
                 .OrderByDescending(track => track.WeeklyPlays)
                 .ThenByDescending(track => track.LikeCount)
                 .ThenBy(track => track.Id)
@@ -80,7 +74,7 @@ namespace IskolarTunes.Controllers
             {
                 var pickedIds = (await FairRotation.PickAsync(all, DateTime.UtcNow))
                     .Take(FairRotation.HomeLimit).ToArray();
-                var picked = await Project(all.Where(track => pickedIds.Contains(track.Id)), userId, since).ToListAsync();
+                var picked = await DiscoverMusic.Project(all.Where(track => pickedIds.Contains(track.Id)), userId, since).ToListAsync();
                 var byId = picked.ToDictionary(track => track.Id);
                 vm.Trending = pickedIds.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
             }
@@ -93,22 +87,6 @@ namespace IskolarTunes.Controllers
 
             return View(vm);
         }
-
-        private static IQueryable<HomeTrackViewModel> Project(IQueryable<Track> query, string? userId, DateTime since) =>
-            query.Select(t => new HomeTrackViewModel
-            {
-                Id = t.Id,
-                Title = t.Title,
-                ArtistId = t.UploaderId,
-                ArtistName = t.Uploader!.ArtistProfile!.StageName,
-                College = t.College,
-                DurationSeconds = t.DurationSeconds,
-                Genre = t.Genre,
-                HasCover = t.CoverImagePath != null,
-                WeeklyPlays = t.Plays.Count(p => p.PlayedAt >= since),
-                LikeCount = t.Likes.Count(),
-                LikedByMe = t.Likes.Any(l => l.UserId == userId)
-            });
 
         [HttpPost("copyright"), ValidateAntiForgeryToken]
         [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("copyright")]
