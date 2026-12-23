@@ -70,6 +70,8 @@ public sealed class NotificationsController(NotificationInboxService inbox) : Co
     {
         var url = target?.Kind switch
         {
+            NotificationTargetType.Track when target.ReleaseId is int releaseId =>
+                Url.Action("Release", "Collections", new { id = releaseId }),
             NotificationTargetType.Track or NotificationTargetType.Artist => Url.Action("Details", "Artists", new { id = target.ArtistUserId }),
             NotificationTargetType.Dedication => Url.Action("Details", "Dedications", new { id = target.Id }),
             _ => null

@@ -58,6 +58,16 @@ public class NotificationInboxTests
         Assert.Equal(200, target.Duration);
         Assert.True(target.Liked);
         Assert.Equal(1, target.Likes);
+        Assert.Null(target.ReleaseId);
+        var release = new Release { Id = 21, Owner = artist, Title = "Matching release" };
+        db.Releases.Add(release);
+        song.Release = release;
+        await db.SaveChangesAsync();
+        Assert.Equal(release.Id, (await inbox.GetTargetAsync(note))?.ReleaseId);
+        release.AdminDeletedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        Assert.Null(await inbox.GetTargetAsync(note));
+        release.AdminDeletedAt = null;
         song.Visibility = TrackVisibility.Draft;
         await db.SaveChangesAsync();
         Assert.Null(await inbox.GetTargetAsync(note));

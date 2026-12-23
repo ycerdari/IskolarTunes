@@ -572,6 +572,24 @@ test('private sessions never persist queue or position', () => {
     assert.equal(app.localStorage.getItem('it-player'), null);
 });
 
+test('TC-64 the skip explanation survives buffering on the next playable song', () => {
+    const app = createPlayer({ queue: tracks.slice(0, 2) });
+    app.elements.set('itPlaybackNotice', new FakeElement());
+    const message = new FakeElement();
+    app.elements.set('itPlaybackMessage', message);
+    app.player.togglePlay();
+    app.audio.error = { code: 4 };
+    app.audio.dispatch('error');
+    assert.equal(app.player.getCurrentTrack().id, 2);
+    assert.match(message.textContent, /Skipped.*unavailable/);
+    app.audio.error = null;
+    app.audio.dispatch('waiting');
+    assert.equal(app.player.getPlaybackFlow(), 'waiting');
+    app.audio.dispatch('playing');
+    assert.equal(app.player.getPlaybackFlow(), 'playing');
+    assert.match(message.textContent, /Skipped.*unavailable/);
+});
+
 test('unavailable tracks skip even under repeat one and a broken queue stops', () => {
     const app = createPlayer({ queue: tracks.slice(0, 2), prefs: { rep: '2' } });
     app.player.togglePlay();

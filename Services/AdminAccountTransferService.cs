@@ -104,19 +104,24 @@ public sealed class AdminAccountTransferService
         foreach (var play in plays) play.UserId = destination.Id;
         transferred["plays"] = plays.Select(item => item.Id.ToString()).ToList();
 
+        // UserId is part of both save keys. Insert or merge at the destination
+        // and remove the old row within the same transaction.
         var savedReleases = await _db.LibrarySavedReleases.IgnoreQueryFilters().Where(item => item.UserId == source.Id).ToListAsync(cancellationToken);
         foreach (var saved in savedReleases)
         {
             var existing = await _db.LibrarySavedReleases.IgnoreQueryFilters().FirstOrDefaultAsync(item => item.UserId == destination.Id && item.ReleaseId == saved.ReleaseId, cancellationToken);
             if (existing == null)
             {
-                saved.UserId = destination.Id;
+                _db.LibrarySavedReleases.Add(new LibrarySavedRelease
+                {
+                    UserId = destination.Id, ReleaseId = saved.ReleaseId, SavedAt = saved.SavedAt
+                });
             }
             else
             {
                 if (saved.SavedAt < existing.SavedAt) existing.SavedAt = saved.SavedAt;
-                _db.LibrarySavedReleases.Remove(saved);
             }
+            _db.LibrarySavedReleases.Remove(saved);
         }
         transferred["savedReleases"] = savedReleases.Select(item => item.ReleaseId.ToString()).ToList();
 
@@ -131,13 +136,16 @@ public sealed class AdminAccountTransferService
             var existing = await _db.LibrarySavedArtists.IgnoreQueryFilters().FirstOrDefaultAsync(item => item.UserId == destination.Id && item.ArtistProfileId == saved.ArtistProfileId, cancellationToken);
             if (existing == null)
             {
-                saved.UserId = destination.Id;
+                _db.LibrarySavedArtists.Add(new LibrarySavedArtist
+                {
+                    UserId = destination.Id, ArtistProfileId = saved.ArtistProfileId, SavedAt = saved.SavedAt
+                });
             }
             else
             {
                 if (saved.SavedAt < existing.SavedAt) existing.SavedAt = saved.SavedAt;
-                _db.LibrarySavedArtists.Remove(saved);
             }
+            _db.LibrarySavedArtists.Remove(saved);
         }
         transferred["savedArtists"] = savedArtists.Select(item => item.ArtistProfileId.ToString()).ToList();
 

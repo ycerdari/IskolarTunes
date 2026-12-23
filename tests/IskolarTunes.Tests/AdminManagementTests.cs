@@ -221,6 +221,46 @@ public sealed class AdminManagementTests
     }
 
     [Fact]
+    public async Task AccountTransferMovesUniqueLibrarySavesAndKeepsTheEarlierDuplicate()
+    {
+        await using var provider = CreateServices().BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var source = new ApplicationUser { Id = "old", UserName = "old", AdminArchivedAt = DateTime.UtcNow };
+        var destination = new ApplicationUser { Id = "new", UserName = "new" };
+        var artist = new ApplicationUser { Id = "third", UserName = "third" };
+        var profile = new ArtistProfile { Id = 9, User = artist, StageName = "Third", Status = ArtistStatus.Approved };
+        var album = new Release { Id = 12, Owner = artist, Title = "Saved" };
+        var other = new Release { Id = 13, Owner = artist, Title = "Both" };
+        var earlier = new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc);
+        db.Users.AddRange(source, destination, artist);
+        db.LibrarySavedArtists.Add(new LibrarySavedArtist { User = source, ArtistProfile = profile, SavedAt = earlier });
+        db.LibrarySavedReleases.AddRange(
+            new LibrarySavedRelease { User = source, Release = album, SavedAt = earlier },
+            new LibrarySavedRelease { User = source, Release = other, SavedAt = earlier },
+            new LibrarySavedRelease { User = destination, Release = other, SavedAt = earlier.AddDays(1) });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var service = new AdminAccountTransferService(db, scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>());
+        var input = new AdminAccountTransferViewModel
+        {
+            SourceUserId = source.Id, DestinationUserId = destination.Id, AuditReason = "TC-287"
+        };
+        Assert.NotNull(await service.TransferAsync(input, "admin"));
+        Assert.Equal(2, await db.LibrarySavedReleases.IgnoreQueryFilters().CountAsync(x => x.UserId == source.Id));
+        input.Confirmation = "TRANSFER";
+        Assert.Null(await service.TransferAsync(input, "admin"));
+        db.ChangeTracker.Clear();
+
+        var saved = await db.LibrarySavedArtists.IgnoreQueryFilters().SingleAsync();
+        Assert.Equal((destination.Id, profile.Id, earlier), (saved.UserId, saved.ArtistProfileId, saved.SavedAt));
+        var albums = await db.LibrarySavedReleases.IgnoreQueryFilters().OrderBy(x => x.ReleaseId).ToListAsync();
+        Assert.Equal(new[] { album.Id, other.Id }, albums.Select(x => x.ReleaseId));
+        Assert.All(albums, x => Assert.Equal((destination.Id, earlier), (x.UserId, x.SavedAt)));
+    }
+
+    [Fact]
     public async Task AccountHistorySeparatesRoleAndStateChangesWithoutDuplicatingNoOps()
     {
         await using var provider = CreateServices().BuildServiceProvider();

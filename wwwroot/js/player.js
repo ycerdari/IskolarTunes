@@ -456,7 +456,10 @@
         setText('itPlaybackMessage', message || '');
         var button = host.querySelector('[data-action="retry"]');
         if (button) button.hidden = !retry;
-        if (!persistent && message) noticeTimer = setTimeout(() => notice(''), 4500);
+        if (!persistent && message) noticeTimer = setTimeout(() => {
+            if (flow === 'waiting') notice('Buffering…', false, true);
+            else notice('');
+        }, 4500);
     }
 
     function resetTransition() {
@@ -1545,7 +1548,8 @@
             if (a !== audio || failed || a.paused) return;
             lastCurrentTime = null;
             setFlow('waiting');
-            notice('Buffering…', false, true);
+            // Loading the next song must not erase the reason the previous one was skipped.
+            if (!$('itPlaybackMessage')?.textContent) notice('Buffering…', false, true);
         });
         a.addEventListener('seeking', function () {
             if (a !== audio || failed) return;

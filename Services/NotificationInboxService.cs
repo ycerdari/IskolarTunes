@@ -7,7 +7,7 @@ namespace IskolarTunes.Services;
 
 public sealed record InboxTarget(NotificationTargetType Kind, string Id, string? ArtistUserId = null,
     string? Title = null, string? Artist = null, string? College = null, int Duration = 0,
-    string? Genre = null, bool HasCover = false, bool Liked = false, int Likes = 0);
+    string? Genre = null, bool HasCover = false, bool Liked = false, int Likes = 0, int? ReleaseId = null);
 
 public enum InboxScope { Listener, Studio }
 
@@ -98,10 +98,13 @@ public sealed class NotificationInboxService(ApplicationDbContext db, FollowServ
         if (notification.TargetType != NotificationTargetType.Track) return null;
         var allowExplicit = !await db.UserSettings.AnyAsync(s =>
             s.UserId == notification.UserId && s.Key == "expl" && s.Value == "0");
-        return await db.Tracks.AsNoTracking().PublicTracks(allowExplicit).Where(t => t.Id == number)
+        return await db.Tracks.AsNoTracking().PublicTracks(allowExplicit)
+            .Where(t => t.Id == number && (t.ReleaseId == null ||
+                (t.Release != null && t.Release.AdminDeletedAt == null && t.Release.OwnerId == t.UploaderId)))
             .Select(t => new InboxTarget(NotificationTargetType.Track, id, t.UploaderId, t.Title,
                 t.Uploader!.ArtistProfile!.StageName, t.College, t.DurationSeconds, t.Genre, t.CoverImagePath != null,
-                t.Likes.Any(like => like.UserId == notification.UserId), t.Likes.Count))
+                t.Likes.Any(like => like.UserId == notification.UserId), t.Likes.Count,
+                t.ReleaseId))
             .SingleOrDefaultAsync();
     }
 }
