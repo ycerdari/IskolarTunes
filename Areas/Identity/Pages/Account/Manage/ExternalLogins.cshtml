@@ -20,7 +20,7 @@
             {
                 <li>
                     <div>
-                        <strong id="@($"login-provider-{login.LoginProvider}")">@login.ProviderDisplayName</strong>
+                        <strong id="@($"login-provider-{login.LoginProvider}")">@login.LoginProvider</strong>
                         <span class="it-account-help">Connected to your account</span>
                     </div>
                     @if (Model.ShowRemoveButton)
@@ -28,7 +28,7 @@
                         <form id="@($"remove-login-{login.LoginProvider}")" asp-page-handler="RemoveLogin" method="post">
                             <input asp-for="@login.LoginProvider" name="LoginProvider" type="hidden" />
                             <input asp-for="@login.ProviderKey" name="ProviderKey" type="hidden" />
-                            <button type="submit" class="it-pill it-pill-ghost" aria-label="Remove @login.ProviderDisplayName from your account">Remove</button>
+                            <button type="submit" class="it-pill it-pill-ghost" aria-label="Remove @login.LoginProvider from your account">Remove</button>
                         </form>
                     }
                 </li>
@@ -48,14 +48,18 @@
 {
     <section class="it-account-section" aria-labelledby="add-account-heading">
         <h3 id="add-account-heading">Connect another service</h3>
-        <p class="it-account-help">Choose a service to add another way to sign in.</p>
-        <form id="link-login-form" asp-page-handler="LinkLogin" method="post">
+        <p class="it-account-help">Choose a service to add another way to sign in to <strong>@User.Identity?.Name</strong>.</p>
+        <form id="link-login-form" asp-page-handler="LinkLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post">
             <div id="socialLoginList" class="it-account-actions">
                 @foreach (var provider in Model.OtherLogins)
                 {
-                    <button id="@($"link-login-button-{provider.Name}")" type="submit" class="it-pill it-pill-ghost" name="provider" value="@provider.Name" title="Log in using your @provider.DisplayName account">@provider.DisplayName</button>
+                    <button id="@($"link-login-button-{provider.Name}")" type="submit" class="it-pill it-pill-ghost" name="provider" value="@provider.Name">Connect @provider.DisplayName</button>
                 }
             </div>
         </form>
     </section>
+}
+@if (Model.ReturnUrl != null)
+{
+    <a class="it-pill it-pill-ghost" href="@Model.ReturnUrl">Continue without changes</a>
 }

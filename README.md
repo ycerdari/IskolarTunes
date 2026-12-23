@@ -67,7 +67,12 @@ dotnet user-secrets set "Authentication:GitHub:ClientId" "<GITHUB_CLIENT_ID>"
 dotnet user-secrets set "Authentication:GitHub:ClientSecret" "<GITHUB_CLIENT_SECRET>"
 ```
 
-Register each enabled provider's callback URL using the application's HTTPS origin and its path: `/signin-google` or `/signin-github`. Microsoft OAuth remains optionally configured but its button is currently hidden on sign-in and sign-up forms. GitHub requests `read:user` and `user:email` to obtain a verified email. Google and GitHub choices appear on listener and artist sign-in/sign-up forms; providers without configured credentials are shown as disabled. Listener OAuth sign-up creates a Listener account. Artist OAuth sign-up collects full name, stage name, college or department, and rights confirmation, then creates a pending Artist profile. Custom departments require the `ExpandUserCollegeDepartment` migration. Artist sign-in accepts only an external login already linked to an Artist account. Link or remove providers in Settings > Security > Manage; removing the sole sign-in method is refused until a password is set.
+Register the application’s HTTPS origin with the corresponding callback path, `/signin-google` or `/signin-github`. Listener and artist forms show only configured Google and GitHub buttons. Microsoft remains optional and hidden on these forms.
+
+- Google requests account selection on every sign-in and linking attempt. Google controls the chooser in the current tab.
+- GitHub requests `read:user` and `user:email`. A new listener with a verified, unused email selects **Create listener account** once. Later GitHub sign-ins use the linked account and respect two-factor authentication.
+- If the email already belongs to an IskolarTunes account, sign in with the original method. On **Linked accounts**, check the signed-in account and choose **Connect GitHub** or **Connect Google**. Matching email addresses alone never link accounts. You can also reach Linked accounts through Settings > Security > Manage. Set a password before removing the only sign-in method.
+- Artist sign-up collects full name, stage name, college or department, and rights confirmation, then creates a pending Artist profile. Custom departments require the `ExpandUserCollegeDepartment` migration. Artist sign-in requires an external login already linked to an Artist account.
 
 ## Account security rollout
 

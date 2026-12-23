@@ -9,6 +9,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Identity;
@@ -138,7 +139,7 @@ public class ExternalLoginModel : PageModel
         if (remoteError != null)
         {
             _logger.LogWarning("External sign-in callback failed on request {RequestId}.", HttpContext.TraceIdentifier);
-            return RedirectToEntryPage(isArtist, "Sign-in did not finish. Please start again from this page and use the same browser tab.", isRegistration);
+            return RedirectToEntryPage(isArtist, "Sign-in did not finish. Please start again from this page and use the same browser tab.", isRegistration, returnUrl);
         }
         var info = await _signInManager.GetExternalLoginInfoAsync();
         if (info == null)
@@ -168,12 +169,12 @@ public class ExternalLoginModel : PageModel
 
         var email = info.Principal.FindFirstValue(ClaimTypes.Email);
         if (string.IsNullOrWhiteSpace(email))
-            return RedirectToEntryPage(isArtist, "This provider did not supply an email address. Please use another sign-in method.", isRegistration);
+            return RedirectToEntryPage(isArtist, info.LoginProvider == "GitHub"
+                ? "Verify an email in GitHub Settings under Emails, then try GitHub again."
+                : "This provider did not supply an email address. Please use another sign-in method.", isRegistration, returnUrl);
 
         if (await EmailAlreadyInUseAsync(email))
-            return RedirectToEntryPage(isArtist,
-                "An account already uses this email. Sign in first, then link the provider in Settings > Security > Manage.",
-                isRegistration);
+            return ResolveEmailConflict(info.LoginProvider, isArtist, returnUrl);
 
         ReturnUrl = returnUrl;
         ProviderDisplayName = info.ProviderDisplayName;
@@ -241,7 +242,7 @@ public class ExternalLoginModel : PageModel
         {
             if (await EmailAlreadyInUseAsync(verifiedEmail))
             {
-                ModelState.AddModelError(string.Empty, "An account already uses this email. Sign in first, then link the provider in Settings > Security > Manage.");
+                return ResolveEmailConflict(info.LoginProvider, isArtist, returnUrl);
             }
             else
             {
@@ -283,6 +284,7 @@ public class ExternalLoginModel : PageModel
                 if (result.Succeeded)
                 {
                     await transaction.CommitAsync();
+                    await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
                     _logger.LogInformation("User created an {AccountType} account using {Name} provider.", isArtist ? "artist" : "listener", info.LoginProvider);
 
                     if (!user.EmailConfirmed)
@@ -323,12 +325,31 @@ public class ExternalLoginModel : PageModel
         .Prepend(new SelectListItem("Select your college or department", string.Empty))
         .ToArray();
 
-    private IActionResult RedirectToEntryPage(bool isArtist, string errorMessage, bool isRegistration = false)
+    private IActionResult ResolveEmailConflict(string provider, bool isArtist, string? returnUrl)
+    {
+        if (isArtist)
+            return RedirectToEntryPage(true,
+                $"This email already has an IskolarTunes account. Sign in to that account and connect {provider} under Linked accounts.",
+                isRegistration: true);
+
+        // An email match is not proof of ownership. Require the existing sign-in
+        // method (including MFA), then let the user explicitly connect the provider.
+        const string managePage = "/Account/Manage/ExternalLogins";
+        var managePath = Url.Page(managePage)!;
+        // Repeated attempts with the same unlinked provider must not nest return URLs.
+        var destination = string.Equals(returnUrl?.Split('?', '#')[0], managePath, StringComparison.OrdinalIgnoreCase)
+            ? returnUrl : Url.Page(managePage, new { returnUrl });
+        return RedirectToEntryPage(false,
+            $"This email already has an IskolarTunes account. Sign in the way you usually do, then choose Connect {provider} on the next page.",
+            returnUrl: destination);
+    }
+
+    private IActionResult RedirectToEntryPage(bool isArtist, string errorMessage, bool isRegistration = false, string? returnUrl = null)
     {
         ErrorMessage = errorMessage;
         return isArtist
             ? isRegistration ? RedirectToPage("./ArtistRegister") : RedirectToPage("./ArtistLogin")
-            : RedirectToPage("./Login");
+            : RedirectToPage("./Login", new { returnUrl });
     }
 
     private ApplicationUser CreateUser()

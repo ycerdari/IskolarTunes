@@ -32,7 +32,7 @@ public class DedicationSqlMigrationTests
     public Task VisibilityFiltersAndExplicitProfileDefaultsSurviveSqlRoundTrips() =>
         WithFreshDatabaseAsync(VisibilityFilterTests.VerifySqlAsync);
 
-    private static async Task WithFreshDatabaseAsync(Func<ApplicationDbContext, Task> verify)
+    internal static async Task WithFreshDatabaseAsync(Func<ApplicationDbContext, Task> verify)
     {
         var connection = new SqlConnectionStringBuilder(
             Environment.GetEnvironmentVariable("ISKOLARTUNES_SQL_TEST_CONNECTION")!);

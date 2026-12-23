@@ -103,6 +103,8 @@ if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(goo
         options.ClientId = googleClientId;
         options.ClientSecret = googleClientSecret;
         options.CallbackPath = "/signin-google";
+        // Ask Google to show its chooser even with a single active browser account.
+        options.AdditionalAuthorizationParameters["prompt"] = "select_account";
         options.ClaimActions.MapJsonKey("google:email_verified", "verified_email");
         options.ClaimActions.MapJsonKey("google:email_verified", "email_verified");
         options.Events.OnRemoteFailure = HandleExternalAuthenticationFailure;
@@ -126,7 +128,7 @@ var githubClientId = builder.Configuration["Authentication:GitHub:ClientId"];
 var githubClientSecret = builder.Configuration["Authentication:GitHub:ClientSecret"];
 if (!string.IsNullOrWhiteSpace(githubClientId) && !string.IsNullOrWhiteSpace(githubClientSecret))
 {
-    externalAuthentication.AddOAuth("GitHub", options =>
+    externalAuthentication.AddOAuth("GitHub", "GitHub", options =>
     {
         options.ClientId = githubClientId;
         options.ClientSecret = githubClientSecret;

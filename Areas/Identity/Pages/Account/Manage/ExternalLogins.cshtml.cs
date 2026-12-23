@@ -46,6 +46,7 @@ public class ExternalLoginsModel : PageModel
     ///     directly from your code. This API may change or be removed in future releases.
     /// </summary>
     public bool ShowRemoveButton { get; set; }
+    public string? ReturnUrl { get; private set; }
 
     /// <summary>
     ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
@@ -54,8 +55,9 @@ public class ExternalLoginsModel : PageModel
     [TempData]
     public string? StatusMessage { get; set; }
 
-    public async Task<IActionResult> OnGetAsync()
+    public async Task<IActionResult> OnGetAsync(string? returnUrl = null)
     {
+        ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
         var user = await _userManager.GetUserAsync(User);
         if (user == null)
         {
@@ -104,18 +106,29 @@ public class ExternalLoginsModel : PageModel
         return RedirectToPage();
     }
 
-    public async Task<IActionResult> OnPostLinkLoginAsync(string provider)
+    public async Task<IActionResult> OnPostLinkLoginAsync(string provider, string? returnUrl = null)
     {
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null) return Challenge();
+        returnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
+        var schemes = await _signInManager.GetExternalAuthenticationSchemesAsync();
+        if (!schemes.Any(scheme => scheme.Name == provider) ||
+            (await _userManager.GetLoginsAsync(user)).Any(login => login.LoginProvider == provider))
+        {
+            StatusMessage = "Error connecting this service. Choose an available sign-in method.";
+            return RedirectToPage(new { returnUrl });
+        }
+
         // Clear the existing external cookie to ensure a clean login process
         await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
 
         // Request a redirect to the external login provider to link a login for the current user
-        var redirectUrl = Url.Page("./ExternalLogins", pageHandler: "LinkLoginCallback");
+        var redirectUrl = Url.Page("./ExternalLogins", pageHandler: "LinkLoginCallback", values: new { returnUrl });
         var properties = _signInManager.ConfigureExternalAuthenticationProperties(provider, redirectUrl, _userManager.GetUserId(User));
         return new ChallengeResult(provider, properties);
     }
 
-    public async Task<IActionResult> OnGetLinkLoginCallbackAsync()
+    public async Task<IActionResult> OnGetLinkLoginCallbackAsync(string? remoteError = null, string? returnUrl = null)
     {
         var user = await _userManager.GetUserAsync(User);
         if (user == null)
@@ -124,23 +137,24 @@ public class ExternalLoginsModel : PageModel
         }
 
         var userId = await _userManager.GetUserIdAsync(user);
-        var info = await _signInManager.GetExternalLoginInfoAsync(userId);
+        returnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
+        var info = remoteError == null ? await _signInManager.GetExternalLoginInfoAsync(userId) : null;
+        await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
         if (info == null)
         {
-            throw new InvalidOperationException($"Unexpected error occurred loading external login info.");
+            StatusMessage = "Error connecting the service. Your sign-in methods are unchanged. You can try again.";
+            return RedirectToPage(new { returnUrl });
         }
 
         var result = await _userManager.AddLoginAsync(user, info);
         if (!result.Succeeded)
         {
-            StatusMessage = "The external login was not added. External logins can only be associated with one account.";
-            return RedirectToPage();
+            StatusMessage = "Error adding this sign-in method. A service account can only be linked to one IskolarTunes account.";
+            return RedirectToPage(new { returnUrl });
         }
 
-        // Clear the existing external cookie to ensure a clean login process
-        await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
-
-        StatusMessage = "The external login was added.";
+        if (returnUrl != null) return LocalRedirect(returnUrl);
+        StatusMessage = $"{info.LoginProvider} is now connected. You can use it to sign in.";
         return RedirectToPage();
     }
 }
