@@ -37,7 +37,11 @@
     const updateProof = () => {
         if (proofTitle) proofTitle.textContent = titleInput?.value.trim() || 'Untitled track';
     };
-    titleInput?.addEventListener('input', updateProof);
+    let automaticTitle = null;
+    titleInput?.addEventListener('input', () => {
+        automaticTitle = null;
+        updateProof();
+    });
 
     const updateSubmitLabel = () => {
         const selected = visibilityChoices.find(choice => choice.checked);
@@ -280,13 +284,18 @@
         const file = audioInput.files?.[0];
         clearAudio();
         audioClear.hidden = !file;
+        if (automaticTitle !== null && titleInput.value === automaticTitle) {
+            titleInput.value = '';
+            updateProof();
+        }
+        automaticTitle = null;
         const error = checkFile(audioInput, file);
         if (!file || error) {
             audioMeta.textContent = error || savedAudio;
             return;
         }
         if (titleInput && !titleInput.value.trim()) {
-            titleInput.value = file.name.replace(/\.[^.]+$/, '').slice(0, 80);
+            automaticTitle = titleInput.value = file.name.replace(/\.[^.]+$/, '').slice(0, 80);
             updateProof();
         }
         const current = objectUrl = URL.createObjectURL(file);

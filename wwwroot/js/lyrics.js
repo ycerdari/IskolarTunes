@@ -50,7 +50,10 @@
         count.textContent = '';
         const timed = sheet[0]?.milliseconds != null;
         resume.hidden = !timed || plain.checked || follow.checked;
-        panel.querySelector('.it-tool-row').hidden = !timed;
+        panel.querySelector('.it-tool-row').hidden = !timed && !instrumental;
+        sing.hidden = !timed;
+        for (const control of [follow, plain, offset]) control.closest('label').hidden = !timed;
+        chords.closest('label').hidden = !sheet.length;
         list.replaceChildren();
         if (!sheet.length) list.textContent = 'No lyrics published for this song.';
         for (const line of sheet) {

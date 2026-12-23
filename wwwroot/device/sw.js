@@ -1,5 +1,5 @@
 // A deliberately narrow scope. Only the anonymous device page and its assets may be cached.
-const name = 'it-device-v1';
+const name = 'it-device-v2';
 const files = ['index.html', 'device.js', 'storage.js', 'device.css']
     .map(file => new URL(file, self.registration.scope).href);
 self.addEventListener('install', e => e.waitUntil(caches.open(name).then(cache => cache.addAll(files))));

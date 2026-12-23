@@ -4,7 +4,7 @@
     var cover = playlist ? Model.PlaylistCoverId : Model.Tracks.FirstOrDefault(track => track.HasCover)?.Id;
     var paged = Model.HasMore || Model.Page > 1;
 }
-<div class="vault" data-track-list="@Model.Title" data-paged="@(paged ? "true" : "false")"
+<div class="vault" data-track-list="@Model.Title" data-playlist-id="@(playlist ? Model.Id : null)" data-paged="@(paged ? "true" : "false")"
      data-vault-reload="@(Model.IsOwnLikes ? "true" : null)">
     <div data-vault-results tabindex="-1">
         <header class="vault-hero">

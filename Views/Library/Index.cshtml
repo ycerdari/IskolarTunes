@@ -333,7 +333,7 @@
         @Html.AntiForgeryToken()
         <h2 id="newPlaylistTitle">New private playlist</h2>
         <label for="newPlaylistName">Playlist name</label>
-        <input id="newPlaylistName" class="form-control" name="name" type="text" placeholder="My playlist" maxlength="40" required data-library-name />
+        <input id="newPlaylistName" class="form-control" name="name" type="text" placeholder="My playlist" maxlength="@Playlist.MaxNameLength" required data-library-name />
         <div class="it-library-dialog-actions">
             <button type="button" class="it-library-cancel" data-library-close>Cancel</button>
             <button type="submit" class="it-library-create" disabled>Create</button>

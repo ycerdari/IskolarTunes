@@ -26,10 +26,10 @@ function vault() {
     const itPlayer = {
         getCurrentTrack: () => ({ id: state.id, hasCover: state.cover }),
         getPlaybackFlow: () => state.playing ? 'playing' : 'paused',
-        source: () => state.source
+        source: () => state.source, sourcePlaylist: () => state.playlistId
     };
     vm.runInNewContext(source, { document, window: { itPlayer, addEventListener: on }, Image: class {} });
-    return { state, events, label, document };
+    return { state, events, label, document, list };
 }
 
 test('The sleeve stays put while the label changes only for the active list', () => {
@@ -63,4 +63,21 @@ test('Pause and tab visibility stop rotation without reloading the label', () =>
     events.visibilitychange();
     assert.equal(state.spinning, true);
     assert.equal(label.image, original);
+});
+
+test('QA-V02 and QA-V03 playlists do not borrow artwork by title or shared song', () => {
+    const { state, events, label, list } = vault();
+    state.playlistId = '10';
+    list.dataset.playlistId = '20';
+    list.querySelector = selector => selector.startsWith('[data-play=') ? {} : null;
+    for (const title of ['October', 'November']) {
+        list.dataset.trackList = title;
+        events['player:changed']();
+        assert.equal(state.spinning, false);
+        assert.equal(label.image, null);
+    }
+    list.dataset.playlistId = '10';
+    events['player:changed']();
+    assert.equal(label.image.src, '/media/7');
+    assert.equal(state.spinning, true);
 });

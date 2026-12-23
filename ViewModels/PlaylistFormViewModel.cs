@@ -6,7 +6,7 @@ public class PlaylistFormViewModel
 {
     public int Id { get; set; }
 
-    [Required, StringLength(100)]
+    [Required, StringLength(Playlist.MaxNameLength)]
     public string Name { get; set; } = string.Empty;
 
     [StringLength(500)]

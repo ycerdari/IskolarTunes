@@ -24,6 +24,26 @@ public class ListeningTests
     }
 
     [Fact]
+    public async Task LibraryPlaylistUsesTheModelLimitAndReturnsTheNewPrivatePlaylist()
+    {
+        await using var db = Store();
+        db.Users.Add(new ApplicationUser { Id = "listener", FullName = "Listener" });
+        await db.SaveChangesAsync();
+        var library = new LibraryService(db, new UserSettingsService(db));
+        var name = new string('a', 100);
+        Assert.False((await library.CreatePlaylistAsync("listener", "   ")).Success);
+        Assert.False((await library.CreatePlaylistAsync("listener", name + "x")).Success);
+        Assert.False((await library.CreateFolderAsync("listener", new string('f', 41))).Success);
+        var created = await library.CreatePlaylistAsync("listener", name);
+        Assert.True(created.Success);
+        var playlist = Assert.Single(await db.Playlists.ToListAsync());
+        Assert.Equal(playlist.Id, created.PlaylistId);
+        Assert.Equal("listener", playlist.OwnerId);
+        Assert.False(playlist.IsPublic);
+        Assert.Equal(name, playlist.Name);
+    }
+
+    [Fact]
     public async Task HistoryIncludesRepeatsButExcludesPrivateTracksOtherListenersAndRestrictedSongs()
     {
         await using var db = Store();
@@ -78,7 +98,7 @@ public class ListeningTests
         var settings = new UserSettingsService(db);
         await settings.SetAsync(listener.Id, "expl", "0");
         var library = await new LibraryService(db, settings).GetItemsAsync(listener.Id, "playlists", null, null, null);
-        var item = Assert.Single(library.Items.Where(i => i.Kind == LibraryItemKind.Playlist));
+        var item = Assert.Single(library.Items, i => i.Kind == LibraryItemKind.Playlist);
         Assert.Equal(first.Id, item.CoverTrackId);
         var service = new CollectionService(db, settings);
         var page = await service.GetAsync("playlist", playlist.Id, null, null, null, listener.Id);

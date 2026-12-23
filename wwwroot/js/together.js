@@ -52,7 +52,8 @@
         async function apply(state, seconds, playing, version, room) {
             if (player.isPrivate()) throw Error('Private session active.');
             const current = player.getState();
-            const same = current.queue[current.index]?.id === state.trackId &&
+            const same = player.getPlaybackPosition().trackId === state.trackId &&
+                current.queue[current.index]?.id === state.trackId &&
                 current.queue.map(t => t.id).join() === state.ids.join();
             if (!same || !room) {
                 const tracks = await player.resolveTracks(state.ids);
@@ -62,8 +63,10 @@
                     following = true;
                 }
                 player.resumeQueue(tracks, state.trackId, seconds, playing, room ? 'Listening room' : 'Saved queue');
+                if (room) player.setSpeed(state.speed);
             } else {
                 if (!following) { player.followRoom(true); following = true; }
+                if (player.getPlaybackPosition().playbackRate !== state.speed) player.setSpeed(state.speed);
                 if (Math.abs(player.checkpoint() - seconds) > 1.25) player.seekTo(seconds);
                 if (playing !== player.isPlaying()) playing ? player.play() : player.pause();
             }
@@ -113,6 +116,8 @@
                     if (!active || version !== epoch) return;
                     const running = state.playing && age < 12;
                     await apply(state, state.seconds + (running ? age * state.speed : 0), running, version, true);
+                    if (!active || version !== epoch) return;
+                    if (player.isPrivate()) { leave('Room closed for this private session.'); return; }
                     status.textContent = age >= 12 ? 'Waiting for the host to reconnect…' : 'Following the host’s queue.';
                 }
             } catch (err) {
@@ -147,8 +152,16 @@
                 await load();
             } catch (err) { bookmark.textContent = err.message; }
         };
+        function privacyChanged() {
+            const blocked = player.isPrivate();
+            if (blocked && (host || code || following)) leave('Room closed for this private session.');
+            action('continue').disabled = blocked || !saved;
+            action('save').disabled = blocked;
+        }
+        window.addEventListener('it-prefs', privacyChanged);
         load().catch(err => bookmark.textContent = err.message);
         dispose = () => {
+            window.removeEventListener('it-prefs', privacyChanged);
             active = false;
             if (code || host) leave();
             page.onclick = null;

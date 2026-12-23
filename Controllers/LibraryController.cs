@@ -36,11 +36,12 @@ public sealed class LibraryController : Controller
         if (userId is null) return Challenge();
 
         var result = await _library.CreatePlaylistAsync(userId, name);
-        if (result.Success)
+        if (result.Success && result.PlaylistId is int id)
+        {
             TempData["Success"] = result.Message;
-        else
-            TempData["LibraryError"] = result.Message;
-
+            return RedirectToAction(nameof(PlaylistsController.Details), "Playlists", new { id });
+        }
+        TempData["LibraryError"] = result.Message;
         return RedirectToAction(nameof(Index));
     }
 

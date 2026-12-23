@@ -229,3 +229,25 @@ test('upload progress, duplicate guard, stop, retry and validation use the same 
     requests[2].onerror();
     assert.match(fields['upload-message'].textContent, /Check My tracks/);
 });
+
+test('QA-P05 and QA-P06 only an automatic track title follows file changes', () => {
+    const { fields, choose } = editor();
+    const title = fields['track-title'];
+    choose('audio-file', 'First.mp3');
+    assert.equal(title.value, 'First');
+    fields['audio-file'].files = [];
+    fields['clear-audio'].fire('click');
+    assert.equal(title.value, '');
+    choose('audio-file', 'Second.mp3');
+    assert.equal(title.value, 'Second');
+    choose('audio-file', 'Third.mp3');
+    assert.equal(title.value, 'Third');
+    title.value = 'Artist choice';
+    title.fire('input');
+    choose('audio-file', 'Fourth.mp3');
+    assert.equal(title.value, 'Artist choice');
+    assert.equal(fields['proof-title'].textContent, 'Artist choice');
+    fields['audio-preview'].duration = 238.2;
+    fields['audio-preview'].onloadedmetadata();
+    assert.match(fields['audio-meta'].textContent, /3:59$/);
+});

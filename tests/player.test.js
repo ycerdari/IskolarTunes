@@ -1076,3 +1076,191 @@ test('mini player actions use the current queue, favorite request and repeat mod
     assert.equal(player.getCurrentTrack().liked, true);
     assert.equal(app.audio.playCalls, 1);
 });
+
+test('QA-Q01 and QA-Q02 continue from a checkpoint once, then save the advancing playhead', () => {
+    for (const id of [1, 2]) {
+        const { player, audio, localStorage } = createPlayer({ queue: tracks });
+        player.play();
+        audio.dispatch('loadedmetadata');
+        player.resumeQueue(tracks, id, 42, true, 'Saved queue');
+        if (id === 2) audio.dispatch('loadedmetadata');
+        assert.equal(audio.currentTime, 42);
+        audio.currentTime = 63;
+        audio.dispatch('timeupdate');
+        assert.equal(player.checkpoint(), 63);
+        assert.equal(JSON.parse(localStorage.getItem('it-player')).seconds, 63);
+    }
+});
+
+test('QA-Q03 undo restores the active timestamp after clearing all tracks', async () => {
+    const app = queueControls();
+    app.sandbox.itFeedback = { ask: async () => true };
+    app.player.play();
+    app.audio.currentTime = 39;
+    app.press('clear');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(app.order(), []);
+    app.press('undo');
+    app.audio.dispatch('loadedmetadata');
+    assert.equal(app.player.checkpoint(), 39);
+    assert.equal(app.player.getCurrentTrack().id, 1);
+});
+
+test('QA-Q04 and QA-Q07 end-of-song sleep wins in either loop order', () => {
+    for (const sleepFirst of [true, false]) {
+        const { player, audio, elements } = createPlayer({ queue: tracks, prefs: { rep: '2' } });
+        const sleep = elements.get('itSleep');
+        const loop = elements.get('itLoop');
+        player.play();
+        sleep.value = '-1';
+        if (sleepFirst) sleep.dispatch('change');
+        audio.currentTime = 1;
+        loop.dispatch('click');
+        audio.currentTime = 24;
+        loop.dispatch('click');
+        if (!sleepFirst) sleep.dispatch('change');
+        else assert.equal(audio.currentTime, 24);
+        audio.dispatch('ended');
+        assert.equal(player.isPlaying(), false);
+        assert.equal(audio.playCalls, 1);
+        assert.equal(sleep.value, '0');
+    }
+});
+
+test('QA-Q05 a new list replaces both song and source, including the playlist identity', () => {
+    const { player, audio, localStorage } = createPlayer({ queue: tracks });
+    player.playList(tracks, 1, 'Same', false, '42');
+    assert.equal(player.sourcePlaylist(), '42');
+    const copy = createPlayer({ saved: JSON.parse(localStorage.getItem('it-player')) });
+    assert.equal(copy.player.sourcePlaylist(), '42');
+    player.playList(tracks.slice(2), 0, 'New list');
+    assert.equal(player.source(), 'New list');
+    assert.equal(player.sourcePlaylist(), null);
+    assert.equal(audio.src, '/media/audio/3');
+});
+
+test('QA-Q06 invalid stored positions restart at zero on Play and on Continue', () => {
+    const { player, audio } = createPlayer({ saved: { queue: tracks, index: 0, seconds: 999 } });
+    player.play();
+    audio.dispatch('loadedmetadata');
+    assert.equal(player.checkpoint(), 0);
+    player.resumeQueue(tracks, 1, 999, true, 'Saved queue');
+    assert.equal(player.checkpoint(), 0);
+});
+
+test('QA-H01 and QA-H02 total duration rounds up while elapsed seconds round down', () => {
+    const { player, elements, audio } = createPlayer({ queue: tracks });
+    player.play();
+    for (const [seconds, label] of [[238.2, '3:59'], [238, '3:58'], [59.9, '1:00']]) {
+        audio.duration = seconds;
+        audio.currentTime = 23.8;
+        audio.dispatch('durationchange');
+        assert.equal(elements.get('itDur').textContent, label);
+        assert.equal(elements.get('itTime').textContent, '0:23');
+        assert.equal(elements.get('itSeek').getAttribute('aria-valuetext'), '0:23 of ' + label);
+    }
+});
+
+test('QA-F01 and QA-F02 play controls and row hearts agree after a favorite change', () => {
+    const { player, document, sandbox } = createPlayer({ queue: tracks });
+    const heart = new FakeElement();
+    heart.dataset.trackId = '1';
+    const play = new FakeElement({ 'data-play': '1', 'data-liked': '0' });
+    play.dataset = new Proxy({}, { set(_, key, value) { play.setAttribute('data-' + key, value); return true; } });
+    const query = document.querySelectorAll;
+    document.querySelectorAll = key => key === '.tt-like' ? [heart] : key === '[data-play="1"]' ? [play] : query(key);
+    document.querySelector = key => key === '.tt-like[data-track-id="1"]' ? heart : null;
+    for (const liked of [true, false]) {
+        sandbox.dispatchEvent({type:'favorite:changed', detail: { trackId: 1, liked, count: Number(liked) }});
+        assert.equal(heart.getAttribute('aria-pressed'), String(liked));
+        assert.equal(play.getAttribute('data-liked'), liked ? '1' : '0');
+        const track = player.trackFromElement(1, play);
+        player.playList([track], 0, 'Trending');
+        assert.equal(player.getCurrentTrack().liked, liked);
+        assert.equal(player.trackFromElement(1, new FakeElement()).liked, liked);
+    }
+});
+
+const roomScript = fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'js', 'together.js'), 'utf8');
+const settleRoom = () => new Promise(resolve => setImmediate(resolve));
+
+function roomPlayer(state, age, defer = false) {
+    const app = createPlayer({queue: tracks});
+    const { player, elements, sandbox } = app;
+    const page = new FakeElement();
+    const controls = new Map();
+    const find = name => {
+        if (!controls.has(name)) controls.set(name, new FakeElement());
+        return controls.get(name);
+    };
+    page.querySelector = find;
+    page.dataset.base = '/Together/';
+    elements.set('itTogether', page);
+    elements.get('itPersistentPlayer').querySelector = () => ({value: 'fixture'});
+    find('[data-code]').value = 'A'.repeat(32);
+    const room = { state, age };
+    sandbox.AbortSignal = AbortSignal;
+    sandbox.fetch = async url => ({ ok: true, json: async () => ({
+        ok: true, data: url.endsWith('Follow') ? room : { revision: '00000000-0000-0000-0000-000000000000' }
+    }) });
+    let tick, finish;
+    sandbox.setTimeout = (fn, ms) => { if (ms === 3000) tick = fn; return 1; };
+    player.resolveTracks = async ids => {
+        if (defer) await new Promise(resolve => { finish = resolve; });
+        return tracks.filter(t => ids.includes(t.id));
+    };
+    vm.runInNewContext(roomScript, sandbox);
+    app.navigate();
+    return {
+        ...app, room, tick: () => tick(), finish: () => finish(),
+        action: sync => page.onclick({ target: { closest: () => ({dataset: {sync}}) } }),
+        status: () => find('[data-room]').textContent
+    };
+}
+
+test('QA-R01 and QA-R02 a room applies host time and speed on entry and on later updates', async () => {
+    for (const speed of [1, 2]) {
+        const app = roomPlayer({ids: [1, 2], trackId: 1, seconds: 12, speed, playing: true}, 2);
+        await app.action('join');
+        await settleRoom();
+        app.audio.dispatch('loadedmetadata');
+        assert.match(app.status(), /Following/);
+        assert.equal(app.player.checkpoint(), 12 + 2 * speed);
+        assert.equal(app.audio.playbackRate, speed);
+        assert.equal(app.elements.get('itSpeed').value, String(speed));
+        app.room.state.speed = 1.5;
+        await app.tick();
+        assert.equal(app.audio.playbackRate, 1.5);
+        assert.equal(app.player.getPlaybackPosition().playbackRate, 1.5);
+    }
+});
+
+test('QA-R03 leaving before metadata arrives never restores following or starts audio', async () => {
+    const app = roomPlayer({ids:[2], trackId:2, seconds:4, speed:2, playing:true}, 1, true);
+    await app.action('join');
+    await settleRoom();
+    await app.action('leave');
+    app.finish();
+    await settleRoom();
+    assert.equal(app.status(), 'You left the room.');
+    assert.equal(app.audio.playCalls, 0);
+    assert.equal(app.player.getCurrentTrack().id, 1);
+});
+
+test('QA-R04 and QA-R05 stale or paused hosts pause and realign the guest', async () => {
+    const app = roomPlayer({ids:[1], trackId:1, seconds:47, speed:1, playing:true}, 0);
+    await app.action('join');
+    await settleRoom();
+    app.audio.dispatch('loadedmetadata');
+    assert.equal(app.player.isPlaying(), true);
+    app.room.age = 13;
+    await app.tick();
+    assert.match(app.status(), /Waiting/);
+    assert.equal(app.audio.paused, true);
+    app.room.age = 0;
+    app.room.state.playing = false;
+    app.room.state.seconds = 1;
+    await app.tick();
+    assert.equal(app.audio.currentTime, 1);
+    assert.equal(app.audio.paused, true);
+});

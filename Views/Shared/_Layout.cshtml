@@ -14,7 +14,7 @@
     string? Current(string name) => ctrl == name || name == "library" && isLibrary ? "page" : null;
 }
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en" data-bs-theme="dark" data-settings-reset="@(TempData["SettingsReset"] is true ? "1" : null)">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

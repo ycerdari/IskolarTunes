@@ -9,8 +9,10 @@
         const player = window.itPlayer;
         const track = player?.getCurrentTrack();
         const list = hero.closest('[data-track-list]');
-        const onRecord = track && list && (player.source() === list.dataset.trackList
-            || (Number.isInteger(track.id) && list.querySelector('[data-play="' + track.id + '"]')));
+        const onRecord = track && list && (list.dataset.playlistId
+            ? player.sourcePlaylist() === list.dataset.playlistId
+            : player.source() === list.dataset.trackList
+                || (Number.isInteger(track.id) && list.querySelector('[data-play="' + track.id + '"]')));
         hero.classList.toggle('is-playing', !!onRecord && !document.hidden && player.getPlaybackFlow() === 'playing');
         const label = hero.querySelector('[data-vault-label]');
         const base = document.getElementById('itPersistentPlayer')?.dataset.coverUrl;

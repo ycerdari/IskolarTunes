@@ -50,7 +50,13 @@ $('files').onchange = () => {
 $('previous').onclick = () => items[Math.max(0, active - 1)]?.button.click();
 $('next').onclick = () => items[active + 1]?.button.click();
 audio.onended = () => { if (active >= 0) $('next').click(); };
-$('clear').onclick = () => { stop(); items = []; $('queue').replaceChildren(); };
+function clearLocal() {
+    stop();
+    items = [];
+    $('files').value = '';
+    $('queue').replaceChildren();
+}
+$('clear').onclick = clearLocal;
 async function refresh() {
     if (object && active === -1) stop();
     $('saved').replaceChildren();
@@ -70,8 +76,12 @@ async function refresh() {
 $('remove').onclick = () => window.itOffline?.lock();
 $('refresh').onclick = refresh;
 window.addEventListener('online', refresh);
-window.addEventListener('it:locked', () => { stop(); $('saved').replaceChildren(); });
-window.addEventListener('pagehide', stop);
+window.addEventListener('it:locked', () => {
+    // Hosted reads (including a pending blob) are independent of local files.
+    if (active === -1) stop();
+    $('saved').replaceChildren();
+});
+window.addEventListener('pagehide', clearLocal);
 window.addEventListener('pageshow', refresh);
 window.itOffline?.prepare().then(() => $('ready').textContent = 'This page is ready for offline use. Bookmark it to return.')
     .catch(() => $('ready').textContent = 'Offline startup unavailable. Local files still work.');

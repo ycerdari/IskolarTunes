@@ -34,11 +34,12 @@
         body.append('__RequestVerificationToken', tokenInput ? tokenInput.value : '');
         return fetch(saveUrl, { method: 'POST', body: body, credentials: 'same-origin', redirect: 'manual' })
             .then(function (r) {
-                if (window.itCheckSessionExpired(r)) return;
+                if (window.itCheckSessionExpired(r)) return false;
                 if (!r.ok) throw new Error('save failed');
                 toast('Saved');
+                return true;
             })
-            .catch(function () { toast('Could not save. Please try again.', true); });
+            .catch(function () { toast('Could not save. Please try again.', true); return false; });
     }
 
     function postJson(url, payload) {
@@ -107,6 +108,21 @@
         var sw = e.target.closest('.st-switch');
         if (sw && !sw.disabled) {
             var on = sw.getAttribute('aria-checked') !== 'true';
+            if (sw.dataset.key === 'priv') {
+                // Never clear a private queue or claim a change before the server accepts it.
+                sw.disabled = true;
+                sw.setAttribute('aria-busy', 'true');
+                save('priv', on ? '1' : '0').then(function (ok) {
+                    if (ok) {
+                        sw.setAttribute('aria-checked', String(on));
+                        window.itPrefs.set('priv', on ? '1' : '0');
+                    }
+                }).finally(function () {
+                    sw.disabled = false;
+                    sw.removeAttribute('aria-busy');
+                });
+                return;
+            }
             sw.setAttribute('aria-checked', on ? 'true' : 'false');
             change(sw.getAttribute('data-key'), on ? '1' : '0');
             return;
@@ -177,6 +193,16 @@
             if (v !== null) initial[k] = v;
         });
         window.itPrefs.merge(initial);
+        var privacy = shell.querySelector('[data-key="priv"]');
+        if (privacy) {
+            function syncPrivacy() {
+                privacy.setAttribute('aria-checked', String(window.itPrefs.read().priv === '1'));
+            }
+            window.addEventListener('it-prefs', syncPrivacy);
+            window.addEventListener('it:before-swap', function () {
+                window.removeEventListener('it-prefs', syncPrivacy);
+            }, { once: true });
+        }
     }
 
     // ---- Section nav ----

@@ -4,23 +4,30 @@
     const offline = window.itOffline;
     if (!button || !player || !offline?.enabled) return;
     const panel = document.getElementById('itExpanded');
-    let current;
+    let current, version = 0;
     async function check() {
         const id = player.getCurrentTrack()?.id;
-        if (!panel.open || id === current) return;
+        if (!panel.open || !id || player.isPrivate()) {
+            version++;
+            current = null;
+            button.hidden = true;
+            return;
+        }
+        if (id === current) return;
+        const request = ++version;
         current = id;
         button.hidden = true;
-        if (!id || player.isPrivate()) return;
         try {
             const grant = await offline.permission(id);
-            if (current === id) button.hidden = !grant;
+            if (request === version && current === id && panel.open && !player.isPrivate())
+                button.hidden = !grant;
         } catch { /* Streaming stays available. */ }
     }
     panel.addEventListener('toggle', () => { current = null; check(); });
     window.addEventListener('player:changed', check);
     window.addEventListener('it-prefs', () => { current = null; check(); });
     button.onclick = async () => {
-        if (player.isPrivate()) return;
+        if (player.isPrivate() || button.hidden || !current || current !== player.getCurrentTrack()?.id) return;
         button.disabled = true;
         const id = current;
         try {

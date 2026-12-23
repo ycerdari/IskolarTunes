@@ -167,6 +167,7 @@ public class SettingsController : Controller
     public async Task<IActionResult> Reset()
     {
         await _settings.ResetAsync(UserId);
+        TempData["SettingsReset"] = true;
         return RedirectToAction("Index", "Settings", new { }, "advanced");
     }
 

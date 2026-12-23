@@ -30,13 +30,14 @@
     var storageKey = listener ? 'it-player:' + listener : 'it-player';
     var prefsKey = listener ? 'it-prefs:' + listener : 'it-prefs';
     var yielded = false;
-    var privateSession = playerRoot.getAttribute('data-private') === '1';
+    var initialPrivacy = playerRoot.getAttribute('data-private');
+    var privateSession = initialPrivacy === '1' || (initialPrivacy === null && pref('priv') === '1');
     var resumeAt = 0, lastSave = 0, sequence = 0;
     var normalOrder = [], unavailable = new Set();
     var retryTimer, attempts = 0, waitingOnline = false, noticeTimer;
     var stopAfter = false, sleepTimer, sleepEnd = 0, speed = 1, loopStart = null, loopEnd = null;
     var analyzer = null;
-    var sourceName = '';
+    var sourceName = '', sourcePlaylistId = null;
     var audioUrl = playerRoot.getAttribute('data-audio-url');
     var coverUrl = playerRoot.getAttribute('data-cover-url');
     var playUrl = playerRoot.getAttribute('data-play-url');
@@ -100,7 +101,7 @@
     }
 
     // ===== Storage =====
-    function isPrivate() { return privateSession || pref('priv') === '1'; }
+    function isPrivate() { return privateSession; }
 
     function checkpoint() {
         return resumeAt || (audio.getAttribute('src') && !audio.ended ? audio.currentTime : 0) || 0;
@@ -119,7 +120,7 @@
                 index: state.index,
                 shuffle: state.shuffle,
                 repeat: state.repeat, normalOrder: normalOrder, seconds: checkpoint(),
-                volume: userVolume, muted: muted, speed: speed, source: sourceName
+                volume: userVolume, muted: muted, speed: speed, source: sourceName, playlistId: sourcePlaylistId
             };
             localStorage.setItem(storageKey, JSON.stringify(data));
         } catch (e) { }
@@ -153,6 +154,7 @@
                 normalOrder = Array.isArray(data.normalOrder) ? data.normalOrder : [];
                 resumeAt = Number.isFinite(data.seconds) && data.seconds > 0 ? data.seconds : 0;
                 sourceName = typeof data.source === 'string' ? data.source : '';
+                sourcePlaylistId = typeof data.playlistId === 'string' ? data.playlistId : null;
                 if (Number.isFinite(data.volume)) setVolume(data.volume, true);
                 if ((data.muted === true) !== muted) toggleMute(true);
                 speed = data.speed >= 0.5 && data.speed <= 2 ? Number(data.speed) : 1;
@@ -571,8 +573,12 @@
         var same = audio._id === id && !!audio.getAttribute('src');
         if (!autoplay) audio.pause();
         setSrc(audio, id);
-        resumeAt = position || 0;
-        if (same) { try { audio.currentTime = resumeAt; } catch (_) { } }
+        resumeAt = Number.isFinite(position) && position > 0 ? position : 0;
+        // An already-loaded source will not emit another loadedmetadata event.
+        if (same && hasDuration()) {
+            audio.currentTime = resumeAt < audio.duration - 0.5 ? resumeAt : 0;
+            resumeAt = 0;
+        }
         audio.volume = userVolume;
         updateProgress();
         if (autoplay) tryPlay();
@@ -652,6 +658,7 @@
         else if (source) i = state.queue.push(trackFromElement(id, source)) - 1;
         if (i < 0) return;
         sourceName = '';
+        sourcePlaylistId = null;
         if (i === state.index && audio.getAttribute('src')) toggle(); else goTo(i, true);
     }
 
@@ -678,9 +685,10 @@
         playList(queue, index, '');
     }
 
-    function playList(queue, index, name, shuffle) {
+    function playList(queue, index, name, shuffle, playlistId) {
         if (!queue.length) return;
         sourceName = name || '';
+        sourcePlaylistId = playlistId || null;
         if (shuffle) state.shuffle = true;
         resetQueueTools();
         state.queue = queue;
@@ -861,25 +869,25 @@
             seek.disabled = duration <= 0;
             if (!seeking) seek.value = String(percentage);
             seek.style.setProperty('--p', percentage + '%');
-            seek.setAttribute('aria-valuetext', fmt(currentTime) + ' of ' + fmt(duration));
+            seek.setAttribute('aria-valuetext', fmt(currentTime) + ' of ' + fmt(Math.ceil(duration)));
         }
         var expandedSeek = $('itFullSeek');
         if (expandedSeek) {
             expandedSeek.disabled = duration <= 0;
             if (draggedRange !== expandedSeek) expandedSeek.value = String(percentage);
             expandedSeek.style.setProperty('--p', percentage + '%');
-            expandedSeek.setAttribute('aria-valuetext', fmt(currentTime) + ' of ' + fmt(duration));
+            expandedSeek.setAttribute('aria-valuetext', fmt(currentTime) + ' of ' + fmt(Math.ceil(duration)));
             setText('itFullTime', fmt(currentTime));
             setText('itRemaining', duration ? '−' + fmt(Math.max(0, duration - currentTime)) : '—');
         }
         setText('itTime', fmt(currentTime));
-        setText('acRouteClock', fmt(currentTime) + ' / ' + fmt(duration));
+        setText('acRouteClock', fmt(currentTime) + ' / ' + fmt(Math.ceil(duration)));
         // Keep paused seeks, off-screen views and reduced motion accurate even
         // when the Express animation loop is not running.
         if (route && route.host === $('itStops')) {
             route.fill.style.width = (100 * position.journeyProgress) + '%';
         }
-        setText('itDur', duration ? fmt(duration) : '—');
+        setText('itDur', duration ? fmt(Math.ceil(duration)) : '—');
         if ($('itPlayerPanel')?.inert === false && !$('itPanelQueue')?.hidden) updateQueueTime();
         window.dispatchEvent(new CustomEvent('player:progress', { detail: position }));
         if (seeking && draggedRange) {
@@ -950,7 +958,7 @@
         }
 
         var duration = t && audio._id === t.id && hasDuration() ? audio.duration : t && t.duration;
-        setText('itTickerSub', t ? [t.artist, t.college, duration > 0 ? fmt(duration) : ''].filter(Boolean).join(' · ') : '');
+        setText('itTickerSub', t ? [t.artist, t.college, duration > 0 ? fmt(Math.ceil(duration)) : ''].filter(Boolean).join(' · ') : '');
 
         var label = playing ? 'Pause' : 'Play';
         Array.prototype.forEach.call(document.querySelectorAll('[data-action="toggle"]'), function (b) {
@@ -1089,7 +1097,7 @@
 
     function rememberQueue() {
         undoQueue = { queue: state.queue.slice(), index: state.index, seconds: checkpoint(),
-            name: sourceName, normal: normalOrder.slice(), shuffle: state.shuffle };
+            name: sourceName, playlistId: sourcePlaylistId, normal: normalOrder.slice(), shuffle: state.shuffle };
         var button = document.querySelector('[data-queue-op="undo"]');
         if (button) button.disabled = false;
     }
@@ -1100,6 +1108,7 @@
         undoQueue = null;
         state.queue = previous.queue;
         sourceName = previous.name;
+        sourcePlaylistId = previous.playlistId;
         state.shuffle = previous.shuffle;
         normalOrder = previous.normal;
         var index = state.queue.indexOf(current);
@@ -1154,6 +1163,7 @@
             unload(spare);
             state.index = 0;
             sourceName = '';
+            sourcePlaylistId = null;
             playing = false;
             failed = false;
             setFlow('paused');
@@ -1295,7 +1305,7 @@
                 li.appendChild(button);
                 var label = make('small', 'ac-queue-position');
                 label.textContent = (i === state.index ? 'Current' : i < state.index ? 'Played' : 'Up next') +
-                    (track.duration ? ' · ' + fmt(track.duration) : '');
+                    (track.duration ? ' · ' + fmt(Math.ceil(track.duration)) : '');
                 info.appendChild(label);
 
                 var checkTarget = make('label', 'ac-queue-check');
@@ -1734,7 +1744,8 @@
     }
     window.addEventListener('it-prefs', prefsChanged);
     window.addEventListener('storage', function (e) {
-        if (e.key === prefsKey) prefsChanged();
+        // prefs.js updates its snapshot and notifies every subscriber together.
+        if (!window.itPrefs && e.key === prefsKey) prefsChanged();
         if (e.key === storageKey && !playing) yielded = true;
     });
 
@@ -1819,13 +1830,17 @@
 
     // Expanded controls use the same active audio element through crossfades.
     $('itFullVolume')?.addEventListener('input', function () { setVolume(Number(this.value)); });
-    $('itSpeed')?.addEventListener('change', function () {
-        speed = Number(this.value);
+    function setSpeed(value) {
+        if (!Number.isFinite(value) || value < 0.5 || value > 2) return;
+        speed = value;
         players.forEach(a => { a.playbackRate = speed; });
+        if ($('itSpeed')) $('itSpeed').value = String(speed);
         updateProgress();
         saveState();
-    });
+    }
+    $('itSpeed')?.addEventListener('change', function () { setSpeed(Number(this.value)); });
     $('itLoop')?.addEventListener('click', function () {
+        if (stopAfter) { notice('Turn off End of song before setting a loop.'); return; }
         if (!hasDuration()) { notice('Start a song first.'); return; }
         if (loopEnd !== null) {
             loopStart = loopEnd = null;
@@ -1910,6 +1925,7 @@
             resetQueueTools();
             state.queue = tracks;
             sourceName = name;
+            sourcePlaylistId = null;
             goTo(index, autoplay, position);
         },
         notice: notice,
@@ -1927,6 +1943,8 @@
         usingSaver: () => !!audio.getAttribute('src')?.endsWith('?saver=true'),
         seekBy: seekBy,
         source: () => sourceName,
+        sourcePlaylist: () => sourcePlaylistId,
+        setSpeed: setSpeed,
         checkpoint: checkpoint,
         details: () => refreshTracks(state.queue.slice(state.index, state.index + 1)),
         updateFromPage: loadQueueFromPage,

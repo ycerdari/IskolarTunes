@@ -63,6 +63,11 @@ window.addEventListener('favorite:changed', (event) => {
     const detail = event.detail || {};
     if (!Number.isInteger(Number(detail.trackId)) || typeof detail.liked !== 'boolean') return;
 
+    // Queue builders also read metadata on the Play buttons.
+    document.querySelectorAll('[data-play="' + Number(detail.trackId) + '"]').forEach((button) => {
+        button.dataset.liked = detail.liked ? '1' : '0';
+        if (Number.isInteger(detail.count)) button.dataset.likes = String(detail.count);
+    });
     document.querySelectorAll('.tt-like').forEach((button) => {
         if (Number(button.dataset.trackId) !== Number(detail.trackId)) return;
         button.classList.toggle('is-liked', detail.liked);

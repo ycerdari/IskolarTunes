@@ -2,6 +2,7 @@ name: Dedications QA
 on:
   push:
     branches:
+      - fix/part-vii-regressions
       - fix/moderation-integrity
       - fix/admin-audit-trail
       - fix/account-security
@@ -68,10 +69,18 @@ jobs:
           exit 1
       - name: .NET regression and SQL migration tests
         run: dotnet test tests/IskolarTunes.Tests/IskolarTunes.Tests.csproj -c Debug --logger "console;verbosity=normal"
+      - name: NUnit regression suite
+        run: dotnet test tests/IskolarTunes.NUnit.Tests/IskolarTunes.NUnit.Tests.csproj -c Debug
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser test driver
+        run: python -m pip install playwright==1.62.0
       - name: Launch the actual application on a fresh database
         shell: bash
         run: |
           export ASPNETCORE_ENVIRONMENT=Development
+          export ISKOLARTUNES_BROWSER_QA=1 Playback__AllowOffline=true
           export ASPNETCORE_URLS=http://127.0.0.1:5058
           export Database__ApplyMigrationsOnStartup=true
           export ConnectionStrings__DefaultConnection="${ISKOLARTUNES_SQL_TEST_CONNECTION/IskolarTunesDedicationsTest/IskolarTunesLaunchTest}"

@@ -7,6 +7,20 @@
     var listener = document.getElementById('itPersistentPlayer')?.dataset?.listener;
     var historyKey = 'it-search-history' + (listener ? ':' + listener : '');
     var searchTimer = null;
+    var typeahead = null;
+    function cancelTypeahead() {
+        typeahead?.abort();
+        typeahead = null;
+    }
+    function replaceResults(url) {
+        if (!window.itNavigate) { window.location.href = url; return; }
+        var options = { method: 'GET' };
+        if (typeof AbortController !== 'undefined') {
+            typeahead = new AbortController();
+            options.signal = typeahead.signal;
+        }
+        window.itNavigate(url, options, 'replace');
+    }
     var historyTimer = null;
     var lastAutoSaved = null;
     var historySettleMs = 1500;
@@ -15,6 +29,7 @@
 
     // Leaving via a link or Back must win over an unsent typeahead request.
     window.addEventListener('it:navigation-start', function () {
+        cancelTypeahead();
         clearTimeout(searchTimer);
         clearTimeout(historyTimer);
         searchTimer = historyTimer = null;
@@ -99,6 +114,7 @@
         var all = document.createElement('a');
         all.className = 'it-search-history-all';
         all.href = '/search/history';
+        all.setAttribute('data-nav', 'true');
         all.textContent = 'See all history';
         all.addEventListener('click', closeHistory);
         historyPanel.appendChild(all);
@@ -123,6 +139,7 @@
     });
 
     input.addEventListener('input', function (event) {
+        cancelTypeahead();
         if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
         if (historyTimer) { clearTimeout(historyTimer); historyTimer = null; }
         if (event.isComposing) return;
@@ -132,14 +149,14 @@
             if (new URL(window.location.href).pathname.toLowerCase() === '/search') {
                 searchTimer = setTimeout(function () {
                     searchTimer = null;
-                    if (window.itNavigate) window.itNavigate('/', { method: 'GET' }, 'replace');
-                    else window.location.href = '/';
+                    replaceResults('/');
                 }, 250);
             }
             return;
         }
 
         closeHistory();
+        if (listener === 'guest' && query.length < 2) return;
         var canRemember = !historyIsPrivate();
         searchTimer = setTimeout(function () {
             searchTimer = null;
@@ -148,12 +165,12 @@
                 historyTimer = null;
                 if (canRemember && input.value.trim() === query) saveHistory(query, true);
             }, historySettleMs);
-            if (window.itNavigate) window.itNavigate(url, { method: 'GET' }, 'replace');
-            else window.location.href = url;
+            replaceResults(url);
         }, 250);
     });
 
     form.addEventListener('submit', function (event) {
+        cancelTypeahead();
         if (searchTimer) {
             clearTimeout(searchTimer);
             searchTimer = null;

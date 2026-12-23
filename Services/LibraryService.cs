@@ -4,12 +4,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IskolarTunes.Services;
 
-public sealed record LibraryCreateResult(bool Success, string Message);
+public sealed record LibraryCreateResult(bool Success, string Message, int? PlaylistId = null);
 
 public sealed class LibraryService
 {
     private const int MaxItems = 60;
-    private const int MaxNameLength = 40;
+    private const int MaxFolderNameLength = 40;
     private const int MaxQueryLength = 100;
     private static readonly string[] Filters = ["all", "playlists", "folders", "albums", "singles", "extended-plays", "mixtapes", "artists"];
     private static readonly string[] Sorts = ["recents", "recently-added", "release-date", "alphabetical", "creator"];
@@ -307,18 +307,19 @@ public sealed class LibraryService
 
     public async Task<LibraryCreateResult> CreatePlaylistAsync(string userId, string? name)
     {
-        var normalizedName = NormalizeName(name);
+        var normalizedName = NormalizeName(name, Playlist.MaxNameLength);
         if (normalizedName is null)
-            return new LibraryCreateResult(false, "Enter a playlist name with 1 to 40 characters.");
+            return new LibraryCreateResult(false, $"Enter a playlist name with 1 to {Playlist.MaxNameLength} characters.");
 
-        _db.Playlists.Add(new Playlist { Name = normalizedName, OwnerId = userId, IsPublic = false });
+        var playlist = new Playlist { Name = normalizedName, OwnerId = userId, IsPublic = false };
+        _db.Playlists.Add(playlist);
         await _db.SaveChangesAsync();
-        return new LibraryCreateResult(true, "Playlist created.");
+        return new LibraryCreateResult(true, "Playlist created.", playlist.Id);
     }
 
     public async Task<LibraryCreateResult> CreateFolderAsync(string userId, string? name)
     {
-        var normalizedName = NormalizeName(name);
+        var normalizedName = NormalizeName(name, MaxFolderNameLength);
         if (normalizedName is null)
             return new LibraryCreateResult(false, "Enter a folder name with 1 to 40 characters.");
 
@@ -560,10 +561,10 @@ public sealed class LibraryService
         return normalized is not null && allowed.Contains(normalized) ? normalized : fallback;
     }
 
-    private static string? NormalizeName(string? name)
+    private static string? NormalizeName(string? name, int limit)
     {
         var normalized = name?.Trim();
-        return string.IsNullOrEmpty(normalized) || normalized.Length > MaxNameLength ? null : normalized;
+        return string.IsNullOrEmpty(normalized) || normalized.Length > limit ? null : normalized;
     }
 
     private static string ToLikePattern(string value)

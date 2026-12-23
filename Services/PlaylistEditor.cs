@@ -18,7 +18,7 @@ public sealed class PlaylistEditor(ApplicationDbContext db, UserSettingsService 
             || change.PlaylistId < 0 || change.Original?.Length > MaxBatch) return null;
         var creating = change.PlaylistId == 0;
         var name = change.Name?.Trim();
-        if (creating && (string.IsNullOrEmpty(name) || name.Length > 40 || change.Original != null)) return null;
+        if (creating && (string.IsNullOrEmpty(name) || name.Length > Playlist.MaxNameLength || change.Original != null)) return null;
 
         // Share the same row lock as AddTrack. Never replace a collaborator's newer order.
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);

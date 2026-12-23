@@ -58,12 +58,22 @@
         }
     }
 
-    function read() {
-        try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
+    // The rendered listener preference is authoritative on reload, even if
+    // the browser blocks storage. Keep subsequent confirmed changes in memory.
+    var memory = {};
+    var revision = 0;
+    function stored() {
+        try {
+            var saved = JSON.parse(localStorage.getItem(KEY));
+            return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+        } catch (_) { return memory; }
     }
+    function read() { return Object.assign({}, memory); }
 
     function write(p) {
-        try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { }
+        memory = p;
+        revision++;
+        try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (_) { }
     }
 
     function applyAll(p) {
@@ -90,8 +100,24 @@
         fire();
     }
 
+    var reset = root.dataset.settingsReset === '1';
+    memory = reset ? {} : stored();
+    var serverPrivacy = document.getElementById('itPersistentPlayer')?.dataset.private;
+    if (serverPrivacy !== undefined && listener !== 'guest') {
+        if (reset || memory.priv !== serverPrivacy) write(Object.assign(read(), { priv: serverPrivacy }));
+    }
     window.itPrefs = { set: set, merge: merge, read: read };
-    applyAll(read());
+    applyAll(memory);
+    window.addEventListener('storage', function (event) {
+        if (event.key !== KEY) return;
+        var next = stored();
+        // Storage deletion alone does not end a server-side private session.
+        if (next.priv === undefined) next.priv = memory.priv;
+        memory = next;
+        revision++;
+        applyAll(memory);
+        fire();
+    });
 
     // Once per browser tab session, fetch the saved preferences so they follow the person across devices.
     function signedIn() {
@@ -100,7 +126,8 @@
 
     function sync() {
         if (!scriptSrc || !signedIn()) return;
-        try { if (sessionStorage.getItem('it-prefs-synced' + scope)) return; } catch (e) { return; }
+        try { if (!reset && sessionStorage.getItem('it-prefs-synced' + scope)) return; } catch (_) { }
+        var started = revision;
 
         var url = new URL('../settings/prefs', scriptSrc).href;
         fetch(url, { credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'application/json' } })
@@ -110,7 +137,7 @@
                 return r.json();
             })
             .then(function (p) {
-                if (!p) return;
+                if (!p || started !== revision) return;
                 try { sessionStorage.setItem('it-prefs-synced' + scope, '1'); } catch (e) { }
                 if (p.theme !== undefined && !window.itTheme.read()) {
                     window.itTheme.set(String(p.theme) === '1' ? 'light' : 'dark');

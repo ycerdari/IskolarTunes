@@ -40,7 +40,8 @@
     }
 
     window.itTheme = { set: set, read: read };
-    apply(read() || defaultTheme);
+    if (root.dataset.settingsReset === '1') set(defaultTheme);
+    else apply(read() || defaultTheme);
 
     function bind() {
         button = document.getElementById('themeToggle');

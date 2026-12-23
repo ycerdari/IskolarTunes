@@ -22,7 +22,7 @@ public class MusicPassportTests
             new PassportDiscovery("CCIS", 1, "a"), new PassportDiscovery("CCIS", 1, "a"),
             new PassportDiscovery("CCIS", 2, "a"), new PassportDiscovery("CAL", 3, "b"),
             new PassportDiscovery(Colleges.Other, 4, "c") });
-        var ccis = Assert.Single(stamps.Where(s => s.College == "CCIS"));
+        var ccis = Assert.Single(stamps, s => s.College == "CCIS");
         Assert.True(ccis.Earned);
         Assert.Equal(2, ccis.TrackCount);
         Assert.Equal(1, ccis.ArtistCount);

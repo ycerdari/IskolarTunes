@@ -21,6 +21,9 @@ window.itAnnounceStatus = function (message) {
     var recovery = document.getElementById('sigRecovery');
 
     function recover(message, retry, previousFocus) {
+        // A modal makes the page-level recovery message inert. Keep its input
+        // intact so reopening the dialog after a failed request permits a retry.
+        document.querySelector('dialog[open] form[data-library-create]')?.closest('dialog')?.close();
         if (!recovery) {
             if (window.itFeedback) window.itFeedback.notify(message, 'error');
             else window.itAnnounceStatus(message);
@@ -107,10 +110,28 @@ window.itAnnounceStatus = function (message) {
         }, Promise.resolve());
     }
 
+    // A read can be waiting for recovery even after fetch has returned.
+    // Release the navigation slot immediately when a newer search cancels it.
+    async function requestPage(url, options) {
+        var signal = options.signal;
+        var response = (window.itRead || fetch)(url, options);
+        if (!signal || options.method !== 'GET') return response;
+        var cancel;
+        var aborted = new Promise(function (resolve) {
+            cancel = function () { resolve(null); };
+            if (signal.aborted) cancel();
+            else signal.addEventListener('abort', cancel, { once: true });
+        });
+        try { return await Promise.race([response, aborted]); }
+        finally { signal.removeEventListener('abort', cancel); }
+    }
+
     async function navigate(url, options, addHistory, redirectCount) {
+        if (options?.signal?.aborted) return;
         if (navigating) {
             // Never resubmit writes. The latest navigation or search wins after a slow request.
             if (!options || !options.method || options.method === 'GET') {
+                if (addHistory !== 'replace') window.dispatchEvent(new Event('it:navigation-start'));
                 pendingRead = [url, options, addHistory, redirectCount];
                 activeRead?.abort();
             }
@@ -144,8 +165,8 @@ window.itAnnounceStatus = function (message) {
                 activeRead = new AbortController();
                 requestOptions.signal = activeRead.signal;
             }
-            var response = await (window.itRead || fetch)(target.href, requestOptions);
-            if (pendingRead && requestOptions.method === 'GET') return;
+            var response = await requestPage(target.href, requestOptions);
+            if (requestOptions.signal?.aborted || (pendingRead && requestOptions.method === 'GET')) return;
             if (window.itCheckSessionExpired && window.itCheckSessionExpired(response)) {
                 window.location.href = target.href;
                 return;
@@ -181,7 +202,7 @@ window.itAnnounceStatus = function (message) {
 
             if (response.headers.get('content-type')?.includes('application/json')) {
                 var destinationUrl = (await response.json()).data?.location;
-                if (pendingRead && requestOptions.method === 'GET') return;
+                if (requestOptions.signal?.aborted || (pendingRead && requestOptions.method === 'GET')) return;
                 if (!destinationUrl || new URL(destinationUrl, target).origin !== target.origin || redirectCount >= 3)
                     throw new Error('Invalid navigation destination.');
                 delegated = true;
@@ -190,13 +211,14 @@ window.itAnnounceStatus = function (message) {
                 return;
             }
             var parsed = new DOMParser().parseFromString(await response.text(), 'text/html');
+            if (requestOptions.signal?.aborted) return;
             var nextContent = parsed.getElementById('content');
             var content = document.getElementById('content');
             if (!nextContent || !content) { window.location.href = target.href; return; }
 
             if (pendingRead && requestOptions.method === 'GET') return;
             var applyStyles = await window.itPageStyles?.(parsed, requestOptions.signal);
-            if (pendingRead && requestOptions.method === 'GET') {
+            if (requestOptions.signal?.aborted || (pendingRead && requestOptions.method === 'GET')) {
                 applyStyles?.(false);
                 return;
             }
@@ -219,7 +241,7 @@ window.itAnnounceStatus = function (message) {
             window.initPage();
             enterPage(content, target, addHistory === false, keepSearch);
         } catch (error) {
-            if (pendingRead && error.name === 'AbortError') return;
+            if (requestOptions.signal?.aborted || (pendingRead && error.name === 'AbortError')) return;
             console.error(error);
             var message = 'Could not load this page. Please try again.';
             if (/\/(playlists\/details|collections\/playlist)\/\d+\/?$/i.test(target.pathname)

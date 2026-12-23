@@ -22,7 +22,7 @@
     var jacket = Model.PlaylistTracks.Where(t => !string.IsNullOrEmpty(t.Track?.CoverImagePath))
         .OrderBy(t => t.Position).ThenBy(t => t.TrackId).Select(t => (int?)t.TrackId).FirstOrDefault();
 }
-<div class="vault vault-playlist" data-track-list="@Model.Name" data-editor="@(Model.PlaylistTracks.Any() ? Model.Id : (int?)null)">
+<div class="vault vault-playlist" data-track-list="@Model.Name" data-playlist-id="@Model.Id" data-editor="@(Model.PlaylistTracks.Any() ? Model.Id : (int?)null)">
     <a class="vault-back" asp-controller="Library" asp-action="Index" data-nav>← Your Library</a>
     <header class="vault-hero">
         <partial name="_VaultRecord" model="@((false, jacket, Model.Id))" />

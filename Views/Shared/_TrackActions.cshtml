@@ -15,7 +15,7 @@
         <label for="itPlaylistChoice">Add to playlist</label>
         <select id="itPlaylistChoice" class="form-select"><option value="0">New private playlist</option></select>
         <label id="itNewName">Playlist name
-            <input id="itPlaylistName" maxlength="40" required class="form-control" />
+            <input id="itPlaylistName" maxlength="@Playlist.MaxNameLength" required class="form-control" />
         </label>
         <button type="submit" class="it-pill">Save to playlist</button>
         <p id="itPlaylistFeedback" role="status"></p>

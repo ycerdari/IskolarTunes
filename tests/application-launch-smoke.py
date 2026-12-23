@@ -309,6 +309,7 @@ assert created["ok"]
 personal = request("/dedications/wall?filter=for-you")
 assert directed in personal and "ForgedSignature" not in personal and "data-ded-delete" in personal
 assert directed not in request("/dedications/wall?filter=for-you&page=2")
+assert directed in request("/dedications/wall?filter=public")
 print("PASS server-rendered board, searchable songs, signature protection and directed delivery")
 
 message = "Launch smoke note " + secrets.token_hex(5)
@@ -464,3 +465,11 @@ if os.environ.get("ISKOLARTUNES_LAUNCH_FIXTURE") == "isolated-docker":
                                                  "__RequestVerificationToken": restore.token})
     assert "Track restored as a draft" in restored and 'data-status="Draft"' in restored
     print("PASS Artist Studio WAV upload, analytics, status, release search, previews, Trash and restore")
+
+    from part_vii_workflows import run_workflows
+    run_workflows(artist_client, admin_client, Form)
+    if os.environ.get("ISKOLARTUNES_BROWSER_QA") == "1":
+        from part_vii_browser import check_browser
+        jar = next(handler.cookiejar for handler in artist_client.handlers
+                   if isinstance(handler, urllib.request.HTTPCookieProcessor))
+        check_browser([{"name": cookie.name, "value": cookie.value, "url": BASE} for cookie in jar])

@@ -155,12 +155,13 @@
             if (!tracks.length) { player.notice('No matching songs.'); return; }
             if (op === 'append' || op === 'next') player.appendTracks(tracks, op === 'next');
             if (op === 'save') open(tracks, false);
-            if (op === 'shuffle') player.playList(tracks, Math.floor(Math.random() * tracks.length), list.dataset.trackList, true);
+            const { trackList, playlistId } = list.dataset;
+            if (op === 'shuffle') player.playList(tracks, Math.floor(Math.random() * tracks.length), trackList, true, playlistId);
             if (op === 'play') {
                 const id = trigger.matches('.it-collection-play') ? null : Number(trigger.dataset.play);
                 const index = id ? tracks.findIndex(t => t.id === id) : 0;
-                if (index < 0) player.playList([read(trigger)], 0, list.dataset.trackList);
-                else player.playList(tracks, index, list.dataset.trackList);
+                if (index < 0) player.playList([read(trigger)], 0, trackList, false, playlistId);
+                else player.playList(tracks, index, trackList, false, playlistId);
             }
         } catch (err) { player.notice(err.message); }
     }, true);
