@@ -47,15 +47,18 @@ def exercise(page):
     with page.expect_popup(timeout=5000) as opened:
         page.evaluate("() => { window.open('about:blank', '_blank'); }")
     other = opened.value
-    other.bring_to_front()
-    wait_for(page, "document.hidden")
+    # Let Chrome use actual tab focus instead of the automation driver's forced focus.
+    sessions = [page.context.new_cdp_session(tab) for tab in (page, other)]
+    for session in sessions:
+        session.send("Emulation.setFocusEmulationEnabled", {"enabled": False})
     page.bring_to_front()
     wait_for(page, "!document.hidden")
     page.evaluate("q => itPlayer.resumeQueue(q, q[0].id, 0, true, 'TC-75')", [first, second])
     wait_for(page, "itPlayer.isPlaying() && itPlayer.getPlaybackPosition().seconds > 0")
     other.bring_to_front()
-    wait_for(page, "document.hidden")
-    print("TC-75 confirmed background playback", flush=True)
+    page.wait_for_timeout(250)
+    hidden = page.evaluate("document.hidden")
+    print("TC-75 background tab hidden:", hidden, flush=True)
     name = wait_until(desktop_player, "Chrome MPRIS registration")
     print("TC-75 Linux desktop service", name, flush=True)
 
@@ -94,7 +97,9 @@ def exercise(page):
     wait_until(lambda: position()["trackId"] == second["id"], "immediate skip", seconds=1.4)
     wait_for(page, "itPlayer.isPlaying() && itPlayer.getPlaybackPosition().seconds > 0")
     wait_until(lambda: second["title"] in metadata(), "updated desktop title")
-    assert page.evaluate("document.hidden") and position()["trackId"] == second["id"]
+    assert position()["trackId"] == second["id"]
+    assert hidden and page.evaluate("document.hidden"), "Player tab was not backgrounded"
+    print("TC-75 confirmed background playback", flush=True)
     print("PASS TC-75 desktop Next switched audio and metadata in the background", flush=True)
 
 
