@@ -71,6 +71,8 @@ Register each enabled provider's callback URL using the application's HTTPS orig
 
 This change uses the existing Identity schema. Verify mail delivery on staging before publishing. Configure `Smtp__Host`, `Smtp__Port`, `Smtp__User`, `Smtp__Password` and the sender address `Smtp__From` with the host's secret settings. Check a real confirmation link on the expected HTTPS domain. CI uses disposable accounts and cannot certify production mail delivery.
 
+- Email changes and verification requests in account settings show a delivery error if the mail server rejects the message or SMTP is unconfigured. Public registration and recovery pages keep their generic responses.
+- Release and dedication notifications are active. Gig reminders, product updates and email digests are disabled until delivery is available. Previous choices are retained.
 - Existing confirmed users retain their status. Unconfirmed users must request a link from either sign-in page and confirm their address. They keep their existing account and library. Do not bulk-confirm addresses. Confirm that administrators can receive mail before rollout.
 - New listener and artist password registrations require confirmation. Artist approval remains separate. GitHub uses its verified email list. Google requires a verification flag. Other email addresses require confirmation by mail.
 - An admin without a configured second factor must finish authenticator setup before accessing the application. Verify the code and store the ten single-use recovery codes privately, separate from the device. Test a fresh sign-in before ending the setup session. An existing admin session may require a new sign-in.
@@ -84,6 +86,7 @@ Apply the EF migration `20261218070000_AddTrackRecovery` before running this ver
 - **Studio → My tracks → Trash** hides a track and retains its files, likes, plays, folder entries, dedications and playlist positions. Restoring returns a draft. Publish separately when appropriate.
 - **30 days** is the minimum protection period from the most recent move to Trash. There is no automatic purge. After that period the owner may type the exact deletion phrase in Trash. Open reports block permanent removal. Administrator archives and takedowns remain separate.
 - Permanent removal commits the database changes and a cleanup record together. It hides and detaches linked dedications. Cleanup only removes unshared, generated upload names and their audio variants. Legacy or manually named assets require separate review. Retry failed file operations in Trash. A retry processes up to 25 pending jobs.
+- Confirmed account deletion includes hidden library and listening records. An open track report blocks deletion until review. The transaction queues cleanup of unshared generated track media, including Data Saver copies. If cleanup fails, normal database initialization retries outstanding jobs for deleted owners.
 - Administrator transfers move ownership of trashed tracks too. Verify both accounts, supply a reason and type `TRANSFER`. The same archive period cannot be transferred twice.
 - The migration refuses to roll back while artist trash or cleanup records remain. Restore affected tracks as drafts and complete cleanup before downgrading. Never empty Trash to force a rollback.
 

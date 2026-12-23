@@ -286,6 +286,7 @@ builder.Services.AddRateLimiter(options =>
 
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("Smtp"));
 builder.Services.AddTransient<IEmailSender, SmtpEmailSender>();
+builder.Services.AddTransient<IEmailDelivery, SmtpEmailSender>();
 
 // Azure must start listening even if its serverless database is paused.
 // The explicit flag also permits a disposable local integration test.

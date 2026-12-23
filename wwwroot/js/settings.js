@@ -87,13 +87,26 @@
     }
 
     // ---- Applying settings ----
-    function change(key, value) {
-        if (key === 'theme') {
-            window.itTheme.set(value === '1' ? 'light' : 'dark');
-        } else if (window.itPrefs && CLIENT.indexOf(key) !== -1) {
-            window.itPrefs.set(key, value);
+    // Keep the last confirmed value while a save is pending. A failed save
+    // must never change the player, theme, or another tab's preferences.
+    async function change(key, value, controls, render) {
+        if (controls.some(control => control.disabled)) return;
+        controls.forEach(control => {
+            control.disabled = true;
+            control.setAttribute('aria-busy', 'true');
+        });
+        try {
+            const ok = await save(key, value);
+            render(ok);
+            if (!ok) return;
+            if (key === 'theme') window.itTheme.set(value === '1' ? 'light' : 'dark');
+            else if (window.itPrefs && CLIENT.includes(key)) window.itPrefs.set(key, value);
+        } finally {
+            controls.forEach(control => {
+                control.disabled = false;
+                control.removeAttribute('aria-busy');
+            });
         }
-        save(key, value);
     }
 
     function selectChip(group, chip) {
@@ -108,30 +121,17 @@
         var sw = e.target.closest('.st-switch');
         if (sw && !sw.disabled) {
             var on = sw.getAttribute('aria-checked') !== 'true';
-            if (sw.dataset.key === 'priv') {
-                // Never clear a private queue or claim a change before the server accepts it.
-                sw.disabled = true;
-                sw.setAttribute('aria-busy', 'true');
-                save('priv', on ? '1' : '0').then(function (ok) {
-                    if (ok) {
-                        sw.setAttribute('aria-checked', String(on));
-                        window.itPrefs.set('priv', on ? '1' : '0');
-                    }
-                }).finally(function () {
-                    sw.disabled = false;
-                    sw.removeAttribute('aria-busy');
-                });
-                return;
-            }
-            sw.setAttribute('aria-checked', on ? 'true' : 'false');
-            change(sw.getAttribute('data-key'), on ? '1' : '0');
+            change(sw.dataset.key, on ? '1' : '0', [sw], ok => {
+                if (ok) sw.setAttribute('aria-checked', String(on));
+            });
             return;
         }
         var chip = e.target.closest('.st-chip');
         if (chip && !chip.disabled) {
             var group = chip.parentElement;
-            selectChip(group, chip);
-            change(group.getAttribute('data-key'), chip.getAttribute('data-value'));
+            change(group.dataset.key, chip.dataset.value, Array.from(group.querySelectorAll('.st-chip')), ok => {
+                if (ok) selectChip(group, chip);
+            });
         }
     });
 
@@ -144,13 +144,19 @@
     shell.addEventListener('change', function (e) {
         var r = e.target;
         if (!r.classList || !r.classList.contains('st-range')) return;
-        var key = r.getAttribute('data-key');
-        if (window.itPrefs && CLIENT.indexOf(key) !== -1) window.itPrefs.set(key, r.value);
-        save(key, r.value);
+        const value = r.value;
+        change(r.dataset.key, value, [r], ok => {
+            if (ok) r.defaultValue = value;
+            else {
+                r.value = r.defaultValue;
+                r.nextElementSibling.textContent = r.value + (r.dataset.unit || '');
+            }
+        });
     });
 
     document.getElementById('itResetEq')?.addEventListener('click', () => {
         shell.querySelectorAll('.st-range[data-key^="eq"]').forEach(slider => {
+            if (slider.disabled) return;
             slider.value = '0';
             slider.dispatchEvent(new Event('input', { bubbles: true }));
             slider.dispatchEvent(new Event('change', { bubbles: true }));

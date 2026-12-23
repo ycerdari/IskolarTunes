@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text;
 using System.Text.RegularExpressions;
 using IskolarTunes.Data;
 using IskolarTunes.Models;
@@ -36,14 +37,22 @@ public class DedicationService
                 && !_db.UserSettings.Any(setting => setting.UserId == d.Track.UploaderId
                     && setting.Key == "allowded" && setting.Value == "0"));
 
-    // TODO(decision): replace with the team's own list (roadmap section 9, item 3).
+    // Match whole words and phrases only. Keep the original spelling for accepted notes.
+    private const RegexOptions TextOptions = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant
+        | RegexOptions.NonBacktracking;
     private static readonly Regex BlockedWordPattern = new(
-        @"\b(?:spam|scam)\b",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
+        @"\b(?:spam|scam|scammer|scamming|putang\s*ina|tangina|gago|gaga\s+ka|ulol|fuck|fucking|bitch|asshole)\b",
+        TextOptions);
     private static readonly Regex LinkPattern = new(
-    @"https?://|www\.|\b[a-z0-9-]+\.(?:com|net|org|edu|gov|ph|io|me|ly|gg|xyz|co|app|dev|tv|info|biz)\b",
-    RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        @"https?://|www\.|\b[a-z0-9-]+\.(?:com|net|org|edu|gov|ph|io|me|ly|gg|xyz|co|app|dev|tv|info|biz)\b",
+        TextOptions);
+    private static readonly Regex InvisibleFormatting = new(@"\p{Cf}", RegexOptions.NonBacktracking);
+
+    private static bool RequiresRephrasing(string text)
+    {
+        text = InvisibleFormatting.Replace(text.Normalize(NormalizationForm.FormKC), "");
+        return string.IsNullOrWhiteSpace(text) || LinkPattern.IsMatch(text) || BlockedWordPattern.IsMatch(text);
+    }
 
     private readonly ApplicationDbContext _db;
 
@@ -202,7 +211,7 @@ public class DedicationService
         if (recentCount >= 5)
             return DedicationOperationResult.Fail("Please wait before posting again.", StatusCodes.Status429TooManyRequests);
 
-        if (LinkPattern.IsMatch(message) || BlockedWordPattern.IsMatch(message))
+        if (RequiresRephrasing(toName) || RequiresRephrasing(message))
             return DedicationOperationResult.Fail("Please rephrase your message.");
 
         var selectedPrivacy = privacy ?? "Public";
@@ -260,7 +269,7 @@ public class DedicationService
         if (toName.Length == 0 || message.Length == 0 || toName.Length > 40
             || message.Length > 140)
             return DedicationOperationResult.Fail("Check the recipient and message length.");
-        if (LinkPattern.IsMatch(message) || BlockedWordPattern.IsMatch(message))
+        if (RequiresRephrasing(toName) || RequiresRephrasing(message))
             return DedicationOperationResult.Fail("Please rephrase your message.");
         if (privacy == null || !PrivacyOptions.Contains(privacy))
             return DedicationOperationResult.Fail("Choose a valid privacy option.");

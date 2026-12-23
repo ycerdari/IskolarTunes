@@ -63,28 +63,67 @@ public sealed class TrackRecovery(ApplicationDbContext db, TimeProvider clock, D
     // A crash or a locked file leaves the work item in SQL for another attempt.
     public async Task<bool> CleanAsync(string owner, string root, ILogger log)
     {
-        var jobs = await db.TrackMediaRemovals.Where(j => j.OwnerId == owner).OrderBy(j => j.Id).Take(25).ToListAsync();
+        var pending = db.TrackMediaRemovals.Where(j => j.OwnerId == owner);
+        var jobs = await pending.AsNoTracking().OrderBy(j => j.Id).Take(25).ToListAsync();
+        await CleanBatchAsync(db, jobs, root, log);
+        return !await pending.AnyAsync();
+    }
+
+    // A deleted owner cannot retry from Trash. Resume interrupted jobs at the next
+    // normal database initialization without starting a separate database poll.
+    public static async Task CleanDeletedAccountsAsync(ApplicationDbContext db, string root,
+        ILogger log, string? owner = null, CancellationToken ct = default)
+    {
+        try
+        {
+            var lastId = 0;
+            var pending = db.TrackMediaRemovals.AsNoTracking()
+                .Where(j => !db.Users.IgnoreQueryFilters().Any(u => u.Id == j.OwnerId));
+            if (owner != null) pending = pending.Where(j => j.OwnerId == owner);
+            while (true)
+            {
+                var jobs = await pending.Where(j => j.Id > lastId).OrderBy(j => j.Id).Take(25).ToListAsync(ct);
+                if (jobs.Count == 0) break;
+                await CleanBatchAsync(db, jobs, root, log, ct);
+                lastId = jobs[^1].Id;
+                if (jobs.Count < 25) break;
+            }
+        }
+        catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException or TimeoutException)
+        {
+            log.LogWarning(ex, "Account deletion committed. Pending media cleanup will be retried.");
+        }
+    }
+
+    private static async Task CleanBatchAsync(ApplicationDbContext db, List<TrackMediaRemoval> jobs,
+        string root, ILogger log, CancellationToken ct = default)
+    {
         foreach (var job in jobs)
         {
             try
             {
+                ct.ThrowIfCancellationRequested();
                 var all = db.Tracks.IgnoreQueryFilters();
                 if (GeneratedName(job.AudioName) && !await all.AnyAsync(t => t.AudioFilePath == job.AudioName))
                 {
-                    File.Delete(Path.Combine(root, "audio", job.AudioName));
-                    try { File.Delete(Path.Combine(root, "variants", AudioVariants.Name(job.AudioName))); }
-                    catch (DirectoryNotFoundException) { /* Optional encoding is disabled. */ }
+                    DeleteIfPresent(root, "audio", job.AudioName);
+                    DeleteIfPresent(root, "variants", AudioVariants.Name(job.AudioName));
                 }
                 if (job.CoverName is { } cover && GeneratedName(cover) && !await all.AnyAsync(t => t.CoverImagePath == cover))
-                    File.Delete(Path.Combine(root, "covers", cover));
-                await db.TrackMediaRemovals.Where(j => j.Id == job.Id && j.OwnerId == owner).ExecuteDeleteAsync();
+                    DeleteIfPresent(root, "covers", cover);
+                await db.TrackMediaRemovals.Where(j => j.Id == job.Id && j.OwnerId == job.OwnerId).ExecuteDeleteAsync(ct);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 log.LogWarning(ex, "Track media cleanup {JobId} will need another attempt.", job.Id);
             }
         }
-        return !await db.TrackMediaRemovals.AnyAsync(j => j.OwnerId == owner);
+    }
+
+    private static void DeleteIfPresent(string root, string folder, string name)
+    {
+        try { File.Delete(Path.Combine(root, folder, name)); }
+        catch (DirectoryNotFoundException) { /* Already gone, or optional encoding is disabled. */ }
     }
 
     public static bool GeneratedName(string name) =>

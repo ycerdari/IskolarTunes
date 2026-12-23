@@ -21,16 +21,38 @@ public sealed class DedicationSqlFactAttribute : FactAttribute
 public class DedicationSqlMigrationTests
 {
     [DedicationSqlFact]
-    public async Task UpgradePreservesExistingNotesAndDeletedNotesCannotEvadeLimitsOrBlockTrackDeletion()
+    public Task UpgradePreservesExistingNotesAndDeletedNotesCannotEvadeLimitsOrBlockTrackDeletion() =>
+        WithFreshDatabaseAsync(VerifyMigrationAsync);
+
+    [DedicationSqlFact]
+    public Task AccountDeletionIncludesArchivedReferencesAndRetriesMediaOnlyAfterCommit() =>
+        WithFreshDatabaseAsync(AccountCleanupTests.VerifyAsync);
+
+    private static async Task WithFreshDatabaseAsync(Func<ApplicationDbContext, Task> verify)
     {
         var connection = new SqlConnectionStringBuilder(
             Environment.GetEnvironmentVariable("ISKOLARTUNES_SQL_TEST_CONNECTION")!);
         // Never accept a remote or production database, even when misconfigured.
         Assert.Equal("127.0.0.1,1433", connection.DataSource);
         Assert.Equal("IskolarTunesDedicationsTest", connection.InitialCatalog);
+        // A previous run leaves data that deliberately prevents a downgrade.
+        // Only migrate and remove this run's private database, never the supplied one.
+        connection.InitialCatalog += "_" + Guid.NewGuid().ToString("N");
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseSqlServer(connection.ConnectionString).Options;
         await using var db = new ApplicationDbContext(options);
+        try
+        {
+            await verify(db);
+        }
+        finally
+        {
+            await db.Database.EnsureDeletedAsync();
+        }
+    }
+
+    private static async Task VerifyMigrationAsync(ApplicationDbContext db)
+    {
         const string baseline = "20261213095313_AddPlayerPhasesSixToTen";
         const string scrapbook = "20261217230300_AddDedicationScrapbook";
         var migrator = db.GetService<IMigrator>();

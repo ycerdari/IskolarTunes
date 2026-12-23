@@ -92,6 +92,30 @@ def privacy(page):
     toggle.evaluate("b => b.click()")
     wait_for(page, "document.querySelector('#stToast').classList.contains('bad')")
     assert toggle.get_attribute("aria-checked") == "false" and not page.evaluate("itPlayer.isPrivate()")
+    # A failed regular switch, choice or slider must keep its confirmed state too.
+    for key in ("ngig", "nprod", "digest"):
+        assert page.locator(f'[data-key="{key}"]').first.evaluate(
+            "el => el.disabled || Array.from(el.querySelectorAll('button')).every(b => b.disabled)")
+    page.evaluate("""() => {
+        const control = key => document.querySelector('[data-key="' + key + '"]');
+        const slider = control('txt');
+        window.previousSettings = [control('actv').getAttribute('aria-checked'),
+            control('dens').querySelector('.on').dataset.value, slider.value, itPrefs.read().txt];
+        control('actv').click();
+        control('dens').querySelector('.st-chip:not(.on)').click();
+        slider.value = slider.value === '125' ? '100' : '125';
+        slider.dispatchEvent(new Event('input', {bubbles:true}));
+        slider.dispatchEvent(new Event('change', {bubbles:true}));
+    }""")
+    wait_for(page, "!document.querySelector('.st-shell [aria-busy=true]')")
+    assert page.evaluate("""() => {
+        const control = key => document.querySelector('[data-key="' + key + '"]');
+        const [activity, density, text, stored] = previousSettings;
+        return control('actv').getAttribute('aria-checked') === activity &&
+            control('dens').querySelector('.on').dataset.value === density &&
+            control('txt').value === text && itPrefs.read().txt === stored;
+    }""")
+    passed("Settings rollback", "Unavailable notification controls")
     page.unroute("**/settings/save")
     passed("QA-P02")
 
@@ -134,6 +158,17 @@ def privacy(page):
     assert not page.evaluate("itPlayer.isPrivate()")
     assert page.locator('[data-key="theme"] .st-chip.on').get_attribute("data-value") == "0"
     passed("QA-P04", "TC-137")
+
+
+def unavailable_mail(page):
+    # The isolated launch app has no SMTP configuration.
+    visit(page, "/Identity/Account/Manage/Email")
+    page.locator("#Input_NewEmail").fill("test-change@example.invalid")
+    page.locator("#change-email-button").click()
+    page.locator(".alert-danger").wait_for(state="visible")
+    assert "Error sending" in page.locator(".alert-danger").inner_text()
+    assert page.locator("#Email").input_value() != "test-change@example.invalid"
+    passed("Failed email change preserves the current address")
 
 
 def library(page):
@@ -425,7 +460,7 @@ def check_browser(cookies, checks=None):
         if not checks or "themes" in checks:
             themes(page)
         context.add_cookies(cookies)
-        for check in (search, privacy, library, conflict, playback, device, lyrics, offline, header):
+        for check in (search, privacy, library, conflict, playback, device, lyrics, offline, header, unavailable_mail):
             if not checks or check.__name__ in checks:
                 check(page)
         assert not errors, errors

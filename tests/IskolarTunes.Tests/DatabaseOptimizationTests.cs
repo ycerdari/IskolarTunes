@@ -104,6 +104,17 @@ public class DatabaseOptimizationTests
         connection.ResetStatistics();
         var result = await query.ForDisplay(viewer, details: true).SingleAsync();
         var after = (long)connection.RetrieveStatistics()["BytesReceived"]!;
+        foreach (var college in Colleges.Filters)
+        {
+            db.Tracks.Add(new Track { Title = college, College = college, UploaderId = original.UploaderId,
+                AudioFilePath = "fixture.wav", FileFormat = "wav" });
+        }
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        connection.ResetStatistics();
+        var suggestions = await MusicPassport.Suggestions(db, viewer, false).ToListAsync();
+        Assert.Equal(1L, (long)connection.RetrieveStatistics()["ServerRoundtrips"]!);
+        Assert.Equal(Colleges.Filters.Order(), suggestions.Select(s => s.College).Order());
         connection.StatisticsEnabled = false;
         Assert.Equal(original.Likes.Count, result.LikeCount);
         Assert.Empty(db.ChangeTracker.Entries());

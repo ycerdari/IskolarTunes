@@ -79,8 +79,12 @@ public class IskoRewindTests
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
         Assert.True(IskoRewind.TryPeriod("2026-06-01", "2026-06-30", Now, out var period));
-        var rows = await IskoRewind.TrackSummaries(db, listener.Id, period).ToListAsync();
+        var rows = await IskoRewind.TrackSummaries(db, listener.Id, period, true).ToListAsync();
         Assert.Equal(2, Assert.Single(rows).Plays);
         Assert.Equal(track.Id, rows[0].Id);
+        (await db.Tracks.SingleAsync(t => t.Id == track.Id)).IsExplicit = true;
+        await db.SaveChangesAsync();
+        Assert.Empty(await IskoRewind.TrackSummaries(db, listener.Id, period, false).ToListAsync());
+        Assert.Empty(await IskoRewind.EligiblePlays(db, listener.Id, period, false).ToListAsync());
     }
 }

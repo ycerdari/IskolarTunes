@@ -452,7 +452,7 @@ Implemented on the feature branch at `/catalogues`. Genre totals include legacy 
 2. Over length (40/140/40) → "Too long."
 3. Track must be Public and belong to an Approved artist; otherwise return "Choose a song to dedicate."
 4. 5-per-hour rate limit → "Please wait before posting again."
-5. Link/blocked-word filter → "Please rephrase your message." (word list is a placeholder, see open decisions #3).
+5. Creation and editing check both the recipient label and the message for links and blocked words after Unicode normalization. A rejected edit preserves the original note.
 6. Sender name resolution (Anonymous / typed / "A fellow iskolar").
 7. Save; `// TODO(notifications)` left where the recipient notification goes once `feature/notifications` exists.
 - `allowded` gating is implemented in `feature/artist-settings`: disabled artists' tracks are omitted from composer options and existing wall/details are hidden; create requests are rejected.
@@ -519,7 +519,7 @@ Everything the generic polish spec asks for, once the pages it covers exist:
 |---|---|---|---|
 | 1 | Maximum audio upload size (FSD OI-02) | 30 MB in config `Uploads:MaxBytes`; also set Kestrel and form limits | upload-form-v2 |
 | 2 | [Resolved] `ArtistProfile` table or fields on `ApplicationUser` | Use `ArtistProfile` for stage name and status; reuse `Bio` and `UserSocialLink` | artist-accounts (implemented) |
-| 3 | Content of the blocked-words list for dedications | Small list in one class or config file, owned by the team (currently a 2-word placeholder in `DedicationService`) | dedications (already shipped with placeholder — revisit) |
+| 3 | Review the blocked words for dedications | Maintain whole words and phrases in DedicationService. Test both ordinary names and rejected posts in DedicationIntegrityTests. | dedications |
 | 4 | Social sign-in for artists (FSD OI-08) | Not offered in version 1 | external-login |
 | 5 | "Downloaded" filter and offline mode (FSD OI-10) | Remove the filter; offline downloads and save-for-later are out of scope for v1 | resolved in `feature/library` |
 | 6 | Gigs: no screen creates them (FSD FS-ART-05, `ngig`) | Seed sample gigs, or a small Studio form (Could) | follows |

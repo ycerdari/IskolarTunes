@@ -7,7 +7,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.UI.Services;
+using IskolarTunes.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
@@ -19,12 +19,13 @@ public class EmailModel : PageModel
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
-    private readonly IEmailSender _emailSender;
+    private readonly IEmailDelivery _emailSender;
+    private const string DeliveryError = "Error sending the confirmation email. Please try again later.";
 
     public EmailModel(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
-        IEmailSender emailSender)
+        IEmailDelivery emailSender)
     {
         _userManager = userManager;
         _signInManager = signInManager;
@@ -123,12 +124,12 @@ public class EmailModel : PageModel
                 pageHandler: null,
                 values: new { area = "Identity", userId = userId, email = Input.NewEmail, code = code },
                 protocol: Request.Scheme)!;
-            await _emailSender.SendEmailAsync(
+            var sent = await _emailSender.TrySendAsync(
                 Input.NewEmail,
                 "Confirm your email",
                 $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
 
-            StatusMessage = "Confirmation link to change email sent. Please check your email.";
+            StatusMessage = sent ? "Confirmation link to change email sent. Please check your email." : DeliveryError;
             return RedirectToPage();
         }
 
@@ -159,12 +160,12 @@ public class EmailModel : PageModel
             pageHandler: null,
             values: new { area = "Identity", userId = userId, code = code },
             protocol: Request.Scheme)!;
-        await _emailSender.SendEmailAsync(
+        var sent = await _emailSender.TrySendAsync(
             email!,
             "Confirm your email",
             $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
 
-        StatusMessage = "Verification email sent. Please check your email.";
+        StatusMessage = sent ? "Verification email sent. Please check your email." : DeliveryError;
         return RedirectToPage();
     }
 }

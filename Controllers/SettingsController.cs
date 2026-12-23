@@ -270,60 +270,18 @@ public class SettingsController : Controller
                 hasPassword ? "That password is not correct." : "Type your email address exactly."));
         }
 
-        var ownedTrackMedia = await _db.Tracks
-            .AsNoTracking()
-            .Where(track => track.UploaderId == user.Id)
-            .Select(track => new { track.AudioFilePath, track.CoverImagePath })
-            .ToListAsync();
-        var artistPhotoPath = await _db.ArtistProfiles.AsNoTracking()
-            .Where(profile => profile.UserId == user.Id)
-            .Select(profile => profile.ProfilePhotoPath)
-            .SingleOrDefaultAsync();
-
-        await using (var transaction = await _db.Database.BeginTransactionAsync())
+        string? artistPhotoPath;
+        await using (var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable))
         {
             try
             {
-                var ownedTrackIds = _db.Tracks.Where(t => t.UploaderId == user.Id).Select(t => t.Id);
-                var ownedReleaseIds = _db.Releases.Where(r => r.OwnerId == user.Id).Select(r => r.Id);
+                artistPhotoPath = await _db.ArtistProfiles.IgnoreQueryFilters()
+                    .Where(profile => profile.UserId == user.Id)
+                    .Select(profile => profile.ProfilePhotoPath)
+                    .SingleOrDefaultAsync();
+                if (!await new AccountCleanup(_db, _dedications).RemoveRelatedAsync(user.Id))
+                    return Fail(new FieldError("Delete", "An upload is under review. Please wait until its report is resolved."));
 
-                await _db.FolderItems.Where(i =>
-                        (i.TrackId != null && ownedTrackIds.Contains(i.TrackId.Value))
-                     || (i.ReleaseId != null && ownedReleaseIds.Contains(i.ReleaseId.Value))
-                     || _db.Folders.Any(f => f.Id == i.FolderId && f.OwnerId == user.Id)
-                     || (i.PlaylistId != null && _db.Playlists.Any(p => p.Id == i.PlaylistId && p.OwnerId == user.Id)))
-                    .ExecuteDeleteAsync();
-                await _db.LibrarySavedReleases.Where(s => ownedReleaseIds.Contains(s.ReleaseId)).ExecuteDeleteAsync();
-                var ownedProfiles = _db.ArtistProfiles.IgnoreQueryFilters().Where(profile => profile.UserId == user.Id).Select(profile => profile.Id);
-                await _db.Follows.IgnoreQueryFilters().Where(follow => ownedProfiles.Contains(follow.ArtistProfileId)).ExecuteDeleteAsync();
-                await _db.LibrarySavedArtists.Where(s => _db.ArtistProfiles
-                    .Any(p => p.Id == s.ArtistProfileId && p.UserId == user.Id)).ExecuteDeleteAsync();
-                await _db.TrackLikes
-                    .Where(like => like.UserId == user.Id)
-                    .ExecuteDeleteAsync();
-
-                await _db.TrackPlays
-                    .Where(play => play.UserId == user.Id)
-                    .ExecuteDeleteAsync();
-
-                await _dedications.HideForUserTracksAsync(user.Id);
-
-                await _db.Tracks
-                    .Where(track => track.UploaderId == user.Id)
-                    .ExecuteDeleteAsync();
-
-                await _db.Releases
-                    .Where(release => release.OwnerId == user.Id)
-                    .ExecuteDeleteAsync();
-
-                await _db.PlaylistGuests.Where(g => g.UserId == user.Id).ExecuteDeleteAsync();
-                // Applicant FK uses NO ACTION to avoid SQL Server multiple cascade paths.
-                await _db.CollaborationApplications.Where(a => a.ApplicantId == user.Id).ExecuteDeleteAsync();
-                // Owned requests and their applications are removed by cascade.
-
-                await _db.DedicationPreferences.Where(p => p.SenderId == user.Id || p.ViewerId == user.Id).ExecuteDeleteAsync();
-                await _db.Dedications.IgnoreQueryFilters().Where(d => d.RecipientUserId == user.Id)
-                    .ExecuteUpdateAsync(set => set.SetProperty(d => d.RecipientUserId, (string?)null));
                 var result = await _userManager.DeleteAsync(user);
                 if (!result.Succeeded)
                 {
@@ -333,22 +291,19 @@ public class SettingsController : Controller
 
                 await transaction.CommitAsync();
             }
-            catch (DbUpdateException)
+            catch (Exception ex) when (ex is DbUpdateException or System.Data.Common.DbException)
             {
+                _logger.LogWarning(ex, "Could not remove related account data.");
                 await transaction.RollbackAsync();
                 return Fail(new FieldError("Delete", "We could not delete your account because related data could not be removed."));
             }
         }
 
-        foreach (var track in ownedTrackMedia)
-        {
-            DeletePrivateUpload(track.AudioFilePath, "audio");
-            DeletePrivateUpload(track.CoverImagePath, "covers");
-        }
+        await _signInManager.SignOutAsync();
+        await TrackRecovery.CleanDeletedAccountsAsync(_db, PrivateMediaStorage.Root(_environment), _logger, user.Id);
         DeletePrivateUpload(artistPhotoPath, "profile-photos");
         DeletePrivateUpload(ListenerPhotoService.FileName(user.Id), ListenerPhotoService.Folder);
 
-        await _signInManager.SignOutAsync();
         return Ok(new { ok = true, redirect = Url.Action("Index", "Home") });
     }
 

@@ -63,7 +63,14 @@ public class MusicPassportTests
         db.TrackPlays.Add(new TrackPlay { Track = notMine, User = other });
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
-        var result = await MusicPassport.Discoveries(db, listener.Id).ToListAsync();
+        var result = await MusicPassport.Discoveries(db, listener.Id, true).ToListAsync();
         Assert.Equal(eligible.Id, Assert.Single(result).TrackId);
+        var suggestion = Assert.Single(await MusicPassport.Suggestions(db, listener.Id, true).ToListAsync());
+        Assert.Equal(notMine.Id, suggestion.Id);
+        foreach (var t in await db.Tracks.Where(t => t.UploaderId == artist.Id).ToListAsync())
+            t.IsExplicit = true;
+        await db.SaveChangesAsync();
+        Assert.Empty(await MusicPassport.Discoveries(db, listener.Id, false).ToListAsync());
+        Assert.Empty(await MusicPassport.Suggestions(db, listener.Id, false).ToListAsync());
     }
 }

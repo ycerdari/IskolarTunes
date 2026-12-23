@@ -76,6 +76,7 @@ public sealed class DatabaseSeeder
         await EnsureRolesAsync(cancellationToken);
         await EnsureGenresAsync(cancellationToken);
         await EnsureAdminAsync(cancellationToken);
+        await TrackRecovery.CleanDeletedAccountsAsync(_db, PrivateMediaStorage.Root(_environment), _logger, ct: cancellationToken);
 
         if (_environment.IsDevelopment())
             await EnsureDevelopmentSamplesAsync(cancellationToken);

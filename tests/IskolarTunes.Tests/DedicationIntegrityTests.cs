@@ -23,6 +23,31 @@ public sealed class DedicationIntegrityTests
         return db;
     }
 
+    [Theory]
+    [InlineData("Friends", "SCAＭ")] // Full-width M
+    [InlineData("Friends", "ＳＰＡＭ")]
+    [InlineData("Friends", "U\u200bLOL")]
+    [InlineData("Friends", "putang ina")]
+    [InlineData("Friends", "asshole!")]
+    [InlineData("example.com", "Hello")]
+    [InlineData("\u200b", "Hello")]
+    [InlineData("Friends", "https://example.com/")]
+    public async Task NewAndEditedNotesApplyTheSameTextChecks(string recipient, string text)
+    {
+        await using var db = Fixture();
+        var service = new DedicationService(db, new NotificationService(db));
+        var rejected = await service.CreateAsync("sender", recipient, 1, text, null, true);
+        Assert.False(rejected.Ok);
+        Assert.Empty(db.Dedications);
+        const string original = "Salamat, classmates! 🎵 Our Lady Gaga cover is for you.";
+        var good = await service.CreateAsync("sender", "Chicago friends", 1, original, null, true);
+        Assert.True(good.Ok);
+        var edit = await service.UpdateAsync(good.Id!.Value, "sender", recipient, 1, text, null, true,
+            null, null, null, null, "Public");
+        Assert.False(edit.Ok);
+        Assert.Equal(original, Assert.Single(db.Dedications).Message);
+    }
+
     [Fact]
     public async Task LabelsNeverAddressAccountsAndForgedSignaturesAreIgnored()
     {

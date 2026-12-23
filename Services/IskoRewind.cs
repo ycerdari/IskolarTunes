@@ -42,9 +42,9 @@ public static class IskoRewind
         return true;
     }
 
-    public static IQueryable<TrackPlay> EligiblePlays(ApplicationDbContext db, string userId, RewindPeriod period)
+    public static IQueryable<TrackPlay> EligiblePlays(ApplicationDbContext db, string userId, RewindPeriod period, bool allowExplicit)
     {
-        var tracks = db.Tracks.AsNoTracking().PublicTracks().Where(t => t.UploaderId != userId);
+        var tracks = db.Tracks.AsNoTracking().PublicTracks(allowExplicit).Where(t => t.UploaderId != userId);
         var plays = db.TrackPlays.AsNoTracking().Where(p => p.UserId == userId && p.PlayedAt < period.UntilUtc
             && tracks.Any(t => t.Id == p.TrackId));
         if (period.FromUtc is { } from) plays = plays.Where(p => p.PlayedAt >= from);
@@ -52,11 +52,11 @@ public static class IskoRewind
     }
 
     // Aggregate on the database side; never retrieve every raw listening event into the controller.
-    public static IQueryable<RewindTrack> TrackSummaries(ApplicationDbContext db, string userId, RewindPeriod period)
+    public static IQueryable<RewindTrack> TrackSummaries(ApplicationDbContext db, string userId, RewindPeriod period, bool allowExplicit)
     {
-        var counts = EligiblePlays(db, userId, period).GroupBy(p => p.TrackId)
+        var counts = EligiblePlays(db, userId, period, allowExplicit).GroupBy(p => p.TrackId)
             .Select(g => new { Id = g.Key, Plays = g.Count(), First = g.Min(p => p.PlayedAt) });
-        return from t in db.Tracks.AsNoTracking().PublicTracks()
+        return from t in db.Tracks.AsNoTracking().PublicTracks(allowExplicit)
                join count in counts on t.Id equals count.Id
                select new RewindTrack(t.Id, t.Title, t.UploaderId, t.Uploader!.ArtistProfile!.StageName,
                    t.College, t.Genre, t.DurationSeconds, t.CoverImagePath != null && t.CoverImagePath != "", count.Plays, count.First);

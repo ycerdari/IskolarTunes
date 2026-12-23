@@ -27,9 +27,10 @@ public sealed class IskoRewindController(ApplicationDbContext db, UserSettingsSe
                 Array.Empty<RewindChapter>(), prefs["priv"] == "1", today, from ?? "", to ?? "",
                 "Choose both dates in order, no later than today (Philippine time), or clear the filter."));
 
-        var tracks = await IskoRewind.TrackSummaries(db, userId, period).ToListAsync(cancellationToken);
+        var allowExplicit = await settings.AllowsExplicitAsync(userId, cancellationToken);
+        var tracks = await IskoRewind.TrackSummaries(db, userId, period, allowExplicit).ToListAsync(cancellationToken);
         // These calendar chapters are not official academic semesters. Translate UTC to Manila before grouping.
-        var chapterRows = await IskoRewind.EligiblePlays(db, userId, period)
+        var chapterRows = await IskoRewind.EligiblePlays(db, userId, period, allowExplicit)
             .GroupBy(p => new { Year = p.PlayedAt.AddHours(8).Year, Half = p.PlayedAt.AddHours(8).Month <= 6 ? 1 : 2 })
             .Select(g => new { g.Key.Year, g.Key.Half, Plays = g.LongCount() })
             .OrderByDescending(g => g.Year).ThenByDescending(g => g.Half).Take(12)

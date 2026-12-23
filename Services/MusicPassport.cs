@@ -1,3 +1,4 @@
+using IskolarTunes.ViewModels;
 using IskolarTunes.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,9 +22,20 @@ public static class MusicPassport
     }
 
     // No extra tracking, no public leaderboard, no credit for own music or ineligible tracks.
-    public static IQueryable<PassportDiscovery> Discoveries(ApplicationDbContext db, string userId) =>
-        from track in db.Tracks.AsNoTracking().PublicTracks()
+    public static IQueryable<PassportDiscovery> Discoveries(ApplicationDbContext db, string userId, bool allowExplicit) =>
+        from track in db.Tracks.AsNoTracking().PublicTracks(allowExplicit)
         where track.UploaderId != userId && Colleges.Filters.Contains(track.College)
             && track.Plays.Any(p => p.UserId == userId)
         select new PassportDiscovery(track.College, track.Id, track.UploaderId);
+
+    // Return at most one row per college in a single database round trip.
+    public static IQueryable<PassportSuggestion> Suggestions(ApplicationDbContext db, string userId, bool allowExplicit) =>
+        db.Tracks.AsNoTracking().PublicTracks(allowExplicit)
+            .Where(t => Colleges.Filters.Contains(t.College) && t.UploaderId != userId)
+            .GroupBy(t => t.College)
+            .Select(g => g.OrderBy(t => t.Plays.Any(p => p.UserId == userId))
+                .ThenBy(t => t.PlayCount).ThenByDescending(t => t.UploadedAt).ThenBy(t => t.Id)
+                .Select(t => new PassportSuggestion(t.Id, t.Title, t.Uploader!.ArtistProfile!.StageName,
+                    t.College, t.Genre, t.DurationSeconds, t.CoverImagePath != null && t.CoverImagePath != ""))
+                .First());
 }

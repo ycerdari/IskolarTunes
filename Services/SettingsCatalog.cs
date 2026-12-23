@@ -62,12 +62,12 @@ public static class SettingsCatalog
         S("txt", 4, "Text size", "Scales text and the whole interface", 75, 200, "%", 100),
         T("showpnl", 4, "Open Now playing panel automatically", "Show the Now playing panel when a song starts", false),
 
-        // 5 Notifications (saved now; dedications and email features read them later)
+        // 5 Notifications. Only enable controls with an active delivery workflow.
         T("nrel", 5, "New releases", "From artists you follow", true),
         T("nded", 5, "Dedications for me", "When someone dedicates a song to you", true),
-        T("ngig", 5, "Gig reminders", "Before events from artists you follow", true),
-        T("nprod", 5, "Product updates", "News about new IskolarTunes features", false),
-        C("digest", 5, "Email digest", "How often we email you", new[] { "Never", "Weekly", "Monthly" }, 1),
+        T("ngig", 5, "Gig reminders", "Before events from artists you follow", true, Soon),
+        T("nprod", 5, "Product updates", "News about new IskolarTunes features", false, Soon),
+        C("digest", 5, "Email digest", "How often we email you", new[] { "Never", "Weekly", "Monthly" }, 1, Soon),
 
         // 6 Privacy
         T("priv", 6, "Private session", "Listen without it showing in your activity", false),

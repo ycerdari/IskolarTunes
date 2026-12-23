@@ -1,3 +1,6 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
+using IskolarTunes.Services;
 using IskolarTunes.Controllers;
 using IskolarTunes.Data;
 using IskolarTunes.Models;
@@ -50,10 +53,20 @@ public class CampusSoundscapeTests
         var unlisted = TrackFor("unlisted", approved); unlisted.Visibility = TrackVisibility.Unlisted;
         var other = TrackFor("other stop", approved); other.CampusLandmarkCode = "oval";
         var noStory = TrackFor("no story", approved); noStory.CampusStory = null;
+        var restricted = TrackFor("restricted", approved);
+        restricted.IsExplicit = true;
+        db.Tracks.Add(restricted);
+        db.UserSettings.Add(new UserSetting { UserId = "listener", Key = "expl", Value = "0" });
         db.Tracks.AddRange(TrackFor("visible", approved), TrackFor("pending", pending), TrackFor("suspended", suspended), archived, removed, draft, unlisted, other, noStory);
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
-        var controller = new CampusController(db);
+        var controller = new CampusController(db, new UserSettingsService(db))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "listener")], "test"))
+            } }
+        };
         var result = Assert.IsType<ViewResult>(await controller.Index("lagoon", int.MaxValue));
         var model = Assert.IsType<CampusSoundscapeViewModel>(result.Model);
         Assert.Equal("visible", Assert.Single(model.Tracks).Title);

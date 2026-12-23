@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using IskolarTunes.Services;
 using IskolarTunes.Data;
 using IskolarTunes.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -8,7 +10,7 @@ namespace IskolarTunes.Controllers;
 
 [Authorize]
 [Route("campus")]
-public sealed class CampusController(ApplicationDbContext context) : Controller
+public sealed class CampusController(ApplicationDbContext context, UserSettingsService settings) : Controller
 {
     private const int PageSize = 24;
 
@@ -18,7 +20,10 @@ public sealed class CampusController(ApplicationDbContext context) : Controller
         var selected = landmark == null ? CampusLandmarks.All[0] : CampusLandmarks.Find(landmark);
         if (selected == null) return NotFound();
 
-        var available = context.Tracks.AsNoTracking().PublicTracks()
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId == null) return Challenge();
+        var allowExplicit = await settings.AllowsExplicitAsync(userId, cancellationToken);
+        var available = context.Tracks.AsNoTracking().PublicTracks(allowExplicit)
             .Where(track => track.CampusLandmarkCode != null && track.CampusStory != null && track.CampusStory != "");
         var counts = await available.GroupBy(track => track.CampusLandmarkCode!)
             .Select(group => new { Code = group.Key, Count = group.Count() })
