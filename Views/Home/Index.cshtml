@@ -4,6 +4,8 @@
 @{
     ViewData["Title"] = "Discover";
     var signedIn = User.Identity?.IsAuthenticated == true;
+    const int visibleGenres = 4;
+    var hasMoreGenres = Model.Genres.Count > visibleGenres;
     var spot = Model.Spotlight;
     var queue = Model.Queue;
     var spotSub = spot?.College;
@@ -275,12 +277,11 @@
 
         @if (Model.Genres.Count > 0)
         {
-            <section aria-labelledby="genresTitle">
-                <h2 class="it-h2" id="genresTitle">Genres</h2>
+            async Task GenreGrid(IEnumerable<HomeGenreViewModel> genres)
+            {
                 <div class="it-genre-grid">
-                    @for (var i = 0; i < Model.Genres.Count; i++)
+                    @foreach (var g in genres)
                     {
-                        var g = Model.Genres[i];
                         <a class="it-genre@(Model.Genre == g.Name ? " on" : "")" data-art-index="@GenreArtwork.Index(g.Name)"
                            aria-current="@(Model.Genre == g.Name ? "true" : null)" data-nav="true" asp-controller="Home" asp-action="Index"
                            asp-route-college="@Model.College" asp-route-genre="@(Model.Genre == g.Name ? null : g.Name)"
@@ -290,6 +291,30 @@
                         </a>
                     }
                 </div>
+            }
+
+            <section class="it-genres" aria-labelledby="genresTitle">
+                <h2 class="it-h2" id="genresTitle">
+                    @if (hasMoreGenres)
+                    {
+                        <button type="button" class="it-genre-toggle" aria-expanded="false" aria-controls="itMoreGenres">
+                            Genres
+                            <svg class="ac-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m5.5 9 6.5 6.5L18.5 9"/></svg>
+                        </button>
+                        <noscript>Genres</noscript>
+                    }
+                    else
+                    {
+                        <text>Genres</text>
+                    }
+                </h2>
+                @{ await GenreGrid(Model.Genres.Take(visibleGenres)); }
+                @if (hasMoreGenres)
+                {
+                    <div id="itMoreGenres" class="it-genre-more" hidden>
+                        @{ await GenreGrid(Model.Genres.Skip(visibleGenres)); }
+                    </div>
+                }
             </section>
         }
 
@@ -342,6 +367,10 @@
 </div>
 
 @section Scripts {
+    @if (hasMoreGenres)
+    {
+        <script src="~/js/discover-genres.js" asp-append-version="true"></script>
+    }
     @if (signedIn && spot != null)
     {
         <script src="~/js/after-class-spotlight.js" asp-append-version="true"></script>

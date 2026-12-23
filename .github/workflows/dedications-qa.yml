@@ -17,6 +17,7 @@ on:
       - perf/frontend-stability
       - perf/search-media
       - feature/guest-discovery
+      - feature/discover-genre-waterfall
       - ui/discovery-refinement
       - ui/library-refinement
       - ui/artist-studio-refinement
