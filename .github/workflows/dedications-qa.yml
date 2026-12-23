@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - fix/part-vii-regressions
+      - fix/secret-sessions-integration
       - fix/moderation-integrity
       - fix/admin-audit-trail
       - fix/account-security

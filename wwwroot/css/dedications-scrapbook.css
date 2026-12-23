@@ -276,3 +276,18 @@
 #dedicationsWall .ded-preferences {margin:0 5% 1.5rem; font:500 14px/1.5 Arial,sans-serif; color:#fff4df}
 .ded-preferences summary {cursor:pointer}
 .ded-preferences input {max-width:24rem; font:13px monospace; margin-bottom:8px}
+
+/* An unobtrusive record pin, placed above the clipped illustrated header. */
+#dedicationsWall [data-vinyl-spot] {position:absolute;top:2px;right:4px;z-index:2}
+#dedicationsWall [data-vinyl-spot] button, .vault [data-vinyl-return] button {
+    display:inline-grid;place-items:center;width:44px;height:44px;vertical-align:middle;
+    padding:0;background:transparent;border:0;cursor:pointer;color:inherit;touch-action:manipulation;
+    user-select:none;-webkit-touch-callout:none;
+}
+:is([data-vinyl-spot],[data-vinyl-return]) button:focus-visible {outline:2px solid currentColor}
+[data-vinyl-spot] button:active svg {transform:rotate(50deg)}
+:is(.ded-workspace,#dedicationReader) [data-sticker^="v1"] {
+    mask:none;border-radius:100%;background:radial-gradient(circle,#fff 5%,#cd9950 6% 34%,#141918 35% 63%,#aeaba1 64% 68%,#141918 69%);
+}
+[data-pressing-choice][hidden],#dedicationReader [data-pressing][hidden] {display:none!important}
+#dedicationReader [data-pressing] {display:block;margin:12px auto;text-decoration:underline;font-weight:bold}

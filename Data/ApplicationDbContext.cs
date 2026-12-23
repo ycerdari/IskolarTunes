@@ -32,6 +32,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<TrackMediaRemoval> TrackMediaRemovals => Set<TrackMediaRemoval>();
     public DbSet<TrackLike> TrackLikes { get; set; }
     public DbSet<TrackPlay> TrackPlays { get; set; }
+    public DbSet<SecretShelf> SecretShelves => Set<SecretShelf>();
     public DbSet<UserSetting> UserSettings => Set<UserSetting>();
     public DbSet<UserSocialLink> UserSocialLinks => Set<UserSocialLink>();
     public DbSet<DedicationCapsule> DedicationCapsules => Set<DedicationCapsule>();
@@ -53,6 +54,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.Entity<SecretShelf>().HasOne<ApplicationUser>().WithOne()
+            .HasForeignKey<SecretShelf>(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<PlaybackBookmark>().HasOne<ApplicationUser>().WithOne()
             .HasForeignKey<PlaybackBookmark>(b => b.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<PlaylistGuest>(e =>

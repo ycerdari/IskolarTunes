@@ -43,6 +43,7 @@
             var html = await res.text();
             if (version !== editorVersion || !dock.isConnected) return;
             dock.innerHTML = html;
+            window.dispatchEvent?.(new Event("it:dedication-ready"));
             var dialog = dock.querySelector('#dedicationComposer');
             dialog.dataset.url = url;
             dialog.addEventListener('input', function () { dialog.dataset.dirty = 'true'; });
@@ -86,6 +87,7 @@
             var html = await res.text();
             if (!current()) return;
             root.innerHTML = html;
+            window.dispatchEvent?.(new Event("it:dedication-ready"));
             var dialog = document.getElementById(openId);
             if (!dialog || typeof dialog.showModal !== 'function') throw new Error();
             dialog.addEventListener?.('close', function () {
@@ -175,6 +177,7 @@
             var html = await res.text();
             var refocus = document.activeElement && document.activeElement.id === 'dedSearch';
             host.innerHTML = html;
+            window.dispatchEvent?.(new Event("it:dedication-ready"));
             var searchBox = host.querySelector('#dedSearch');
             var sortBox = host.querySelector('#dedSort');
             if (searchBox) searchBox.value = boardSearch;

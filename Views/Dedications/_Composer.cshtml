@@ -49,6 +49,11 @@
                         }
                     </div>
                 </fieldset>
+                <label class="it-check" data-pressing-choice hidden="@(!DedicationService.IsPressing(Model.Sticker))">
+                    <input type="radio" name="sticker" value="@(DedicationService.IsPressing(Model.Sticker) ? Model.Sticker : "none")"
+                           checked="@DedicationService.IsPressing(Model.Sticker)" />
+                    <span>Vinyl sticker · share disc colors, deck and room only</span>
+                </label>
                 @if (!isEdit)
                 {
                     <label class="it-field">Recipient code (optional, public notes only)

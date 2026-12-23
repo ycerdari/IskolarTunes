@@ -27,6 +27,10 @@
             <input class="ded-manual-link" aria-label="Select and copy this dedication link" readonly hidden />
         }
 
+        @if (DedicationService.IsPressing(Model.Sticker))
+        {
+            <button type="button" data-pressing="@Model.Sticker" hidden>Open vinyl</button>
+        }
         <div class="ded-mixtape">
             <div>
                 <div class="it-ded-song-title">@Model.TrackTitle</div>
