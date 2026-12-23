@@ -24,6 +24,13 @@
     window.addEventListener('it:before-swap', function () { readerVersion++; });
 
     var editorVersion = 0;
+    var compactEditor = window.matchMedia?.('(max-width: 999px)');
+    compactEditor?.addEventListener('change', function (event) {
+        // A desktop preview must not cover Discover when the viewport narrows.
+        var preview = document.querySelector('#dedDock dialog[open][data-preview-only]');
+        if (event.matches && preview && !preview.dataset.dirty && !preview.matches(':focus-within'))
+            preview.close();
+    });
 
     async function dockComposer(url, opener) {
         var dock = document.getElementById('dedDock');
@@ -31,6 +38,7 @@
         var version = ++editorVersion;
         var current = dock.querySelector('dialog[open]');
         if (current && current.dataset.url === url && opener) {
+            delete current.dataset.previewOnly;
             setMode(current, false);
             current.querySelector('[name=toName]').focus();
             return;
@@ -42,17 +50,20 @@
             if (!res.ok) throw new Error();
             var html = await res.text();
             if (version !== editorVersion || !dock.isConnected) return;
+            // A desktop preload can finish after a resize. Only a user action opens a modal.
+            if (!opener && compactEditor.matches) return;
             dock.innerHTML = html;
             window.dispatchEvent?.(new Event("it:dedication-ready"));
             var dialog = dock.querySelector('#dedicationComposer');
             dialog.dataset.url = url;
+            if (!opener) dialog.dataset.previewOnly = 'true';
             dialog.addEventListener('input', function () { dialog.dataset.dirty = 'true'; });
             dialog.addEventListener('close', function () {
                 dock.hidden = true;
                 if (opener && opener.isConnected) opener.focus();
             });
             dock.hidden = false;
-            if (window.matchMedia('(max-width: 999px)').matches) dialog.showModal();
+            if (compactEditor.matches) dialog.showModal();
             else dialog.setAttribute('open', '');
             setupPreview(dialog);
             if (opener) {
