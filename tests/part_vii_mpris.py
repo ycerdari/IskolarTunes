@@ -3,13 +3,14 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
+from http.client import HTTPConnection
 
-from playwright.sync_api import sync_playwright
-
-from part_vii_browser import BASE, visit, wait_for
+from part_vii_browser import BASE
 
 PLAYER = "org.mpris.MediaPlayer2.Player"
 
@@ -37,27 +38,88 @@ def desktop_player():
     return players[0] if players else None
 
 
-def exercise(page):
-    visit(page, "/Tracks")
-    tracks = page.request.get(BASE + "/Tracks?queue=true").json()["data"]["tracks"]
-    first, second = [next(t for t in tracks if t["title"] == title)
-                     for title in ("Morning Signal", "Paper Satellites")]
-    # Playwright's context.new_page() can create a separate visible window.
-    # Open a real sibling tab, then check that switching tabs hides the player.
-    with page.expect_popup(timeout=5000) as opened:
-        page.evaluate("() => { window.open('about:blank', '_blank'); }")
-    other = opened.value
-    # Let Chrome use actual tab focus instead of the automation driver's forced focus.
-    sessions = [page.context.new_cdp_session(tab) for tab in (page, other)]
-    for session in sessions:
-        session.send("Emulation.setFocusEmulationEnabled", {"enabled": False})
-    page.bring_to_front()
-    wait_for(page, "!document.hidden")
-    page.evaluate("q => itPlayer.resumeQueue(q, q[0].id, 0, true, 'TC-75')", [first, second])
-    wait_for(page, "itPlayer.isPlaying() && itPlayer.getPlaybackPosition().seconds > 0")
-    other.bring_to_front()
-    page.wait_for_timeout(250)
-    hidden = page.evaluate("document.hidden")
+@contextmanager
+def chrome(cookies):
+    # Use ChromeDriver for this test only. Playwright forces both tabs to
+    # retain focus, which prevents the OS test from proving background state.
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    path = shutil.which("chromedriver") or os.path.join(os.environ["CHROMEWEBDRIVER"], "chromedriver")
+    driver = subprocess.Popen([path, "--port=" + str(port)])
+    prefix = ""
+
+    def request(method, uri, data=None):
+        connection = HTTPConnection("127.0.0.1", port, timeout=15)
+        try:
+            connection.request(method, prefix + uri, json.dumps(data) if data is not None else None,
+                               {"Content-Type": "application/json"})
+            response = connection.getresponse()
+            result = json.load(response)["value"]
+            if response.status != 200:
+                raise RuntimeError(f"ChromeDriver {uri}: {result.get('error')}")
+            return result
+        finally:
+            connection.close()
+
+    def ready():
+        if driver.poll() is not None:
+            raise RuntimeError("ChromeDriver stopped")
+        try:
+            return request("GET", "/status")["ready"]
+        except ConnectionRefusedError:
+            return False
+
+    def script(code, *args):
+        return request("POST", "/execute/sync", {"script": code, "args": args})
+
+    try:
+        wait_until(ready, "ChromeDriver startup")
+        session = request("POST", "/session", {"capabilities": {"alwaysMatch": {
+            "browserName": "chrome", "goog:chromeOptions": {"args": [
+                "--autoplay-policy=no-user-gesture-required", "--disable-dev-shm-usage",
+                "--no-first-run", "--disable-background-networking"
+            ]}}}})
+        prefix = "/session/" + session["sessionId"]
+        print("TC-75 Chrome", session["capabilities"]["browserVersion"], flush=True)
+        request("POST", "/url", {"url": BASE + "/"})
+        assert script("return location.origin") == BASE
+        for item in cookies:
+            assert item["url"] == BASE
+            request("POST", "/cookie", {"cookie": {"name": item["name"], "value": item["value"], "path": "/"}})
+        request("POST", "/url", {"url": BASE + "/Tracks"})
+        assert script("return location.origin + location.pathname").lower() == (BASE + "/Tracks").lower()
+        yield script
+    finally:
+        try:
+            if prefix:
+                request("DELETE", "")
+        finally:
+            driver.terminate()
+            driver.wait(timeout=5)
+
+
+def exercise(js):
+    first, second = js("""
+        return fetch('/Tracks?queue=true').then(r => r.json()).then(r => {
+            const q = ['Morning Signal', 'Paper Satellites'].map(title =>
+                r.data.tracks.find(t => t.title === title));
+            itPlayer.resumeQueue(q, q[0].id, 0, true, 'TC-75');
+            return q;
+        });
+    """)
+
+    def position():
+        return js("return itPlayer.getPlaybackPosition()")
+
+    def playing():
+        return js("return itPlayer.isPlaying()")
+
+    wait_until(lambda: playing() and position()["seconds"] > 0, "first recording")
+    # Leave WebDriver attached to the player, and put a blank tab in front.
+    js("window.open('about:blank', '_blank');")
+    time.sleep(.25)
+    hidden = js("return document.hidden")
     print("TC-75 background tab hidden:", hidden, flush=True)
     name = wait_until(desktop_player, "Chrome MPRIS registration")
     print("TC-75 Linux desktop service", name, flush=True)
@@ -68,37 +130,39 @@ def exercise(page):
     def metadata():
         return command("org.freedesktop.DBus.Properties.Get", "string:" + PLAYER, "string:Metadata")
 
-    def position():
-        return page.evaluate("itPlayer.getPlaybackPosition()")
-
     wait_until(lambda: first["title"] in metadata(), "first title in desktop controls")
     command(PLAYER + ".Pause")
-    wait_for(page, "!itPlayer.isPlaying()")
+    wait_until(lambda: not playing(), "paused state")
     paused = position()
     assert paused["trackId"] == first["id"] and paused["seconds"] + 4 < paused["duration"]
-    page.wait_for_timeout(300)
+    time.sleep(.3)
     assert abs(position()["seconds"] - paused["seconds"]) < .1
     print("TC-75 desktop Pause held the first track", flush=True)
 
-    command(PLAYER + ".Seek", "int64:2000000")
+    # Seek may be delivered by Chrome as a fixed-size forward action. A
+    # desktop scrub uses SetPosition with the active track's MPRIS path.
+    track = re.search(r'object path "([^"]+)"', metadata())
+    assert track, "No MPRIS track path"
+    target = round((paused["seconds"] + 2) * 1_000_000)
+    command(PLAYER + ".SetPosition", "objpath:" + track[1], f"int64:{target}")
     wait_until(lambda: abs(position()["seconds"] - paused["seconds"] - 2) < .2, "two-second seek")
-    assert position()["trackId"] == first["id"] and not page.evaluate("itPlayer.isPlaying()")
+    assert position()["trackId"] == first["id"] and not playing()
     print("TC-75 desktop Seek advanced two seconds", flush=True)
 
     command(PLAYER + ".Play")
-    wait_for(page, "itPlayer.isPlaying()")
+    wait_until(playing, "playing state")
     wait_until(lambda: position()["seconds"] > paused["seconds"] + 2.2, "resumed audio")
-    playing = position()
-    assert playing["trackId"] == first["id"] and playing["duration"] - playing["seconds"] > 1.5
+    resumed = position()
+    assert resumed["trackId"] == first["id"] and resumed["duration"] - resumed["seconds"] > 1.5
     print("TC-75 desktop Play resumed the same track", flush=True)
 
     command(PLAYER + ".Next")
     # The switch must precede natural playback of the next track.
     wait_until(lambda: position()["trackId"] == second["id"], "immediate skip", seconds=1.4)
-    wait_for(page, "itPlayer.isPlaying() && itPlayer.getPlaybackPosition().seconds > 0")
+    wait_until(lambda: playing() and position()["seconds"] > 0, "second recording")
     wait_until(lambda: second["title"] in metadata(), "updated desktop title")
     assert position()["trackId"] == second["id"]
-    assert hidden and page.evaluate("document.hidden"), "Player tab was not backgrounded"
+    assert hidden and js("return document.hidden"), "Player tab was not backgrounded"
     print("TC-75 confirmed background playback", flush=True)
     print("PASS TC-75 desktop Next switched audio and metadata in the background", flush=True)
 
@@ -106,22 +170,12 @@ def exercise(page):
 if __name__ == "__main__":
     assert os.environ.get("ISKOLARTUNES_LAUNCH_FIXTURE") == "isolated-docker"
     cookies = json.load(sys.stdin)
-    with sync_playwright() as driver:
-        browser = driver.chromium.launch(headless=False, executable_path=shutil.which("google-chrome")
-                                         or shutil.which("chromium"),
-                                         args=["--autoplay-policy=no-user-gesture-required"])
-        print("TC-75 Chrome", browser.version, flush=True)
-        context = browser.new_context(base_url=BASE, service_workers="block")
-        context.route("**/*", lambda route: route.continue_() if route.request.url.startswith(BASE + "/")
-                      else route.abort())
-        context.add_cookies(cookies)
-        page = context.new_page()
+    with chrome(cookies) as script:
         try:
-            exercise(page)
+            exercise(script)
         except Exception:
-            print("TC-75 diagnostic", page.evaluate("""() => ({
-                hidden: document.hidden, playback: navigator.mediaSession?.playbackState,
-                position: window.itPlayer?.getPlaybackPosition()
-            })"""), flush=True)
+            print("TC-75 diagnostic", script("""
+                return {hidden: document.hidden, playback: navigator.mediaSession?.playbackState,
+                        position: window.itPlayer?.getPlaybackPosition()};
+            """), flush=True)
             raise
-        browser.close()
