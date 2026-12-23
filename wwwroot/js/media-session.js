@@ -88,7 +88,13 @@
         seekforward: e => player.seekBy(e.seekOffset || 10),
         seekto: e => player.seekTo(e.seekTime)
     };
+    // Chromium on Linux drops the MPRIS offset when it dispatches relative
+    // Media Session actions. Let the audio element apply the native offset.
+    const browser = navigator.userAgentData;
+    const nativeSeek = browser?.platform === 'Linux' && !browser.mobile &&
+        browser.brands?.some(item => item.brand === 'Chromium');
     for (const [name, handler] of Object.entries(handlers)) {
+        if (nativeSeek && (name === 'seekbackward' || name === 'seekforward')) continue;
         try {
             session.setActionHandler(name, event => {
                 if (!blind) return handler(event);

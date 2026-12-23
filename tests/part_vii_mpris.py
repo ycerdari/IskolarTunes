@@ -147,7 +147,16 @@ def exercise(js):
     command(PLAYER + ".SetPosition", "objpath:" + track[1], f"int64:{target}")
     wait_until(lambda: abs(position()["seconds"] - paused["seconds"] - 2) < .2, "two-second seek")
     assert position()["trackId"] == first["id"] and not playing()
-    print("TC-75 desktop Seek advanced two seconds", flush=True)
+    print("TC-75 desktop Seek advanced two seconds via SetPosition", flush=True)
+
+    # Also exercise relative controls. A ten-second default would overshoot this clip.
+    for delta in (-2, 2):
+        before = position()["seconds"]
+        command(PLAYER + ".Seek", f"int64:{delta * 1_000_000}")
+        wait_until(lambda: abs(position()["seconds"] - before - delta) < .2,
+                   f"relative seek by {delta} seconds")
+        assert position()["trackId"] == first["id"] and not playing()
+        print("TC-75 desktop relative Seek", delta, "seconds", flush=True)
 
     command(PLAYER + ".Play")
     wait_until(playing, "playing state")

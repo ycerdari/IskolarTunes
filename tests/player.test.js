@@ -647,7 +647,7 @@ test('expanded controls remember speed and end-of-song sleep overrides looping a
     assert.equal(sleep.value, '0');
 });
 
-function attachSession(app) {
+function attachSession(app, userAgentData) {
     const handlers = {};
     const session = {
         setActionHandler(name, handler) {
@@ -656,7 +656,7 @@ function attachSession(app) {
         },
         setPositionState(value) { this.position = value; }
     };
-    app.sandbox.navigator = {mediaSession: session};
+    app.sandbox.navigator = {mediaSession: session, userAgentData};
     app.sandbox.MediaMetadata = class { constructor(fields) { Object.assign(this, fields); } };
     const script = fs.readFileSync(path.join(__dirname, '..', 'wwwroot', 'js', 'media-session.js'), 'utf8');
     vm.runInNewContext(script, app.sandbox);
@@ -681,6 +681,22 @@ test('system media controls track the active song, pause idempotently and clamp 
     assert.equal(session.playbackState, 'paused');
     handlers.stop();
     assert.equal(session.position.position, 0);
+});
+
+test('Linux Chromium delegates relative offsets to native media without losing precise seeking', () => {
+    const app = createPlayer({queue: [{id: 1}]});
+    const {handlers, session} = attachSession(app, {
+        platform: 'Linux', mobile: false, brands: [{brand: 'Chromium'}]
+    });
+    assert.equal(handlers.seekforward, undefined);
+    handlers.play();
+    handlers.seekto({seekTime: 2});
+    assert.ok(Math.abs(session.position.position - 2) < 0.01);
+    const other = createPlayer({queue: [{id: 1}]});
+    const standard = attachSession(other);
+    standard.handlers.play();
+    standard.handlers.seekforward({seekOffset: 3});
+    assert.equal(other.audio.currentTime, 3);
 });
 
 test('private listening redacts lock screen data and another tab pauses the old player', () => {
