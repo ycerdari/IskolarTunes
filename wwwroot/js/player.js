@@ -432,7 +432,7 @@
 
     function tick() {
         if (crossing || !playing || !hasDuration()) return;
-        if (loopEnd !== null && audio.currentTime >= loopEnd) { audio.currentTime = loopStart; return; }
+        if (loopEnd !== null && !audio.seeking && audio.currentTime >= loopEnd) { audio.currentTime = loopStart; return; }
         var lead = Math.min(leadSeconds(), audio.duration / 2);
         if (lead <= 0) return;
         if (audio.duration - audio.currentTime > lead + 0.05) return;
@@ -1854,7 +1854,16 @@
             this.textContent = 'Set end from ' + fmt(loopStart);
         } else if (audio.currentTime > loopStart + 0.3) {
             loopEnd = audio.currentTime;
-            audio.currentTime = loopStart;
+            // Finish a pending scrub before jumping back. Overlapping seeks can stall audio.
+            if (audio.seeking) {
+                const target = audio, marker = sequence, end = loopEnd;
+                target.addEventListener('seeked', function () {
+                    if (target === audio && marker === sequence && !failed && !target.seeking &&
+                        loopEnd === end && target.currentTime >= end) {
+                        target.currentTime = loopStart;
+                    }
+                }, { once: true });
+            } else audio.currentTime = loopStart;
             this.textContent = 'Clear loop';
         } else notice('Move past the start of the loop first.');
         renderNextStop();

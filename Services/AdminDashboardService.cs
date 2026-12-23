@@ -20,7 +20,7 @@ public sealed class AdminDashboardService(ApplicationDbContext db)
 
         // One row of independent subqueries avoids joining collections or issuing one request per tile.
         // The signed-in admin supplies the anchor row, including when there is no activity.
-        var counts = await accounts.Select(_ => new
+        var counts = await accounts.OrderBy(u => u.Id).Select(_ => new
         {
             Accounts = accounts.Count(),
             ActiveAccounts = accounts.Count(u => u.AdminSuspendedAt == null && u.AdminArchivedAt == null),

@@ -20,6 +20,11 @@ internal static class AccountCleanupTests
             AudioFilePath = $"{Guid.NewGuid():N}.mp3" };
         db.Tracks.AddRange(song, shared, new Track { Title = "Uses same file", Uploader = owner,
             AudioFilePath = shared.AudioFilePath, AdminDeletedAt = DateTime.UtcNow });
+        // The SQL foreign keys also protect hidden playlists and collaboration projects.
+        db.PlaylistGuests.Add(new PlaylistGuest { User = owner,
+            Playlist = new Playlist { Name = "Hidden share", Owner = other, AdminDeletedAt = DateTime.UtcNow } });
+        db.CollaborationApplications.Add(new CollaborationApplication { Applicant = owner,
+            Request = new CollaborationRequest { Owner = new ApplicationUser { Id = "retired", AdminArchivedAt = DateTime.UtcNow } } });
         db.TrackLikes.Add(new TrackLike { Track = shared, User = owner });
         db.TrackPlays.Add(new TrackPlay { Track = shared, User = owner });
         db.LibrarySavedReleases.Add(new LibrarySavedRelease { User = other, Release = release });
@@ -54,6 +59,8 @@ internal static class AccountCleanupTests
             Assert.Equal(1, await db.Users.Where(u => u.Id == owner.Id).ExecuteDeleteAsync());
             await tx.CommitAsync();
         }
+        Assert.Empty(await db.PlaylistGuests.IgnoreQueryFilters().ToListAsync());
+        Assert.Empty(await db.CollaborationApplications.IgnoreQueryFilters().ToListAsync());
         Assert.Equal(shared.Id, (await db.Tracks.IgnoreQueryFilters().SingleAsync()).Id);
         Assert.Equal(other.Id, (await db.Users.SingleAsync()).Id);
         Assert.Equal(other.Id, (await db.Folders.SingleAsync()).OwnerId);

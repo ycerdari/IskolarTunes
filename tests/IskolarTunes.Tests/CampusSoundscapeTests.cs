@@ -56,7 +56,7 @@ public class CampusSoundscapeTests
         var restricted = TrackFor("restricted", approved);
         restricted.IsExplicit = true;
         db.Tracks.Add(restricted);
-        db.UserSettings.Add(new UserSetting { UserId = "listener", Key = "expl", Value = "0" });
+        db.UserSettings.Add(new UserSetting { User = new ApplicationUser { Id = "listener" }, Key = "expl", Value = "0" });
         db.Tracks.AddRange(TrackFor("visible", approved), TrackFor("pending", pending), TrackFor("suspended", suspended), archived, removed, draft, unlisted, other, noStory);
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();

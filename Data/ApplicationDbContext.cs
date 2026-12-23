@@ -57,6 +57,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .HasForeignKey<PlaybackBookmark>(b => b.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<PlaylistGuest>(e =>
         {
+            e.HasQueryFilter(g => g.Playlist.AdminDeletedAt == null
+                && g.Playlist.Owner != null && g.Playlist.Owner.AdminSuspendedAt == null
+                && g.Playlist.Owner.AdminArchivedAt == null);
             e.HasOne(g => g.Playlist).WithMany().HasForeignKey(g => g.PlaylistId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(g => g.User).WithMany().HasForeignKey(g => g.UserId).OnDelete(DeleteBehavior.NoAction);
             e.HasIndex(g => new { g.PlaylistId, g.UserId }).IsUnique().HasFilter("[UserId] IS NOT NULL");
@@ -69,12 +72,18 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         builder.Entity<CollaborationRequest>(entity =>
         {
+            entity.HasQueryFilter(request => request.Owner.AdminSuspendedAt == null
+                && request.Owner.AdminArchivedAt == null);
             entity.HasOne(request => request.Owner).WithMany().HasForeignKey(request => request.OwnerId)
                 .OnDelete(DeleteBehavior.Cascade);
             entity.HasIndex(request => new { request.Status, request.CreatedAt });
         });
         builder.Entity<CollaborationApplication>(entity =>
         {
+            entity.HasQueryFilter(application => application.Applicant.AdminSuspendedAt == null
+                && application.Applicant.AdminArchivedAt == null
+                && application.Request.Owner.AdminSuspendedAt == null
+                && application.Request.Owner.AdminArchivedAt == null);
             entity.HasKey(application => new { application.RequestId, application.ApplicantId });
             entity.HasOne(application => application.Request).WithMany(request => request.Applications)
                 .HasForeignKey(application => application.RequestId).OnDelete(DeleteBehavior.Cascade);
@@ -87,6 +96,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         });
         builder.Entity<SessionAudition>(e =>
         {
+            e.HasQueryFilter(a => a.Artist.AdminSuspendedAt == null && a.Artist.AdminArchivedAt == null);
             e.HasKey(a => new { a.SessionId, a.ArtistId });
             e.HasOne(a => a.Session).WithMany().HasForeignKey(a => a.SessionId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(a => a.Artist).WithMany().HasForeignKey(a => a.ArtistId).OnDelete(DeleteBehavior.Cascade);
@@ -110,10 +120,14 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         builder.Entity<ApplicationUser>()
             .Property(u => u.PublicFields)
+            // None is a real privacy choice. Only the initial field set may use the SQL default.
+            .HasSentinel(ProfileField.FullName | ProfileField.College)
             .HasDefaultValue(ProfileField.FullName | ProfileField.College);
 
         builder.Entity<CampusPulseVote>(entity =>
         {
+            entity.HasQueryFilter(vote => vote.User != null
+                && vote.User.AdminSuspendedAt == null && vote.User.AdminArchivedAt == null);
             entity.HasKey(vote => vote.UserId);
             entity.Property(vote => vote.UserId).HasMaxLength(450);
             entity.Property(vote => vote.VibeCode).HasMaxLength(24).IsRequired();
@@ -242,6 +256,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         builder.Entity<UserSetting>(e =>
         {
+            e.HasQueryFilter(s => s.User != null
+                && s.User.AdminSuspendedAt == null && s.User.AdminArchivedAt == null);
             e.HasIndex(s => new { s.UserId, s.Key }).IsUnique();
             e.HasOne(s => s.User).WithMany().HasForeignKey(s => s.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
@@ -249,6 +265,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         builder.Entity<UserSocialLink>(e =>
         {
+            e.HasQueryFilter(link => link.User != null
+                && link.User.AdminSuspendedAt == null && link.User.AdminArchivedAt == null);
             e.Property(l => l.Platform).HasConversion<string>().HasMaxLength(20);
             e.HasOne(l => l.User).WithMany(u => u.SocialLinks).HasForeignKey(l => l.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
@@ -468,6 +486,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         builder.Entity<DedicationCapsule>(entity =>
         {
+            entity.HasQueryFilter(c => c.Owner.AdminSuspendedAt == null && c.Owner.AdminArchivedAt == null);
             entity.HasOne(c => c.Owner).WithMany().HasForeignKey(c => c.OwnerId)
                 .OnDelete(DeleteBehavior.Cascade);
             entity.HasIndex(c => new { c.OwnerId, c.UnlockOnManila, c.Id });

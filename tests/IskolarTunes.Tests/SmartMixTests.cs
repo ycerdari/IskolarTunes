@@ -18,6 +18,7 @@ public sealed class SmartMixTests
             db.Tracks.Add(new Track { Id = i + 1, Title = "Track", College = "CCIS", Uploader = artist,
                 AudioFilePath = "sample", Genre = "Pop", IsExplicit = i == 2,
                 Visibility = i == 3 ? TrackVisibility.Draft : TrackVisibility.Public });
+        db.Users.Add(new ApplicationUser { Id = "me" });
         db.TrackPlays.Add(new TrackPlay { UserId = "me", TrackId = 1 });
         await db.SaveChangesAsync();
         var settings = new UserSettingsService(db);

@@ -15,6 +15,9 @@ public static partial class RecoveryPolicy
         "search", "genre", "college", "user", "id", "ids", "exclude", "tab", "offset"
     };
 
+    public static bool IsAbortedRead(HttpRequest request, int sqlErrorNumber) =>
+        sqlErrorNumber == 0 && request.HttpContext.RequestAborted.IsCancellationRequested && CanRetry(request);
+
     public static bool CanRetry(HttpRequest request)
     {
         if (!HttpMethods.IsGet(request.Method) || request.ContentLength > 0 ||

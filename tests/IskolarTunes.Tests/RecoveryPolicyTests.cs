@@ -37,6 +37,22 @@ public class RecoveryPolicyTests
         Assert.Equal(allowed, RecoveryPolicy.CanRetry(request));
     }
 
+    [Theory]
+    [InlineData("GET", "/playback/tracks", true, 0, true)]
+    [InlineData("GET", "/playback/tracks", false, 0, false)]
+    [InlineData("GET", "/playback/tracks", true, -2, false)]
+    [InlineData("GET", "/playback/tracks", true, 40613, false)]
+    [InlineData("POST", "/Tracks/RecordPlay", true, 0, false)]
+    [InlineData("GET", "/signin-google", true, 0, false)]
+    public void ClientCancellationRequiresAnAbortedReadAndNoDatabaseError(
+        string method, string path, bool disconnected, int number, bool expected)
+    {
+        var context = new DefaultHttpContext { RequestAborted = new CancellationToken(disconnected) };
+        context.Request.Method = method;
+        context.Request.Path = path;
+        Assert.Equal(expected, RecoveryPolicy.IsAbortedRead(context.Request, number));
+    }
+
     [Fact]
     public async Task TransientOpenFailureRecoversWithoutRepeatingWork()
     {

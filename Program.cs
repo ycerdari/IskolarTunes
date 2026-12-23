@@ -55,8 +55,11 @@ Task HandleExternalAuthenticationFailure(RemoteFailureContext context)
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found. Configure it with .NET User Secrets for local development (see README.md).");
 
+// EF uses savepoints for nested SaveChanges during account and moderation transactions.
+// Older local connection strings enabled MARS, which prevents SQL Server savepoints.
+var sql = new SqlConnectionStringBuilder(connectionString) { MultipleActiveResultSets = false };
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    options.UseSqlServer(sql.ConnectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
@@ -360,6 +363,20 @@ else
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
+
+// SqlClient can report a disconnected reader as SQL error zero instead of
+// OperationCanceledException. Do not render a second page for a departed client.
+app.Use(async (context, next) =>
+{
+    try { await next(); }
+    catch (SqlException ex) when (RecoveryPolicy.IsAbortedRead(context.Request, ex.Number)
+        && ex.Errors.Cast<SqlError>().All(error => error.Number == 0))
+    {
+        app.Logger.LogDebug("Client disconnected during SQL read on request {RequestId}.", context.TraceIdentifier);
+        if (!context.Response.HasStarted)
+            context.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
+    }
+});
 
 app.UseStatusCodePagesWithReExecute("/Home/Status/{0}");
 app.UseHttpsRedirection();

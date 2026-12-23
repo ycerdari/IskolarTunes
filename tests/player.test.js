@@ -1124,6 +1124,33 @@ test('QA-Q03 undo restores the active timestamp after clearing all tracks', asyn
     assert.equal(app.player.getCurrentTrack().id, 1);
 });
 
+test('TC-59 setting a loop while seeking waits for the active seek and respects cancellation', () => {
+    for (const cancel of ['none', 'clear', 'sleep', 'next']) {
+        const { player, audio, elements } = createPlayer({ queue: tracks });
+        const loop = elements.get('itLoop');
+        player.play();
+        player.seekTo(1);
+        loop.dispatch('click');
+        audio.seeking = true;
+        player.seekTo(2.5);
+        loop.dispatch('click');
+        assert.equal(audio.currentTime, 2.5);
+        if (cancel === 'clear') loop.dispatch('click');
+        if (cancel === 'sleep') {
+            const sleep = elements.get('itSleep');
+            sleep.value = '-1';
+            sleep.dispatch('change');
+        }
+        if (cancel === 'next') {
+            player.next();
+            audio.currentTime = 7;
+        }
+        audio.seeking = false;
+        audio.dispatch('seeked');
+        assert.equal(audio.currentTime, cancel === 'none' ? 1 : cancel === 'next' ? 7 : 2.5);
+    }
+});
+
 test('QA-Q04 and QA-Q07 end-of-song sleep wins in either loop order', () => {
     for (const sleepFirst of [true, false]) {
         const { player, audio, elements } = createPlayer({ queue: tracks, prefs: { rep: '2' } });

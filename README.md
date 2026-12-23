@@ -7,10 +7,12 @@ The application requires a SQL Server connection string named `DefaultConnection
 For local development, store the connection string in .NET User Secrets (do not commit it):
 
 ```powershell
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=<YOUR_SQL_SERVER_INSTANCE>;Database=IskolarTunesDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=<YOUR_SQL_SERVER_INSTANCE>;Database=IskolarTunesDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=false"
 ```
 
 Replace `<YOUR_SQL_SERVER_INSTANCE>` with the server name shown in SSMS, including the instance name if applicable. `TrustServerCertificate=True` is intended only for local development. For deployment, configure `ConnectionStrings__DefaultConnection` through the hosting provider's secret/environment-variable settings and use the SQL Server TLS configuration appropriate for that environment.
+
+The application disables Multiple Active Result Sets (MARS) on its EF Core connection so SQL Server can create transaction savepoints. Existing local connection strings can omit the setting.
 
 `AllowedHosts` defaults to `localhost;127.0.0.1`. Set it to the real host name(s) for each deployed environment using the `AllowedHosts` configuration value. Do not use `*` in production unless accepting arbitrary host headers is intentional.
 

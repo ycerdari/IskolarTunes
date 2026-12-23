@@ -24,7 +24,7 @@ internal static class GuestSampler
     public static async Task<bool> UseAsync(IQueryable<Track> songs, bool development, CancellationToken ct)
     {
         if (!development) return !await songs.AnyAsync(ct);
-        var rows = await songs.Select(t => new { t.AudioFilePath, t.Title }).Take(6).ToListAsync(ct);
+        var rows = await songs.OrderBy(t => t.Id).Select(t => new { t.AudioFilePath, t.Title }).Take(6).ToListAsync(ct);
         return rows.Count == 0 || rows.Count == 5 &&
             rows.Select(r => r.AudioFilePath).Distinct().Count() == 5 &&
             rows.All(r => DatabaseSeeder.DemoFrequency(r.AudioFilePath) != null &&

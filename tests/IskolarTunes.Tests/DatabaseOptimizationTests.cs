@@ -15,6 +15,8 @@ public class DatabaseOptimizationTests
     public async Task PreferenceCopiesAreIsolatedAndWritesInvalidateCachedValues()
     {
         await using var db = Store();
+        db.Users.AddRange(new ApplicationUser { Id = "a" }, new ApplicationUser { Id = "b" });
+        await db.SaveChangesAsync();
         var settings = new UserSettingsService(db);
         Assert.True(await settings.SetAsync("a", "expl", "0"));
         (await settings.GetAllAsync("a"))["expl"] = "1";

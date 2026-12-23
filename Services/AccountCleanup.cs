@@ -42,8 +42,8 @@ public sealed class AccountCleanup(ApplicationDbContext db, DedicationService de
         await tracks.ExecuteDeleteAsync();
         await releases.ExecuteDeleteAsync();
 
-        await db.PlaylistGuests.Where(g => g.UserId == owner).ExecuteDeleteAsync();
-        await db.CollaborationApplications.Where(a => a.ApplicantId == owner).ExecuteDeleteAsync();
+        await db.PlaylistGuests.IgnoreQueryFilters().Where(g => g.UserId == owner).ExecuteDeleteAsync();
+        await db.CollaborationApplications.IgnoreQueryFilters().Where(a => a.ApplicantId == owner).ExecuteDeleteAsync();
         await db.DedicationPreferences.Where(p => p.SenderId == owner || p.ViewerId == owner).ExecuteDeleteAsync();
         await db.Dedications.IgnoreQueryFilters().Where(d => d.RecipientUserId == owner)
             .ExecuteUpdateAsync(set => set.SetProperty(d => d.RecipientUserId, (string?)null));

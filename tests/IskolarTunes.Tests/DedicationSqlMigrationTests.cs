@@ -28,6 +28,10 @@ public class DedicationSqlMigrationTests
     public Task AccountDeletionIncludesArchivedReferencesAndRetriesMediaOnlyAfterCommit() =>
         WithFreshDatabaseAsync(AccountCleanupTests.VerifyAsync);
 
+    [DedicationSqlFact]
+    public Task VisibilityFiltersAndExplicitProfileDefaultsSurviveSqlRoundTrips() =>
+        WithFreshDatabaseAsync(VisibilityFilterTests.VerifySqlAsync);
+
     private static async Task WithFreshDatabaseAsync(Func<ApplicationDbContext, Task> verify)
     {
         var connection = new SqlConnectionStringBuilder(
